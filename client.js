@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxz3cw4c';
-import { World3D } from './render3d.js?v=mxz3cw4c';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz3cw4c';
-import { SFX } from './audio.js?v=mxz3cw4c';
-import { Recite } from './recite.js?v=mxz3cw4c';
+import * as THREE from './three.module.min.js?v=mxz6jkxk';
+import { World3D, LITE } from './render3d.js?v=mxz6jkxk';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz6jkxk';
+import { SFX } from './audio.js?v=mxz6jkxk';
+import { Recite } from './recite.js?v=mxz6jkxk';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -20,14 +20,14 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const S = {
   screen: 'home',
   nick: localStorage.getItem('masr.nick') || '',
-  coins: Number(localStorage.getItem('masr.coins') || 120),
+  coins: Number(localStorage.getItem('masr.coins.v2') || 600),
   tickets: 0,
   world: null,
   dist: null,
   distId: '',
   specs: new Map(),
   blockers: [],
-  me: { x: 0, z: 0, y: 0, ang: Math.PI, vx: 0, vz: 0, speed: 3.4 },
+  me: { x: 0, z: 0, y: 0, ang: Math.PI, vx: 0, vz: 0, speed: 5.0, cur: 0 },
   cam: { yaw: Math.PI, pitch: 0.1, dist: 3.5 },
   chars: new Map(),
   npcs: [],
@@ -81,7 +81,7 @@ function objective(text, sub) {
 function save() {
   try {
     localStorage.setItem('masr.nick', S.nick);
-    localStorage.setItem('masr.coins', String(S.coins));
+    localStorage.setItem('masr.coins.v2', String(S.coins));
   } catch (e) {}
 }
 
@@ -238,7 +238,7 @@ function buildGizaSite() {
   const stallMat = new THREE.MeshLambertMaterial({ color: 0x8a6a44, flatShading: true });
   const cloth = [0xc0392b, 0x2e7d5b, 0x1d4f8f, 0xe0b23c];
   for (let i = 0; i < 4; i++) {
-    const sx = i % 2 ? 20 + i * 3 : -20 - i * 3, sz = GATE_Z - 24 - (i % 2) * 6;
+    const sx = i % 2 ? 11 + i * 2 : -11 - i * 2, sz = GATE_Z - 26 - (i % 2) * 5;
     const st = new THREE.Group();
     st.position.set(sx, 0, sz);
     const t = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 1.4), stallMat); t.position.y = 0.55; st.add(t);
@@ -311,9 +311,9 @@ function buildGizaSite() {
   const boothMat = new THREE.MeshLambertMaterial({ color: 0xd8cdb2 });
   const glass = new THREE.MeshLambertMaterial({ color: 0x7fa8c0, transparent: true, opacity: 0.55 });
   S.booths = [];
-  for (const bx of [-27, 27]) {
+  for (const bx of [-6.5, 6.5]) {
     const b = new THREE.Group();
-    b.position.set(bx, 0, GATE_Z - 15);
+    b.position.set(bx, 0, GATE_Z - 16);
     addBox(0, 0, 4.4, 3.4, 3.2, boothMat, b);
     const win = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.5), glass);
     win.position.set(0, 2.0, 1.75);
@@ -323,8 +323,8 @@ function buildGizaSite() {
     s.position.set(0, 4.0, 1.9);
     b.add(s);
     g.add(b);
-    block(bx, GATE_Z - 15, 5.0, 4.0);
-    S.booths.push({ x: S.dist.origin.x + bx, z: S.dist.origin.z + GATE_Z - 15 });
+    block(bx, GATE_Z - 16, 5.0, 4.0);
+    S.booths.push({ x: S.dist.origin.x + bx, z: S.dist.origin.z + GATE_Z - 16 });
   }
   // a tour bus and a couple of parked cars outside
   const bus = new THREE.Group();
@@ -388,10 +388,11 @@ const CLUSTERS = [
 function buildCrowd() {
   for (const n of S.npcs) { S.world.scene.remove(n.ch); S.chars.delete(n.id); }
   S.npcs = [];
-  for (let i = 0; i < 7; i++) spawnTourist(i, false, null);
+  const outside = LITE ? 4 : 7;
+  for (let i = 0; i < outside; i++) spawnTourist(i, false, null);
   let i = 7;
   for (const c of CLUSTERS) {
-    const n = 3 + Math.floor(Math.random() * 4);
+    const n = LITE ? 1 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 4);
     for (let k = 0; k < n; k++) spawnTourist(i++, true, c);
   }
 }
@@ -445,13 +446,20 @@ function movePlayer(dt) {
   const len = Math.hypot(wx, wz);
   if (len > 1) { wx /= len; wz /= len; }
   const sp = me.speed * (keys.has('shift') ? 1.7 : 1);
-  const nx = me.x + wx * sp * dt;
-  const nz = me.z + wz * sp * dt;
+  // the stick sets a target speed and the body eases into it, so there is no snap
+  let dx = 0, dz = 0;
+  if (len > 0.001) { dx = wx / len; dz = wz / len; }
+  if (me.cur === undefined) me.cur = 0;
+  const target = len * sp;
+  me.cur += (target - me.cur) * (1 - Math.exp(-dt * 11));
+  if (me.cur < 0.02) me.cur = 0;
+  const nx = me.x + dx * me.cur * dt;
+  const nz = me.z + dz * me.cur * dt;
   if (!blocked(nx, me.z)) me.x = nx;
   if (!blocked(me.x, nz)) me.z = nz;
-  const moving = Math.hypot(wx, wz) * sp;
-  me.vx = wx * sp; me.vz = wz * sp;
-  if (moving > 0.2) me.ang = Math.atan2(wz, wx);
+  const moving = me.cur;
+  me.vx = dx * me.cur; me.vz = dz * me.cur;
+  if (moving > 0.2) me.ang = Math.atan2(dz, dx);
   if (S.mate) {
     const m = S.mate;
     const dx = me.x - m.x, dz = me.z - m.z;
@@ -487,7 +495,7 @@ function updateCamera(dt) {
   for (let t = 0.6; t <= dist; t += 0.3) {
     if (blocked(me.x - Math.cos(a) * t, me.z - Math.sin(a) * t)) { tx = me.x - Math.cos(a) * Math.max(0.8, t - 0.4); tz = me.z - Math.sin(a) * Math.max(0.8, t - 0.4); break; }
   }
-  const k = 1 - Math.exp(-dt * 10);
+  const k = 1 - Math.exp(-dt * 13);
   cam.position.x = lerp(cam.position.x, tx, k);
   cam.position.y = lerp(cam.position.y, ty, k);
   cam.position.z = lerp(cam.position.z, tz, k);
@@ -576,8 +584,9 @@ function bindInput() {
   const R = 58;
   zone.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    joyId = e.pointerId; ox = e.clientX; oy = e.clientY;
-    base.style.left = ox + 'px'; base.style.top = oy + 'px';
+    joyId = e.pointerId;
+    const r = base.getBoundingClientRect();
+    ox = r.left + r.width / 2; oy = r.top + r.height / 2;
     base.classList.remove('hide');
     zone.setPointerCapture(e.pointerId);
     SFX.resume();
@@ -593,8 +602,7 @@ function bindInput() {
     if (len < 9) { input.mx = 0; input.my = 0; }
   });
   const rest = () => {
-    base.style.left = '84px';
-    base.style.top = Math.max(80, zone.clientHeight - 62) + 'px';
+    knob.style.left = '50%'; knob.style.top = '50%';
     base.classList.remove('hide');
   };
   rest();
@@ -866,7 +874,7 @@ function makeVehicle(kind) {
 
 function spawnVehicles() {
   const o = S.dist.origin;
-  const spots = [['tuk', -22, GATE_Z - 24], ['hantour', 24, GATE_Z - 26], ['car', -34, GATE_Z - 18]];
+  const spots = [['tuk', -8.5, GATE_Z - 22], ['hantour', 9, GATE_Z - 21], ['car', -13, GATE_Z - 30]];
   S.vehicles = spots.map(([kind, lx, lz], i) => {
     const g = makeVehicle(kind);
     const v = { kind, group: g, x: o.x + lx, z: o.z + lz, ang: Math.PI / 2, speed: 0, occupied: false };
@@ -1264,4 +1272,29 @@ function buildVillageSite() {
   objective('وصلت كفر الحصة', 'الصيدلية وبيت الحاج أنور على الشارع الرئيسي');
 }
 
+
+// perf probe: ?perf=1 measures 240 frames and writes the numbers into the page
+const _pq = new URLSearchParams(location.search);
+if (_pq.get('vw')) { window.VIEW_W = Number(_pq.get('vw')); window.VIEW_H = Number(_pq.get('vh') || 915); if (window.__w3d) window.__w3d.resize(); }
+if (_pq.get('perf')) {
+  const samples = [];
+  let last = 0;
+  const probe = (t) => {
+    if (last) samples.push(t - last);
+    last = t;
+    if (samples.length < 240) { requestAnimationFrame(probe); return; }
+    const s = samples.slice(40).sort((a, b) => a - b);
+    const avg = s.reduce((a, b) => a + b, 0) / s.length;
+    const p95 = s[Math.floor(s.length * 0.95)];
+    const info = window.__w3d && window.__w3d.renderer ? window.__w3d.renderer.info.render : { triangles: 0, calls: 0 };
+    const d = document.createElement('div');
+    d.id = 'perfout';
+    d.style.cssText = 'position:fixed;top:0;left:0;z-index:9999;background:#000;color:#0f0;font:12px monospace;padding:4px';
+    d.textContent = 'PERF n=' + s.length + ' avg=' + avg.toFixed(1) + ' p95=' + p95.toFixed(1)
+      + ' tris=' + info.triangles + ' calls=' + info.calls + ' lite=' + (window.__lite ? 1 : 0)
+      + ' dpr=' + window.devicePixelRatio + ' size=' + (window.__w3d ? window.__w3d.W + 'x' + window.__w3d.H : '?');
+    document.body.appendChild(d);
+  };
+  requestAnimationFrame(probe);
+}
 boot();

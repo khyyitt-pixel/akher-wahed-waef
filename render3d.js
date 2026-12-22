@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxz3cw4c';
-import { GLTFLoader } from './GLTFLoader.js?v=mxz3cw4c';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz3cw4c';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz3cw4c';
+import * as THREE from './three.module.min.js?v=mxz6jkxk';
+import { GLTFLoader } from './GLTFLoader.js?v=mxz6jkxk';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz6jkxk';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz6jkxk';
 
 const DEG = Math.PI / 180;
 
@@ -266,23 +266,33 @@ function instancedColored(geo, material, transforms) {
   return im;
 }
 
+// A phone-class profile: the same game, cheap enough to hold a frame rate on a mid-range
+// Android. ?lite=1 forces it, ?full=1 turns it off, otherwise touch devices get it.
+const _qs = new URLSearchParams(location.search);
+export const LITE = _qs.get('lite') === '1' ? true
+  : _qs.get('full') === '1' ? false
+  : (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
+     || ((window.matchMedia && matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) < 900));
+window.__lite = LITE;
+
 export class World3D {
   constructor(canvas) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const _dpr = Number(_qs.get('dpr')) || 0;
+    this.renderer.setPixelRatio(_dpr || (LITE ? 1 : Math.min(window.devicePixelRatio || 1, 2)));
     this.renderer.setClearColor(0xd8c49c);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.02;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0xe9dcc0, 105, 335);
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
     this.camera.position.set(0, 12, 12);
     this.buildLights();
     this.buildSky();
-    this.loadEnv();
+    if (!LITE) this.loadEnv();
     this.buildFarGround();
     this.buildEffects();
     window.__w3d = this;
@@ -355,9 +365,10 @@ export class World3D {
     const sun = new THREE.DirectionalLight(0xffe9c2, 1.25);
     sun.position.set(85, 140, 55);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
     const sc = sun.shadow.camera;
-    sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 20; sc.far = 420;
+    const ext = LITE ? 34 : 70;
+    sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 20; sc.far = 420;
     sc.updateProjectionMatrix();
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.5;
@@ -435,7 +446,7 @@ export class World3D {
 
     // low scrub and gravel spits away from the streets
     const scrub = [], gravel = [];
-    for (let i = 0; i < 220; i++) {
+    for (let i = 0; i < (LITE ? 70 : 220); i++) {
       const x = (Math.random() - 0.5) * (D.MAP.size + 20), z = (Math.random() - 0.5) * (D.MAP.size + 20);
       if (D.blockedAt(x, z, 0.2)) continue;
       if (Math.abs(x) < 14) continue;  // nothing loose on the main road
@@ -447,7 +458,7 @@ export class World3D {
 
     // loose pebbles and rubble: near-field detail that reads at phone size
     const peb = [], peb2 = [];
-    for (let i = 0; i < 620; i++) {
+    for (let i = 0; i < (LITE ? 140 : 620); i++) {
       const x = (Math.random() - 0.5) * (D.MAP.size + 10), z = (Math.random() - 0.5) * (D.MAP.size + 10);
       if (D.BUILDINGS.some((b) => b.enterable && x > b.x1 - 0.4 && x < b.x2 + 0.4 && z > b.z1 - 0.4 && z < b.z2 + 0.4)) continue;
       const sc = 0.07 + Math.random() * 0.16;

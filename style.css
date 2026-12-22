@@ -71,7 +71,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:#fff}
 #altText{font-size:22px;font-weight:800;color:#bfe0ff}
 #altBox small{display:block;font-size:10px;color:#8fb4d8}
 #joyZone{position:absolute;left:0;bottom:0;width:52%;height:58%;pointer-events:auto;touch-action:none}
-#joyBase{position:absolute;width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);transform:translate(-50%,-50%)}
+#joyBase{position:absolute;left:96px;bottom:104px;width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);transform:translate(-50%,50%)}
 #joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:rgba(240,182,74,.75);border:2px solid rgba(255,255,255,.6);transform:translate(-50%,-50%)}
 #fireBtn{position:absolute;right:20px;bottom:calc(30px + env(safe-area-inset-bottom));width:100px;height:100px;border-radius:50%;
   background:radial-gradient(circle at 38% 32%,#ff8f6b,#c23a2a);color:#fff;font-weight:900;font-size:14px;pointer-events:auto;touch-action:none;

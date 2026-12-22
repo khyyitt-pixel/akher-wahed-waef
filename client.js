@@ -1,10 +1,11 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxycia4q';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxycia4q';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxycia4q';
-import * as THREE from './three.module.min.js?v=mxycia4q';
-import { SERVER_WS } from './config.js?v=mxycia4q';
-import { SFX } from './audio.js?v=mxycia4q';
+import { World3D } from './render3d.js?v=mxycot12';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxycot12';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxycot12';
+import * as THREE from './three.module.min.js?v=mxycot12';
+import { SERVER_WS } from './config.js?v=mxycot12';
+import { SFX } from './audio.js?v=mxycot12';
+import { Recite } from './recite.js?v=mxycot12';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -1130,8 +1131,9 @@ async function boot() {
     else leaveRoom();
   });
 
-  document.addEventListener('touchstart', () => { SFX.init(); SFX.resume(); }, { once: true });
-  document.addEventListener('click', () => { SFX.init(); SFX.resume(); }, { once: true });
+  Recite.init();
+  document.addEventListener('touchstart', () => { SFX.init(); SFX.resume(); Recite.start(); }, { once: true });
+  document.addEventListener('click', () => { SFX.init(); SFX.resume(); Recite.start(); }, { once: true });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
@@ -1142,6 +1144,7 @@ async function boot() {
   const firstTouch = () => {
     window.removeEventListener('pointerdown', firstTouch, true);
     goLandscape();
+    Recite.start();
   };
   window.addEventListener('pointerdown', firstTouch, true);
 

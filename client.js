@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzc8chs';
-import { World3D, LITE } from './render3d.js?v=mxzc8chs';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzc8chs';
-import { SFX } from './audio.js?v=mxzc8chs';
-import { Recite } from './recite.js?v=mxzc8chs';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzc8chs';
+import * as THREE from './three.module.min.js?v=mxzcak0f';
+import { World3D, LITE } from './render3d.js?v=mxzcak0f';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzcak0f';
+import { SFX } from './audio.js?v=mxzcak0f';
+import { Recite } from './recite.js?v=mxzcak0f';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzcak0f';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -641,17 +641,19 @@ function updateCamera(dt) {
   const me = S.me;
   S.cam.yaw += (S.cam.yawT - S.cam.yaw) * (1 - Math.exp(-dt * 24));
   const a = S.cam.yaw;
-  const dist = S.cam.dist;
-  const ty = me.y + 1.75 + S.cam.pitch * 3.2;
+  const rid = !!S.ride;
+  const dist = S.cam.dist + (rid ? 4.2 : 0);
+  const ty = me.y + (rid ? 3.1 : 1.75) + S.cam.pitch * 3.2;
   let tx = me.x - Math.cos(a) * dist, tz = me.z - Math.sin(a) * dist;
-  for (let t = 0.6; t <= dist; t += 0.3) {
+  // while driving, the vehicle he is in must not push its own camera in
+  if (!rid) for (let t = 0.6; t <= dist; t += 0.3) {
     if (blocked(me.x - Math.cos(a) * t, me.z - Math.sin(a) * t)) { tx = me.x - Math.cos(a) * Math.max(0.8, t - 0.4); tz = me.z - Math.sin(a) * Math.max(0.8, t - 0.4); break; }
   }
   const k = 1 - Math.exp(-dt * 13);
   cam.position.x = lerp(cam.position.x, tx, k);
   cam.position.y = lerp(cam.position.y, ty, k);
   cam.position.z = lerp(cam.position.z, tz, k);
-  cam.lookAt(me.x + Math.cos(a) * 4, me.y + 1.45, me.z + Math.sin(a) * 4);
+  cam.lookAt(me.x + Math.cos(a) * (rid ? 7 : 4), me.y + (rid ? 1.1 : 1.45), me.z + Math.sin(a) * (rid ? 7 : 4));
 }
 
 // ---------------------------------------------------------------- interaction

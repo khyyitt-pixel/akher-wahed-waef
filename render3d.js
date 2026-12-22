@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxy9nd13';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxy9nd13';
-import { GLTFLoader } from './GLTFLoader.js?v=mxy9nd13';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxy9nd13';
+import * as THREE from './three.module.min.js?v=mxy9pqej';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxy9pqej';
+import { GLTFLoader } from './GLTFLoader.js?v=mxy9pqej';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxy9pqej';
 
 const DEG = Math.PI / 180;
 
@@ -761,7 +761,11 @@ World3D.prototype.createCharacter = function (id, opts = {}) {
       if (o.isMesh) {
         o.frustumCulled = false;
         o.material = o.material.clone();
-        if (o.material.color) o.material.color.lerp(tint, 0.26);
+        if (o.material.color) {
+          // the source textures are dark camo: lift them so fighters read at a distance
+          o.material.color.lerp(new THREE.Color(0xffffff), 0.42).lerp(tint, 0.22);
+          if (o.material.emissive) { o.material.emissive = new THREE.Color(0x1c1a16); }
+        }
       }
       if (o.isBone) u.bones[o.name.replace('mixamorig:', '')] = o;
     });

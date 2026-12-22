@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxy9pqej';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy9pqej';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy9pqej';
-import * as THREE from './three.module.min.js?v=mxy9pqej';
-import { SERVER_WS } from './config.js?v=mxy9pqej';
-import { SFX } from './audio.js?v=mxy9pqej';
+import { World3D } from './render3d.js?v=mxy9rrk0';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy9rrk0';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy9rrk0';
+import * as THREE from './three.module.min.js?v=mxy9rrk0';
+import { SERVER_WS } from './config.js?v=mxy9rrk0';
+import { SFX } from './audio.js?v=mxy9rrk0';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['ظل', 'صقر', 'نمر', 'فهد', 'ذئب', 'عقرب', 'بركان', 'عاصفة', 'سهم', 'خنجر', 'صخرة', 'ريح', 'شبح', 'رعد'];
@@ -605,18 +605,29 @@ function drawMapTo(ctx, w, h) {
   mmx.clearRect(0, 0, w, h);
   mmx.fillStyle = 'rgba(120,104,78,.55)';
   mmx.fillRect(0, 0, w, h);
-  mmx.fillStyle = 'rgba(70,68,64,.75)';
+  const k = w / 220;
+  mmx.fillStyle = 'rgba(104,99,88,.7)';
+  for (const s of STREETS) {
+    if (s.type === 'road') continue;
+    mmx.fillRect(X(s.x1), Z(s.z1), (s.x2 - s.x1) * sc, (s.z2 - s.z1) * sc);
+  }
+  mmx.fillStyle = 'rgba(52,50,46,.85)';
   for (const s of STREETS) {
     if (s.type !== 'road') continue;
     mmx.fillRect(X(s.x1), Z(s.z1), (s.x2 - s.x1) * sc, (s.z2 - s.z1) * sc);
   }
-  mmx.fillStyle = 'rgba(180,168,144,.85)';
+  mmx.fillStyle = 'rgba(226,214,186,.9)';
   for (const b of BUILDINGS) {
-    mmx.fillRect(X(b.x1), Z(b.z1), Math.max(1.5, (b.x2 - b.x1) * sc), Math.max(1.5, (b.z2 - b.z1) * sc));
+    mmx.fillRect(X(b.x1), Z(b.z1), Math.max(1.5 * k, (b.x2 - b.x1) * sc), Math.max(1.5 * k, (b.z2 - b.z1) * sc));
   }
+  // landmarks
+  mmx.fillStyle = 'rgba(60,120,180,.9)';
+  mmx.fillRect(X(METRO.hall.x1), Z(METRO.hall.z1), (METRO.hall.x2 - METRO.hall.x1) * sc, (METRO.hall.z2 - METRO.hall.z1) * sc);
+  mmx.fillStyle = 'rgba(70,140,100,.9)';
+  mmx.fillRect(X(MOSQUE.x1), Z(MOSQUE.z1), (MOSQUE.x2 - MOSQUE.x1) * sc, (MOSQUE.z2 - MOSQUE.z1) * sc);
   // zone
   mmx.strokeStyle = '#5fb8ff';
-  mmx.lineWidth = 2;
+  mmx.lineWidth = 2 * k;
   mmx.beginPath();
   mmx.arc(X(S.zone.x), Z(S.zone.z), Math.max(2, S.zone.r * sc), 0, Math.PI * 2);
   mmx.stroke();
@@ -640,7 +651,7 @@ function drawMapTo(ctx, w, h) {
   mmx.rotate(a);
   mmx.fillStyle = '#7cf0c0';
   mmx.beginPath();
-  mmx.moveTo(7, 0); mmx.lineTo(-4, 4.5); mmx.lineTo(-4, -4.5);
+  mmx.moveTo(7 * k, 0); mmx.lineTo(-4 * k, 4.5 * k); mmx.lineTo(-4 * k, -4.5 * k);
   mmx.closePath(); mmx.fill();
   mmx.restore();
 }

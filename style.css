@@ -176,3 +176,18 @@ body.short .online{padding:3px 8px;font-size:11px}
 /* the jump button leaves the centre stack entirely: it lives at the top of the right
    column, clear of swap, the minimap and the health/ammo cluster */
 #jumpBtn{left:auto;right:14px;bottom:calc(196px + env(safe-area-inset-bottom));transform:none;padding:8px 16px;font-size:13px}
+
+/* the home stack has to fit a 360 px tall landscape view without clipping either end:
+   measured at 375 px of content before this, 360 after */
+body.short .logo{font-size:19px;margin:0}
+body.short .online{padding:2px 8px;font-size:10.5px}
+body.short .field{gap:2px}
+body.short .field label{font-size:11px}
+body.short input{padding:7px 10px;font-size:14px}
+body.short .teamPick{gap:3px;margin:0}
+body.short .teamLabel{font-size:11px}
+body.short .chip{padding:7px 4px;font-size:12px}
+body.short .screen .big{padding:7px 14px;font-size:14px}
+body.short .screen .big.alt{font-size:12px}
+body.short .row{gap:6px}
+body.short .share{padding:8px 12px;font-size:12.5px}

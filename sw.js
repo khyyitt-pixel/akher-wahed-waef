@@ -1,7 +1,8 @@
-const CACHE = 'a5er3d-mxy9e07b';
+const CACHE = 'a5er3d-mxy9i6qs';
 const FILES = [
   './', './index.html', './style.css', './client.js', './render3d.js', './sim3d.mjs',
   './map3d.mjs', './audio.js', './config.js', './three.module.min.js',
+  './GLTFLoader.js', './SkeletonUtils.js', './BufferGeometryUtils.js', './models/soldier.glb',
   './icon-192.png', './icon-512.png', './manifest.webmanifest'
 ];
 self.addEventListener('install', (e) => {

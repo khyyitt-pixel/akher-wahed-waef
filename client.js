@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxy9e07b';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy9e07b';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy9e07b';
-import * as THREE from './three.module.min.js?v=mxy9e07b';
-import { SERVER_WS } from './config.js?v=mxy9e07b';
-import { SFX } from './audio.js?v=mxy9e07b';
+import { World3D } from './render3d.js?v=mxy9i6qs';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy9i6qs';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy9i6qs';
+import * as THREE from './three.module.min.js?v=mxy9i6qs';
+import { SERVER_WS } from './config.js?v=mxy9i6qs';
+import { SFX } from './audio.js?v=mxy9i6qs';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['ظل', 'صقر', 'نمر', 'فهد', 'ذئب', 'عقرب', 'بركان', 'عاصفة', 'سهم', 'خنجر', 'صخرة', 'ريح', 'شبح', 'رعد'];
@@ -891,7 +891,7 @@ function renderBoard(rows) {
 }
 
 // ---------------------------------------------------------------- boot
-function boot() {
+async function boot() {
   const gl = $('gl');
   S.world = new World3D(gl);
   buildPlaneMesh();
@@ -934,6 +934,10 @@ function boot() {
   const q = new URLSearchParams(location.search);
   const room = q.get('r');
   const pub = q.get('p');
+  requestAnimationFrame(loop);
+  show('loading');
+  $('loadingText').textContent = 'بيجهّز اللاعبين…';
+  try { await S.world.loadCharacters(); } catch (e) { (window.__errors = window.__errors || []).push('glb: ' + e); }
   show('screenHome');
   if (room) {
     $('codeInput').value = room.toUpperCase();
@@ -941,7 +945,6 @@ function boot() {
   } else if (pub) {
     setTimeout(() => startPublic(), 400);
   }
-  requestAnimationFrame(loop);
 }
 
 window.addEventListener('error', (e) => { (window.__errors = window.__errors || []).push(String(e.message || e)); });

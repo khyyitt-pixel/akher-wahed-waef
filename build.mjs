@@ -1,7 +1,7 @@
 // build.mjs — cache-bust every module URL so a deploy is picked up immediately.
 import fs from 'fs';
 const V = Date.now().toString(36);
-const root = ['client.js', 'render3d.js', 'sim3d.mjs', 'map3d.mjs', 'audio.js'];
+const root = ['client.js', 'render3d.js', 'sim3d.mjs', 'map3d.mjs', 'audio.js', 'GLTFLoader.js', 'SkeletonUtils.js', 'BufferGeometryUtils.js'];
 
 // the worker bundles its own copies, without query strings
 fs.copyFileSync('sim3d.mjs', 'worker/sim3d.mjs');

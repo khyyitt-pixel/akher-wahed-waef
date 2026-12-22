@@ -1,6 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxy9e07b';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxy9e07b';
+import * as THREE from './three.module.min.js?v=mxy9i6qs';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxy9i6qs';
+import { GLTFLoader } from './GLTFLoader.js?v=mxy9i6qs';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxy9i6qs';
 
 const DEG = Math.PI / 180;
 
@@ -717,61 +719,64 @@ World3D.prototype.setLoot = function (list) {
 const SKIN = ['#c98f63', '#b87a4f', '#e0b089', '#a86b43'];
 const SHIRT = ['#3f6f8f', '#7a4f3a', '#4f6b4a', '#8a6a2f', '#5b5f7a', '#7d3f3f', '#2f6b6b', '#6b5f8a'];
 
+World3D.prototype.loadCharacters = async function () {
+  const loader = new GLTFLoader();
+  const gltf = await loader.loadAsync('./models/soldier.glb');
+  const root = gltf.scene;
+  const box = new THREE.Box3().setFromObject(root);
+  const h = Math.max(0.001, box.max.y - box.min.y);
+  this.charScale = 1.82 / h;            // real human height, PUBG-like scale
+  this.charFoot = -box.min.y * this.charScale;
+  this.charProto = root;
+  this.charClips = gltf.animations || [];
+};
+
+World3D.prototype.makeGun = function () {
+  const gun = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.10, 0.62), matC('#2b2d31'));
+  body.position.z = 0.20;
+  const mag = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.20, 0.10), matC('#3a3d42'));
+  mag.position.set(0, -0.13, 0.12);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.08), matC('#33363b'));
+  grip.position.set(0, -0.10, -0.04);
+  const stock = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.22), matC('#4a3a2c'));
+  stock.position.z = -0.16;
+  gun.add(body, mag, grip, stock);
+  return gun;
+};
+
 World3D.prototype.createCharacter = function (id, opts = {}) {
   const g = new THREE.Group();
-  const shirt = opts.color || SHIRT[Math.abs(hash(id)) % SHIRT.length];
-  const skin = SKIN[Math.abs(hash(id + 's')) % SKIN.length];
-  const pants = opts.pants || '#3a3f4a';
+  const tint = new THREE.Color(opts.color || SHIRT[Math.abs(hash(id)) % SHIRT.length]);
+  const u = { walk: 0, deadT: 0, cur: '', mixer: null, acts: null, bones: {}, gun: null, chute: null, model: null };
 
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.64, 0.30), matC(shirt));
-  torso.position.y = 1.16;
-  g.add(torso);
+  if (this.charProto) {
+    const model = skeletonClone(this.charProto);
+    const s = this.charScale * (0.96 + (Math.abs(hash(id + 'h')) % 9) / 100);
+    model.scale.setScalar(s);
+    model.position.y = this.charFoot;
+    model.traverse((o) => {
+      if (o.isMesh) {
+        o.frustumCulled = false;
+        o.material = o.material.clone();
+        if (o.material.color) o.material.color.lerp(tint, 0.26);
+      }
+      if (o.isBone) u.bones[o.name.replace('mixamorig:', '')] = o;
+    });
+    g.add(model);
+    u.model = model;
+    u.mixer = new THREE.AnimationMixer(model);
+    u.acts = {};
+    for (const c of this.charClips) u.acts[c.name] = u.mixer.clipAction(c);
+    const start = u.acts.Idle || u.acts.Walk;
+    if (start) { start.reset().play(); u.cur = start.getClip().name; }
+  }
 
-  const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.14, 0.32), matC(shirt));
-  shoulders.position.y = 1.46;
-  g.add(shoulders);
-
-  const hips = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.28), matC(pants));
-  hips.position.y = 0.80;
-  g.add(hips);
-
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.34, 0.16), matC(opts.pack || '#4a4232'));
-  pack.position.set(0, 1.18, -0.20);
-  g.add(pack);
-
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.24), matC(skin));
-  head.position.y = 1.63;
-  g.add(head);
-  const hair = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.26), matC(opts.hair || '#241d18'));
-  hair.position.y = 1.76;
-  g.add(hair);
-
-  const legGeo = new THREE.BoxGeometry(0.15, 0.74, 0.17);
-  legGeo.translate(0, -0.37, 0);
-  const legL = new THREE.Mesh(legGeo, matC(pants));
-  legL.position.set(-0.12, 0.76, 0);
-  const legR = new THREE.Mesh(legGeo, matC(pants));
-  legR.position.set(0.12, 0.76, 0);
-  g.add(legL, legR);
-
-  const armGeo = new THREE.BoxGeometry(0.12, 0.56, 0.14);
-  armGeo.translate(0, -0.28, 0);
-  const armL = new THREE.Mesh(armGeo, matC(shirt));
-  armL.position.set(-0.30, 1.44, 0);
-  const armR = new THREE.Mesh(armGeo, matC(shirt));
-  armR.position.set(0.30, 1.44, 0);
-  g.add(armL, armR);
-
-  const gun = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.72), matC('#2b2d31'));
-  body.position.z = 0.3;
-  const mag = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.24, 0.12), matC('#3a3d42'));
-  mag.position.set(0, -0.16, 0.22);
-  gun.add(body, mag);
-  gun.position.set(0.26, 1.30, 0.26);
+  const gun = this.makeGun();
+  gun.position.set(0.22, 1.32, 0.26);
   g.add(gun);
+  u.gun = gun;
 
-  // parachute canopy (hidden until the chute opens)
   const chute = new THREE.Group();
   const canopy = new THREE.Mesh(new THREE.SphereGeometry(2.6, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.2), matC(opts.chuteColor || '#d8694b', { side: THREE.DoubleSide }));
   canopy.position.y = 5.2;
@@ -786,8 +791,9 @@ World3D.prototype.createCharacter = function (id, opts = {}) {
   }
   chute.visible = false;
   g.add(chute);
+  u.chute = chute;
 
-  g.userData = { legL, legR, armL, armR, gun, torso, head, hair, chute, walk: 0, deadT: 0, color: shirt };
+  g.userData = u;
   return g;
 };
 
@@ -804,45 +810,75 @@ World3D.prototype.updateCharacter = function (g, d, dt) {
 
   const moving = Math.hypot(d.vx || 0, d.vz || 0);
   u.walk += moving * dt * 2.4;
-  const swing = Math.min(1, moving / 4) * 0.75;
+
+  const play = (name, speed) => {
+    const a = u.acts && u.acts[name];
+    if (!a) return;
+    if (u.cur !== name) {
+      const prev = u.acts[u.cur];
+      if (prev) prev.fadeOut(0.18);
+      a.reset().fadeIn(0.18).play();
+      u.cur = name;
+    }
+    a.setEffectiveTimeScale(speed);
+  };
+  const pose = () => {
+    // aim pose layered over whatever the clip is doing
+    const b = u.bones;
+    if (b.RightArm) { b.RightArm.rotation.x -= 1.15; b.RightArm.rotation.z += 0.16; }
+    if (b.RightForeArm) b.RightForeArm.rotation.x -= 0.5;
+    if (b.LeftArm) { b.LeftArm.rotation.x -= 1.05; b.LeftArm.rotation.z -= 0.3; }
+    if (b.LeftForeArm) b.LeftForeArm.rotation.x -= 0.7;
+    if (b.Spine2) b.Spine2.rotation.y += 0.06;
+  };
+
+  if (u.mixer) u.mixer.update(dt);
+  if (u.gun) u.gun.visible = d.state !== 'downed' && d.state !== 'chute' && d.state !== 'freefall';
 
   if (d.state === 'dead') {
-    u.deadT = Math.min(1, u.deadT + dt * 2);
+    u.deadT = Math.min(1, u.deadT + dt * 1.8);
+    if (u.mixer) u.mixer.timeScale = 0.25;
     g.rotation.x = -Math.PI / 2 * u.deadT;
-    g.position.y = 0.22 + (d.y || 0);
-    u.legL.rotation.x = 0.1; u.legR.rotation.x = -0.1;
-    u.armL.rotation.x = 0.6; u.armR.rotation.x = 0.4;
-    u.gun.visible = false;
-    u.chute.visible = false;
+    g.position.y = 0.16 * u.deadT + (d.y || 0);
+    if (u.gun) u.gun.visible = false;
+    if (u.chute) u.chute.visible = false;
     return;
   }
   g.rotation.x = 0;
-  u.gun.visible = d.state !== 'downed' && d.state !== 'chute' && d.state !== 'freefall';
 
   if (d.state === 'downed') {
-    g.rotation.x = -1.15;
-    g.position.y = 0.5;
-    u.legL.rotation.x = 0.35 + Math.sin(u.walk * 3) * 0.15;
-    u.legR.rotation.x = -0.2;
-    u.armL.rotation.x = 1.2; u.armR.rotation.x = 1.1;
+    g.rotation.x = -1.1;
+    g.position.y = 0.42;
+    if (u.mixer) { u.mixer.timeScale = 0.5; play('Idle', 0.5); }
+    if (u.gun) u.gun.visible = false;
+    if (u.chute) u.chute.visible = false;
     return;
   }
+
   if (d.state === 'chute' || d.state === 'freefall') {
-    u.chute.visible = d.state === 'chute';
-    u.legL.rotation.x = 0.35; u.legR.rotation.x = -0.25;
-    u.armL.rotation.x = -2.4; u.armR.rotation.x = -2.4;
+    if (u.chute) u.chute.visible = d.state === 'chute';
+    if (u.mixer) { u.mixer.timeScale = 1; play('Idle', 0.7); }
+    const b = u.bones;
+    if (b.LeftArm) { b.LeftArm.rotation.x -= 2.5; b.LeftArm.rotation.z -= 0.5; }
+    if (b.RightArm) { b.RightArm.rotation.x -= 2.5; b.RightArm.rotation.z += 0.5; }
+    if (b.LeftUpLeg) b.LeftUpLeg.rotation.x -= 0.25;
+    if (b.RightUpLeg) b.RightUpLeg.rotation.x += 0.15;
     return;
   }
-  u.chute.visible = false;
-  u.legL.rotation.x = Math.sin(u.walk) * swing;
-  u.legR.rotation.x = -Math.sin(u.walk) * swing;
-  u.armL.rotation.x = -Math.sin(u.walk) * swing * 0.6 - 0.15;
-  u.armR.rotation.x = Math.sin(u.walk) * swing * 0.35 - 1.25;
+
+  if (u.chute) u.chute.visible = false;
+  if (u.mixer) {
+    u.mixer.timeScale = 1;
+    if (moving > 3.2) play('Run', Math.min(1.5, 0.7 + moving * 0.06));
+    else if (moving > 0.25) play('Walk', Math.min(1.6, 0.8 + moving * 0.12));
+    else play('Idle', 1);
+  }
+  pose();
   const rec = d.recoil || 0;
-  u.gun.position.z = 0.3 - rec * 0.08;
-  u.gun.rotation.x = -0.06 + rec * 0.25;
-  // running lean
-  u.torso.rotation.x = -Math.min(0.14, moving * 0.02);
+  if (u.gun) {
+    u.gun.position.z = 0.26 - rec * 0.07;
+    u.gun.rotation.x = -0.05 + rec * 0.22;
+  }
 };
 
 World3D.prototype.render = function () {

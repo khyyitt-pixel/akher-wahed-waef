@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxz32y53';
-import { World3D } from './render3d.js?v=mxz32y53';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz32y53';
-import { SFX } from './audio.js?v=mxz32y53';
-import { Recite } from './recite.js?v=mxz32y53';
+import * as THREE from './three.module.min.js?v=mxz39lnu';
+import { World3D } from './render3d.js?v=mxz39lnu';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz39lnu';
+import { SFX } from './audio.js?v=mxz39lnu';
+import { Recite } from './recite.js?v=mxz39lnu';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -188,12 +188,14 @@ function buildGizaSite() {
     kerb.position.set(sx, 0.26, GATE_Z - 78);
     g.add(kerb);
   }
-  const dash = [];
-  for (let i = 0; i < 12; i++) dash.push({ x: 0, y: 0.12, z: GATE_Z - 14 - i * 12, sx: 0.5, sy: 1, sz: 4 });
-  const dashes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xe8e2d0, polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -20 }), dash.length);
-  const dm = new THREE.Matrix4(), dq = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), dv = new THREE.Vector3(), ds = new THREE.Vector3();
-  dash.forEach((d, i) => { dv.set(d.x, d.y, d.z); ds.set(d.sx, d.sz, 1); dm.compose(dv, dq, ds); dashes.setMatrixAt(i, dm); });
-  g.add(dashes);
+  // thin white edge lines only, no centre line
+  const edgeMat = new THREE.MeshBasicMaterial({ color: 0xe8e2d0, polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -20 });
+  for (const sx of [-10.3, 10.3]) {
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 150), edgeMat);
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(sx, 0.11, GATE_Z - 78);
+    g.add(line);
+  }
 
   // a stone walk from the gate to the pyramids, so the crowd has a path to stand on
   const path = new THREE.Mesh(new THREE.PlaneGeometry(9, 250), new THREE.MeshLambertMaterial({ color: 0xcbbd9c }));
@@ -269,7 +271,7 @@ function buildGizaSite() {
   pyr(46, 342, 52, 66, true);
   pyr(124, 312, 26, 33, false);
 
-  // sphinx: body + head, facing the gate
+  // sphinx: body + head, facing the gate (still blocky, next stage)
   const sph = new THREE.Group();
   sph.position.set(-24, 0, 246);
   const body = new THREE.Mesh(new THREE.BoxGeometry(22, 7, 9), stone); body.position.y = 3.5; sph.add(body);
@@ -277,6 +279,7 @@ function buildGizaSite() {
   const paws = new THREE.Mesh(new THREE.BoxGeometry(12, 2.4, 9.6), stone); paws.position.set(10, 1.2, 0); sph.add(paws);
   const nemes = new THREE.Mesh(new THREE.BoxGeometry(9.4, 3.2, 9.4), dark); nemes.position.set(9, 11.6, 0); sph.add(nemes);
   g.add(sph);
+  block(-24, 246, 26, 12);
   block(-24, 246, 26, 12);
 
   // fence with the gate opening in the middle
@@ -294,7 +297,7 @@ function buildGizaSite() {
   }
   // gate arch
   const arch = new THREE.Group();
-  const gateStone = stone;  // same stone as the pyramids
+  const gateStone = new THREE.MeshStandardMaterial({ ...texSet('aerial_ground_rock', 3, 3), color: 0xd6c8ab, roughness: 0.95, metalness: 0 });  // stone with no clear grain
   addBox(-9.5, GATE_Z, 2.6, 2.6, 8.6, gateStone, arch);
   addBox(9.5, GATE_Z, 2.6, 2.6, 8.6, gateStone, arch);
   addBox(0, GATE_Z, 21.6, 3.0, 1.6, gateStone, arch, 8.6);
@@ -772,7 +775,8 @@ function startGame() {
   }
   S.me.x = o.x; S.me.z = o.z + GATE_Z - 26; S.me.ang = Math.PI / 2;
   S.cam.yaw = Math.PI / 2;
-  S.world.camera.position.set(o.x, 3.4, o.z + GATE_Z - 32);
+  S.cam.pitch = 0.30; S.cam.dist = 4.4;
+  S.world.camera.position.set(o.x, 3.9, o.z + GATE_Z - 32);
   buildCrowd();
   spawnVehicles();
   S.phase = 0;

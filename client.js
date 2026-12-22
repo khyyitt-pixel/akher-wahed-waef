@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzaio4y';
-import { World3D, LITE } from './render3d.js?v=mxzaio4y';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzaio4y';
-import { SFX } from './audio.js?v=mxzaio4y';
-import { Recite } from './recite.js?v=mxzaio4y';
+import * as THREE from './three.module.min.js?v=mxzakly7';
+import { World3D, LITE } from './render3d.js?v=mxzakly7';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzakly7';
+import { SFX } from './audio.js?v=mxzakly7';
+import { Recite } from './recite.js?v=mxzakly7';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -817,16 +817,16 @@ function resizeHud() {
 // Light that moves and dust in the air: the cheapest way to make a still world feel
 // like a place where time passes.
 function startLife() {
-  const N = LITE ? 150 : 320;
+  const N = LITE ? 90 : 200;
   const pos = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
-    pos[i * 3] = (Math.random() - 0.5) * 44;
-    pos[i * 3 + 1] = 0.2 + Math.random() * 6;
-    pos[i * 3 + 2] = (Math.random() - 0.5) * 44;
+    pos[i * 3] = (Math.random() - 0.5) * 40;
+    pos[i * 3 + 1] = 0.15 + Math.random() * 2.4;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 40;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const mat = new THREE.PointsMaterial({ color: 0xf2e6cc, size: 0.1, transparent: true, opacity: 0.45, depthWrite: false, sizeAttenuation: true });
+  const mat = new THREE.PointsMaterial({ color: 0xcbb492, size: 0.05, transparent: true, opacity: 0.22, depthWrite: false, sizeAttenuation: true });
   const pts = new THREE.Points(geo, mat);
   pts.frustumCulled = false;
   S.world.scene.add(pts);
@@ -869,8 +869,8 @@ function lifeStep(dt) {
     for (let i = 0; i < arr.length; i += 3) {
       arr[i] += dt * 1.6;
       arr[i + 1] += Math.sin((arr[i] + arr[i + 2]) * 0.7 + S.lifeT) * dt * 0.25;
-      if (arr[i] > 22) arr[i] -= 44;
-      if (arr[i + 1] < 0.1) arr[i + 1] = 6;
+      if (arr[i] > 20) arr[i] -= 40;
+      if (arr[i + 1] < 0.1) arr[i + 1] = 2.4;
     }
     a.needsUpdate = true;
   }

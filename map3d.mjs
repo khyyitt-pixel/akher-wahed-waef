@@ -203,6 +203,7 @@ for (let i = 0; i < 46; i++) {
 // palms and acacias
 for (let i = 0; i < 22; i++) {
   const x = rr(-112, 112), z = rr(-112, 112);
+  if (x > METRO.hall.x1 - 4 && x < METRO.hall.x2 + 4 && z > METRO.hall.z1 - 6 && z < METRO.hall.z2 + 4) continue;
   addProp(rng() < 0.6 ? 'palm' : 'tree', x, z, rng() * 6);
 }
 // metro platform benches and barriers
@@ -240,6 +241,7 @@ for (const st of STREETS) {
 // palms along the main roads
 for (let i = 0; i < 16; i++) {
   const x = rr(-112, 112), z = (rng() < 0.5 ? -1 : 1) * rr(8.6, 9.6);
+  if (x > METRO.hall.x1 - 4 && x < METRO.hall.x2 + 4 && z > METRO.hall.z1 - 6 && z < METRO.hall.z2 + 4) continue;
   if (!blockedAt(x, z, 1.0) && roomFor(x, z, 1.6)) { addProp(rng() < 0.75 ? 'palm' : 'tree', x, z, rng() * 6); placed.push({ x, z, r: 0.6 }); }
 }
 // market clutter outside the koshary corner
@@ -294,13 +296,44 @@ export const SIGNS = [
   { text: 'الخط الأول · حلوان ← المرج', x: 34, y: 5.4, z: -35.4, rot: 0, w: 13, h: 1.2, bg: '#1d4f8f', fg: '#ffffff' },
   { text: 'السيدة زينب', x: 20, y: 4.6, z: -20.4, rot: Math.PI / 2, w: 6, h: 1.1, bg: '#f2f2f2', fg: '#1d4f8f' },
   { text: 'اتجاه القطار ←', x: 30, y: 2.9, z: -33.2, rot: 0, w: 6, h: 0.9, bg: '#e0b23c', fg: '#2a1b06' },
-  { text: 'قهوة الأمانة', x: -50, y: 4.0, z: 12.2, rot: 0, w: 8, h: 1.7, bg: '#4a2c1a', fg: '#f6e3b8' },
-  { text: 'عصير مانجو · فطير', x: 44, y: 3.8, z: -12.2, rot: 0, w: 8, h: 1.6, bg: '#d4691f', fg: '#fff6e0' },
-  { text: 'ساندوتش فلافل', x: 66, y: 3.6, z: 12.2, rot: Math.PI, w: 7, h: 1.5, bg: '#2f7d32', fg: '#f7f3df' },
-  { text: 'مطعم كشري', x: -26, y: 3.7, z: -12.2, rot: 0, w: 7.5, h: 1.6, bg: '#c0392b', fg: '#fff8e7' },
-  { text: 'بوفيه · Buffet', x: 24, y: 3.5, z: 12.2, rot: Math.PI, w: 7, h: 1.4, bg: '#1d4f8f', fg: '#ffffff' },
-  { text: 'مخبز الفطير', x: -64, y: 3.6, z: 12.2, rot: Math.PI, w: 7, h: 1.5, bg: '#e0b23c', fg: '#3a2a10' },
+  { text: 'قهوة الأمانة', x: -50, y: 4.0, z: 12.2, rot: 0, w: 8, h: 1.7, bg: '#4a2c1a', fg: '#f6e3b8' , snap: true },
+  { text: 'عصير مانجو · فطير', x: 44, y: 3.8, z: -12.2, rot: 0, w: 8, h: 1.6, bg: '#d4691f', fg: '#fff6e0' , snap: true },
+  { text: 'ساندوتش فلافل', x: 66, y: 3.6, z: 12.2, rot: Math.PI, w: 7, h: 1.5, bg: '#2f7d32', fg: '#f7f3df' , snap: true },
+  { text: 'مطعم كشري', x: -26, y: 3.7, z: -12.2, rot: 0, w: 7.5, h: 1.6, bg: '#c0392b', fg: '#fff8e7' , snap: true },
+  { text: 'بوفيه · Buffet', x: 24, y: 3.5, z: 12.2, rot: Math.PI, w: 7, h: 1.4, bg: '#1d4f8f', fg: '#ffffff' , snap: true },
+  { text: 'مخبز الفطير', x: -64, y: 3.6, z: 12.2, rot: Math.PI, w: 7, h: 1.5, bg: '#e0b23c', fg: '#3a2a10' , snap: true },
 ];
+
+// mount the shop signs flat on the nearest real building wall, sized to it
+function snapSign(s) {
+  let best = null, bd = 1e9;
+  for (const b of BUILDINGS) {
+    const cx = (b.x1 + b.x2) / 2, cz = (b.z1 + b.z2) / 2;
+    const d = Math.hypot(cx - s.x, cz - s.z);
+    if (d < bd) { bd = d; best = b; }
+  }
+  if (!best) return s;
+  const dx = Math.abs(s.x - (best.x1 + best.x2) / 2), dz = Math.abs(s.z - (best.z1 + best.z2) / 2);
+  const horiz = (best.x2 - best.x1) > (best.z2 - best.z1);
+  const wallW = horiz ? best.z2 - best.z1 : best.x2 - best.x1;
+  s.w = Math.min(s.w, Math.max(3.5, wallW * 0.55));
+  s.h = Math.min(s.h, s.w * 0.22);
+  s.y = Math.min(best.h - 0.9, Math.max(3.1, best.h * 0.5));
+  if (dx > dz) {
+    // east or west face
+    s.x = s.x > (best.x1 + best.x2) / 2 ? best.x2 + 0.12 : best.x1 - 0.12;
+    s.z = (best.z1 + best.z2) / 2;
+    s.rot = s.x > (best.x1 + best.x2) / 2 ? Math.PI / 2 : -Math.PI / 2;
+  } else {
+    s.z = s.z > (best.z1 + best.z2) / 2 ? best.z2 + 0.12 : best.z1 - 0.12;
+    s.x = (best.x1 + best.x2) / 2;
+    s.rot = s.z > (best.z1 + best.z2) / 2 ? 0 : Math.PI;
+  }
+  return s;
+}
+for (const s of SIGNS) if (s.snap) snapSign(s);
+// keep the koshary board clear of its awning
+for (const s of SIGNS) if (s.text === 'كشري التحرير') { s.y = 6.2; }
 
 // ---- loot ------------------------------------------------------------------
 export const LOOT_SPOTS = [

@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxytku2b';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxytku2b';
-import { GLTFLoader } from './GLTFLoader.js?v=mxytku2b';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxytku2b';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxytku2b';
+import * as THREE from './three.module.min.js?v=mxytnnva';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxytnnva';
+import { GLTFLoader } from './GLTFLoader.js?v=mxytnnva';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxytnnva';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxytnnva';
 
 const DEG = Math.PI / 180;
 
@@ -268,6 +268,7 @@ export class World3D {
     this.buildBuildings();
     this.buildProps();
     this.buildSigns();
+    this.buildPavements();
     this.buildPeds();
     this.buildLandmarks();
     this.buildEffects();
@@ -1212,6 +1213,27 @@ World3D.prototype.updateCharacter = function (g, d, dt) {
   }
 };
 
+World3D.prototype.buildPavements = function () {
+  const slabs = [], kerbs = [];
+  for (const st of STREETS) {
+    if (st.type !== 'road') continue;
+    const horiz = (st.x2 - st.x1) > (st.z2 - st.z1);
+    for (const side of [-1, 1]) {
+      if (horiz) {
+        const zc = side > 0 ? st.z2 + 1.7 : st.z1 - 1.7;
+        slabs.push({ x: (st.x1 + st.x2) / 2, y: 0.08, z: zc, sx: st.x2 - st.x1, sy: 0.16, sz: 3.4 });
+        kerbs.push({ x: (st.x1 + st.x2) / 2, y: 0.14, z: side > 0 ? st.z2 + 0.15 : st.z1 - 0.15, sx: st.x2 - st.x1, sy: 0.28, sz: 0.45 });
+      } else {
+        const xc = side > 0 ? st.x2 + 1.7 : st.x1 - 1.7;
+        slabs.push({ x: xc, y: 0.08, z: (st.z1 + st.z2) / 2, sx: 3.4, sy: 0.16, sz: st.z2 - st.z1 });
+        kerbs.push({ x: side > 0 ? st.x2 + 0.15 : st.x1 - 0.15, y: 0.14, z: (st.z1 + st.z2) / 2, sx: 0.45, sy: 0.28, sz: st.z2 - st.z1 });
+      }
+    }
+  }
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b9b2a1'), slabs));
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#d2cbb8'), kerbs));
+};
+
 World3D.prototype.buildPeds = function () {
   const cols = ['#2f3b4a', '#5a3a2c', '#3a5a44', '#6b4a5a', '#4a4a52', '#7a5a3a', '#2f4a5a', '#5a5246'];
   const peds = [];
@@ -1225,7 +1247,7 @@ World3D.prototype.buildPeds = function () {
   for (const [x, z, ry] of still) {
     peds.push({ horiz: true, lane: z, along: x, dir: 1, speed: 0, ph: Math.random() * 6.28, h: 0.9 + Math.random() * 0.2, color: cols[peds.length % cols.length], ry });
   }
-  for (let i = 0; i < 54; i++) {
+  for (let i = 0; i < 90; i++) {
     const horiz = Math.random() < 0.6;
     const lane = (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random() * 4.4);
     const along = -108 + Math.random() * 216;
@@ -1234,12 +1256,12 @@ World3D.prototype.buildPeds = function () {
       dir: Math.random() < 0.5 ? -1 : 1,
       speed: 1.1 + Math.random() * 0.8,
       ph: Math.random() * 6.28,
-      h: 0.92 + Math.random() * 0.18,
+      h: 1.02 + Math.random() * 0.22,
       color: cols[i % cols.length],
     });
   }
   this.peds = peds;
-  const bodyGeo = new THREE.BoxGeometry(0.42, 1.0, 0.3);
+  const bodyGeo = new THREE.BoxGeometry(0.5, 1.0, 0.34);
   const headGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
   const bodyMat = new THREE.MeshLambertMaterial({ flatShading: true });
   const headMat = new THREE.MeshLambertMaterial({ color: 0x8a6a52, flatShading: true });

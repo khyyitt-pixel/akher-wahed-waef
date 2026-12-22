@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxz0u0pf';
-import { World3D } from './render3d.js?v=mxz0u0pf';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz0u0pf';
-import { SFX } from './audio.js?v=mxz0u0pf';
-import { Recite } from './recite.js?v=mxz0u0pf';
+import * as THREE from './three.module.min.js?v=mxz11k5n';
+import { World3D } from './render3d.js?v=mxz11k5n';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz11k5n';
+import { SFX } from './audio.js?v=mxz11k5n';
+import { Recite } from './recite.js?v=mxz11k5n';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -136,10 +136,29 @@ function signPlane(text, w, h, bg, fg) {
 // ---------------------------------------------------------------- Giza opening
 const GATE_Z = 150, SITE_Z0 = 158, SITE_Z1 = 300;
 
+function texSet(name, rx, ry) {
+  const tl = new THREE.TextureLoader();
+  const t = (file, srgb) => {
+    const x = tl.load('./assets/tex/' + file);
+    x.wrapS = x.wrapT = THREE.RepeatWrapping;
+    x.repeat.set(rx, ry);
+    x.anisotropy = 4;
+    if (srgb) x.colorSpace = THREE.SRGBColorSpace;
+    return x;
+  };
+  return {
+    map: t(name + '_Diffuse.jpg', true),
+    normalMap: t(name + '_nor_gl.jpg', false),
+    roughnessMap: t(name + '_Rough.jpg', false),
+  };
+}
+
 function buildGizaSite() {
   const g = S.distGroup;
-  const sand = new THREE.MeshLambertMaterial({ color: 0xd8bd90 });
-  const stone = new THREE.MeshLambertMaterial({ color: 0xd9c49a, flatShading: true });
+  const sandSet = texSet('sand_01', 30, 26);
+  const sand = new THREE.MeshStandardMaterial({ ...sandSet, color: 0xf0e2c8, roughness: 1, metalness: 0 });
+  const rockSet = texSet('rock_face_03', 5, 4);
+  const stone = new THREE.MeshStandardMaterial({ ...rockSet, color: 0xe8dcc0, roughness: 0.95, metalness: 0 });
   const dark = new THREE.MeshLambertMaterial({ color: 0xb59a70, flatShading: true });
   const metal = new THREE.MeshLambertMaterial({ color: 0x4a5058 });
 
@@ -231,9 +250,9 @@ function buildGizaSite() {
     }
     block(x, z, r * 1.5, r * 1.5);
   };
-  pyr(-58, 318, 64, 96, false);
-  pyr(46, 342, 52, 78, true);
-  pyr(124, 312, 26, 38, false);
+  pyr(-58, 318, 64, 81, false);
+  pyr(46, 342, 52, 66, true);
+  pyr(124, 312, 26, 33, false);
 
   // sphinx: body + head, facing the gate
   const sph = new THREE.Group();

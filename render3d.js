@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxz0u0pf';
-import { GLTFLoader } from './GLTFLoader.js?v=mxz0u0pf';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz0u0pf';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz0u0pf';
+import * as THREE from './three.module.min.js?v=mxz11k5n';
+import { GLTFLoader } from './GLTFLoader.js?v=mxz11k5n';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz11k5n';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz11k5n';
 
 const DEG = Math.PI / 180;
 
@@ -280,10 +280,33 @@ export class World3D {
     this.camera.position.set(0, 12, 12);
     this.buildLights();
     this.buildSky();
+    this.loadEnv();
     this.buildFarGround();
     this.buildEffects();
     window.__w3d = this;
     this.resize();
+  }
+
+  // a real photographed sky drives the light and the reflections, so surfaces read as
+  // daylight instead of flat colour. Falls back to the painted gradient if it fails.
+  async loadEnv() {
+    try {
+      const mod = await import('./RGBELoader.js');
+      const hdr = await new mod.RGBELoader().loadAsync('./assets/sky/kloppenheim_06_puresky_1k.hdr');
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      const pm = new THREE.PMREMGenerator(this.renderer);
+      this.envRT = pm.fromEquirectangular(hdr);
+      this.scene.environment = this.envRT.texture;
+      this.scene.background = hdr;
+      this.scene.backgroundBlurriness = 0.0;
+      if (this.skyDome) this.skyDome.visible = false;
+      this.scene.fog.color.set(0xcfc4ae);
+      this.renderer.setClearColor(0xcfc4ae);
+      pm.dispose();
+      window.__envOk = true;
+    } catch (e) {
+      (window.__errors = window.__errors || []).push('env: ' + (e && e.message));
+    }
   }
 
   paintSky(cols) {

@@ -1,11 +1,11 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxyd7ktu';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyd7ktu';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyd7ktu';
-import * as THREE from './three.module.min.js?v=mxyd7ktu';
-import { SERVER_WS } from './config.js?v=mxyd7ktu';
-import { SFX } from './audio.js?v=mxyd7ktu';
-import { Recite } from './recite.js?v=mxyd7ktu';
+import { World3D } from './render3d.js?v=mxydbzli';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxydbzli';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxydbzli';
+import * as THREE from './three.module.min.js?v=mxydbzli';
+import { SERVER_WS } from './config.js?v=mxydbzli';
+import { SFX } from './audio.js?v=mxydbzli';
+import { Recite } from './recite.js?v=mxydbzli';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];

@@ -255,18 +255,26 @@ for (let i = 0; i < 8; i++) {
   if (!blockedAt(x, z, 0.8) && roomFor(x, z, 1.6)) { addProp(rng() < 0.5 ? 'crate' : 'cart', x, z, rng() * 3); placed.push({ x, z, r: 1.0 }); }
 }
 
+// keep street furniture clear of every enterable doorway
+const doorClear = (x, z, r = 4.5) => !BUILDINGS.some((b) => {
+  if (!b.enterable || !b.door) return false;
+  const gx = b.x1 + (b.x2 - b.x1) * b.door.pos, gz = b.z1 + (b.z2 - b.z1) * b.door.pos;
+  const d = b.door.side === 'south' ? { x: gx, z: b.z2 } : b.door.side === 'north' ? { x: gx, z: b.z1 }
+    : b.door.side === 'east' ? { x: b.x2, z: gz } : { x: b.x1, z: gz };
+  return Math.hypot(x - d.x, z - d.z) < r;
+});
 // ---- Cairo street furniture: tuk-tuks, vendor stalls, mosque loudspeaker ---
 const TUK_COLORS = ['#2f6b4f', '#8a3a2f', '#2f4f7a', '#7a6a2f', '#3f3f46'];
 const tukSpots = [[0, 9.6], [0, -9.6], [30, 9.6], [-30, -9.6], [62, 9.6], [-62, 9.6],
   [9.6, 34], [-9.6, -34], [9.6, 72], [-9.6, 72], [96, -9.6], [-96, 9.6], [30, 44], [-30, 44]];
 for (const [x, z] of tukSpots) {
-  if (blockedAt(x, z, 1.2)) continue;
+  if (blockedAt(x, z, 1.2) || !doorClear(x, z)) continue;
   addProp('tuk', x + rr(-1.2, 1.2), z + rr(-1.2, 1.2), (x === 0 ? 0 : Math.PI / 2) + rr(-0.25, 0.25), { color: pick(TUK_COLORS) });
 }
 const stallSpots = [[-22, -12], [-40, -12], [-26, 12], [24, -12], [44, 12], [66, 12],
   [-8, 24], [8, -24], [-64, 12], [12, 64], [-12, 64], [88, 12]];
 for (const [x, z] of stallSpots) {
-  if (blockedAt(x, z, 1.2)) continue;
+  if (blockedAt(x, z, 1.2) || !doorClear(x, z)) continue;
   addProp('stall', x + rr(-1, 1), z + rr(-1, 1), rr(-0.2, 0.2), { color: pick(['#b8432f', '#2f6b8f', '#c9a13a', '#3f7d5a']) });
 }
 // mosque loudspeakers on the minaret and the roof corners

@@ -1,6 +1,6 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxy8ct5z';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs?v=mxy8ct5z';
+import * as THREE from './three.module.min.js?v=mxy8f1fj';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs?v=mxy8f1fj';
 
 const DEG = Math.PI / 180;
 
@@ -560,35 +560,43 @@ World3D.prototype.createCharacter = function (id, opts = {}) {
   const skin = SKIN[Math.abs(hash(id + 's')) % SKIN.length];
   const pants = opts.pants || '#3a3f4a';
 
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.72, 0.34), matC(shirt));
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.64, 0.30), matC(shirt));
   torso.position.y = 1.16;
   g.add(torso);
 
-  const hips = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.24, 0.32), matC(pants));
-  hips.position.y = 0.78;
+  const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.14, 0.32), matC(shirt));
+  shoulders.position.y = 1.46;
+  g.add(shoulders);
+
+  const hips = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.28), matC(pants));
+  hips.position.y = 0.80;
   g.add(hips);
 
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.3, 0.28), matC(skin));
-  head.position.y = 1.66;
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.34, 0.16), matC(opts.pack || '#4a4232'));
+  pack.position.set(0, 1.18, -0.20);
+  g.add(pack);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.24), matC(skin));
+  head.position.y = 1.63;
   g.add(head);
-  const hair = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.3), matC(opts.hair || '#2a2320'));
-  hair.position.y = 1.8;
+  const hair = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.26), matC(opts.hair || '#241d18'));
+  hair.position.y = 1.76;
   g.add(hair);
 
-  const legGeo = new THREE.BoxGeometry(0.17, 0.76, 0.19);
-  legGeo.translate(0, -0.38, 0);
+  const legGeo = new THREE.BoxGeometry(0.15, 0.74, 0.17);
+  legGeo.translate(0, -0.37, 0);
   const legL = new THREE.Mesh(legGeo, matC(pants));
-  legL.position.set(-0.14, 0.76, 0);
+  legL.position.set(-0.12, 0.76, 0);
   const legR = new THREE.Mesh(legGeo, matC(pants));
-  legR.position.set(0.14, 0.76, 0);
+  legR.position.set(0.12, 0.76, 0);
   g.add(legL, legR);
 
-  const armGeo = new THREE.BoxGeometry(0.14, 0.6, 0.16);
-  armGeo.translate(0, -0.3, 0);
+  const armGeo = new THREE.BoxGeometry(0.12, 0.56, 0.14);
+  armGeo.translate(0, -0.28, 0);
   const armL = new THREE.Mesh(armGeo, matC(shirt));
-  armL.position.set(-0.36, 1.46, 0);
+  armL.position.set(-0.30, 1.44, 0);
   const armR = new THREE.Mesh(armGeo, matC(shirt));
-  armR.position.set(0.36, 1.46, 0);
+  armR.position.set(0.30, 1.44, 0);
   g.add(armL, armR);
 
   const gun = new THREE.Group();
@@ -597,7 +605,7 @@ World3D.prototype.createCharacter = function (id, opts = {}) {
   const mag = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.24, 0.12), matC('#3a3d42'));
   mag.position.set(0, -0.16, 0.22);
   gun.add(body, mag);
-  gun.position.set(0.3, 1.32, 0.3);
+  gun.position.set(0.26, 1.30, 0.26);
   g.add(gun);
 
   // parachute canopy (hidden until the chute opens)

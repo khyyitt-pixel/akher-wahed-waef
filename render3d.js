@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyau3uf';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyau3uf';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyau3uf';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyau3uf';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyau3uf';
+import * as THREE from './three.module.min.js?v=mxyavy6t';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyavy6t';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyavy6t';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyavy6t';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyavy6t';
 
 const DEG = Math.PI / 180;
 
@@ -160,6 +160,30 @@ function instanced(geo, material, transforms) {
     im.setMatrixAt(i, m4);
   });
   im.instanceMatrix.needsUpdate = true;
+  im.frustumCulled = false;
+  return im;
+}
+
+function instancedColored(geo, material, transforms) {
+  const im = new THREE.InstancedMesh(geo, material, Math.max(1, transforms.length));
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const v = new THREE.Vector3();
+  const sc = new THREE.Vector3();
+  const col = new THREE.Color();
+  transforms.forEach((t, i) => {
+    v.set(t.x || 0, t.y || 0, t.z || 0);
+    e.set(t.rx || 0, t.ry || 0, t.rz || 0);
+    q.setFromEuler(e);
+    sc.set(t.sx || 1, t.sy || 1, t.sz || 1);
+    m4.compose(v, q, sc);
+    im.setMatrixAt(i, m4);
+    col.set(t.color || '#ffffff');
+    im.setColorAt(i, col);
+  });
+  im.instanceMatrix.needsUpdate = true;
+  if (im.instanceColor) im.instanceColor.needsUpdate = true;
   im.frustumCulled = false;
   return im;
 }
@@ -450,9 +474,8 @@ export class World3D {
       byColor.get(t.color).push(t);
     }
     const stucco = stuccoTex();
-    for (const [color, list] of byColor) {
-      this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC(color, { map: stucco }), list));
-    }
+    const bodyMat = new THREE.MeshLambertMaterial({ map: stucco, flatShading: true });
+    this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), bodyMat, bodyT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#7b6650'), roofBoxT));
     // pale lintel + frame around every window, and shutters on some, so walls read as
     // built facades and not flat boxes when the camera is close to them
@@ -474,8 +497,8 @@ export class World3D {
       }
     }
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#d9cdb2'), frameT));
-    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#3f6b53'), shutterT));
-    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8f6a4a'), shutterT2));
+    this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }),
+      shutterT.map((t) => ({ ...t, color: '#3f6b53' })).concat(shutterT2.map((t) => ({ ...t, color: '#8f6a4a' })))));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#39414d'), winT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#c8a55e'), litT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b3a894'), balcT));
@@ -492,9 +515,8 @@ export class World3D {
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8a7458', { transparent: true, opacity: 0.45, depthWrite: false }), grimeT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#2f5f7a'), boardT));
     const awColors = ['#b8432f', '#2f6b8f', '#c9a13a', '#3f7d5a', '#8a4a7a'];
-    const awBy = new Map();
-    for (const a of awnT) { const c = awColors[Math.floor(Math.random() * awColors.length)]; if (!awBy.has(c)) awBy.set(c, []); awBy.get(c).push(a); }
-    for (const [c, list] of awBy) this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC(c), list));
+    const awList = awnT.map((a) => ({ ...a, color: awColors[Math.floor(Math.random() * awColors.length)] }));
+    this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), awList));
     this.buildingWindows = winT.length;
   }
 
@@ -533,12 +555,7 @@ export class World3D {
       }
     }
 
-    const carByColor = new Map();
-    for (const c of cars) {
-      if (!carByColor.has(c.color)) carByColor.set(c.color, []);
-      carByColor.get(c.color).push(c);
-    }
-    for (const [color, list] of carByColor) this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC(color), list));
+    this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), cars));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#3c4650'), cabins));
     this.scene.add(instanced(new THREE.CylinderGeometry(1, 1, 1, 8), matC('#22252a'), wheels));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8a6a44'), crates));

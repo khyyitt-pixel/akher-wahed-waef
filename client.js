@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzceys3';
-import { World3D, LITE } from './render3d.js?v=mxzceys3';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzceys3';
-import { SFX } from './audio.js?v=mxzceys3';
-import { Recite } from './recite.js?v=mxzceys3';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzceys3';
+import * as THREE from './three.module.min.js?v=mxzclqfa';
+import { World3D, LITE } from './render3d.js?v=mxzclqfa';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzclqfa';
+import { SFX } from './audio.js?v=mxzclqfa';
+import { Recite } from './recite.js?v=mxzclqfa';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzclqfa';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -1379,7 +1379,7 @@ function fastTravel() {
   if (txt) txt.textContent = 'مسافر ' + t.name + ' · ' + fmtDur(hours);
   if (fade) fade.classList.add('on');
   setTimeout(() => {
-    S.me.x = t.pos.x; S.me.z = t.pos.z - 60;
+    S.me.x = t.pos.x; S.me.z = t.pos.z - 3;
     v.x = S.me.x; v.z = S.me.z;
     if (S.mate) { S.mate.x = S.me.x; S.mate.z = S.me.z; }
     travelStep(0.016);

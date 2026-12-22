@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxy8jfkw';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy8jfkw';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy8jfkw';
-import * as THREE from './three.module.min.js?v=mxy8jfkw';
-import { SERVER_WS } from './config.js?v=mxy8jfkw';
-import { SFX } from './audio.js?v=mxy8jfkw';
+import { World3D } from './render3d.js?v=mxy8lk79';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy8lk79';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy8lk79';
+import * as THREE from './three.module.min.js?v=mxy8lk79';
+import { SERVER_WS } from './config.js?v=mxy8lk79';
+import { SFX } from './audio.js?v=mxy8lk79';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['ظل', 'صقر', 'نمر', 'فهد', 'ذئب', 'عقرب', 'بركان', 'عاصفة', 'سهم', 'خنجر', 'صخرة', 'ريح', 'شبح', 'رعد'];
@@ -446,9 +446,9 @@ function planePosition() {
   };
 }
 
-function cameraDistance(px, pz, a, maxD, minD = 2.8) {
-  for (let t = minD; t <= maxD; t += 0.4) {
-    if (blockedAt(px - Math.cos(a) * t, pz - Math.sin(a) * t, 0.35)) return Math.max(minD, t - 0.4);
+function cameraDistance(px, pz, a, maxD, minD = 0.9) {
+  for (let t = minD; t <= maxD; t += 0.35) {
+    if (blockedAt(px - Math.cos(a) * t, pz - Math.sin(a) * t, 0.3)) return Math.max(minD, t - 0.35);
   }
   return maxD;
 }
@@ -472,8 +472,9 @@ function updateCamera(dt) {
   const fx = Math.cos(a), fz = Math.sin(a);
   const air = me.state === 'chute' || me.state === 'freefall';
   const want = air ? 7.5 : 5.4;
-  const dist = air ? want : cameraDistance(me.x, me.z, a, want, 3.0);
-  const height = air ? 2.4 : 2.55 + S.cam.pitch * 2.6;
+  const dist = air ? want : cameraDistance(me.x, me.z, a, want, 0.9);
+  const squeeze = Math.max(0, 1 - dist / 3.4);
+  const height = air ? 2.4 : 2.55 + squeeze * 2.6 + S.cam.pitch * 2.6;
   const rx = Math.sin(a), rz = -Math.cos(a);
   const shoulder = air ? 0 : 0.85;
   const tx = me.x - fx * dist + rx * shoulder, tz = me.z - fz * dist + rz * shoulder, ty = me.y + height;
@@ -541,7 +542,7 @@ function updateWorld(dt, list) {
     ch.visible = !far || p.state === 'dead';
     if (p.me && ch.visible) {
       const dc = Math.hypot(S.world.camera.position.x - p.x, S.world.camera.position.z - p.z);
-      if (dc < 2.3) ch.visible = false;
+      if (dc < 1.7) ch.visible = false;
     }
     if (ch.visible) S.world.updateCharacter(ch, p, dt);
 

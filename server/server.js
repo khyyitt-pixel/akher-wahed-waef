@@ -214,7 +214,7 @@ wss.on('connection', (ws) => {
     if (msg.t === 'input') {
       const p = room.players.get(ws.playerId);
       if (!p) return;
-      p.input = { mx: msg.mx, my: msg.my, fire: msg.fire, aim: msg.aim };
+      p.input = { mx: msg.mx, mz: msg.mz, my: msg.my, fire: msg.fire, aim: msg.aim, jump: !!msg.jump, sprint: !!msg.sprint };
       return;
     }
 

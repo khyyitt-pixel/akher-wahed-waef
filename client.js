@@ -1,11 +1,11 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxysf9ye';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxysf9ye';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxysf9ye';
-import * as THREE from './three.module.min.js?v=mxysf9ye';
-import { SERVER_WS } from './config.js?v=mxysf9ye';
-import { SFX } from './audio.js?v=mxysf9ye';
-import { Recite } from './recite.js?v=mxysf9ye';
+import { World3D } from './render3d.js?v=mxysihv8';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxysihv8';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxysihv8';
+import * as THREE from './three.module.min.js?v=mxysihv8';
+import { SERVER_WS } from './config.js?v=mxysihv8';
+import { SFX } from './audio.js?v=mxysihv8';
+import { Recite } from './recite.js?v=mxysihv8';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -49,7 +49,7 @@ const S = {
   attract: 0,
 };
 
-let input = { mx: 0, my: 0, fire: false };
+let input = { mx: 0, my: 0, fire: false, sprint: false };
 const keys = new Set();
 
 // ---------------------------------------------------------------- screens
@@ -404,10 +404,10 @@ function updateInput(dt) {
   const a = S.cam.yaw;
   const wx = Math.cos(a) * fwd + Math.sin(a) * strafe;
   const wz = Math.sin(a) * fwd - Math.cos(a) * strafe;
-  const pack = { mx: wx, mz: wz, fire: input.fire || keys.has(' '), aim: a, jump: pendingJump, pick: pendingPick, reload: pendingReload, swap: pendingSwap };
+  const pack = { mx: wx, mz: wz, fire: input.fire || keys.has(' '), aim: a, jump: pendingJump, pick: pendingPick, reload: pendingReload, swap: pendingSwap, sprint: !!input.sprint };
   pendingJump = false; pendingPick = false; pendingReload = false; pendingSwap = false;
   if (S.mode === 'solo') setInput(S.m, 'me', pack);
-  else wsSend({ t: 'input', mx: wx, mz: wz, fire: pack.fire, aim: a, jump: false, pick: pack.pick, reload: pack.reload, swap: pack.swap });
+  else wsSend({ t: 'input', mx: wx, mz: wz, fire: pack.fire, aim: a, jump: pack.jump, pick: pack.pick, reload: pack.reload, swap: pack.swap, sprint: pack.sprint });
 }
 
 // the solo match runs on its own fixed 60 Hz clock, independent of the network
@@ -894,7 +894,7 @@ function updateHud(list, dt) {
   $('altBox').classList.toggle('hide', !air);
   if (air) $('altText').textContent = String(Math.max(0, Math.round(me.y)));
   $('crosshair').classList.toggle('hide', air);
-  $('jumpBtn').classList.toggle('hide', me.state !== 'plane');
+  $('jumpBtn').classList.toggle('hide', !(me.state === 'plane' || me.state === 'ground'));
   $('fireBtn').classList.toggle('off', air);
 
   SFX.heart(me.state === 'ground' && hp < 32);
@@ -1012,6 +1012,15 @@ function bindInput() {
   });
   $('mapClose').addEventListener('click', () => $('mapOverlay').classList.add('hide'));
   $('mapOverlay').addEventListener('pointerdown', (e) => { if (e.target.id === 'mapOverlay') $('mapOverlay').classList.add('hide'); });
+
+  const sprintBtn = $('sprintBtn');
+  const sprintOn = (e) => { e.preventDefault(); input.sprint = true; sprintBtn.classList.add('on'); SFX.resume(); };
+  const sprintOff = (e) => { if (e) e.preventDefault(); input.sprint = false; sprintBtn.classList.remove('on'); };
+  sprintBtn.addEventListener('pointerdown', sprintOn);
+  sprintBtn.addEventListener('pointerup', sprintOff);
+  sprintBtn.addEventListener('pointercancel', sprintOff);
+  sprintBtn.addEventListener('pointerleave', sprintOff);
+  window.addEventListener('blur', sprintOff);
 
   $('jumpBtn').addEventListener('click', () => {
     SFX.click();

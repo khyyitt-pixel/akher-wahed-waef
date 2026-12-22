@@ -1,6 +1,6 @@
 // sim3d.mjs — third-person battle royale simulation (x/z ground plane, y = altitude).
 // Shared by the browser (solo) and the Durable Object (rooms).
-import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxysf9ye';
+import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxysihv8';
 
 export const CFG = {
   tickMs: 50,
@@ -18,6 +18,11 @@ export const CFG = {
   chuteFall: 14,
   chuteSteer: 9,
   jumpAuto: 0.88,
+  sprintSpeed: 8.9,
+  accelT: 0.22,
+  brakeT: 0.13,
+  jumpV: 4.9,
+  gravity: 15,
 };
 
 export const WEAPONS = {
@@ -89,7 +94,7 @@ export function addPlayer(m, { id, name, bot = false, team = 0 }) {
     slots: ['pistol', null], ammoBy: { pistol: WEAPONS.pistol.mag }, reloadT: 0,
     kills: 0, dmgDone: 0, input: { mx: 0, mz: 0, fire: false, aim: null, jump: false },
     botState: { jumpAt: bot ? rnd(0.15, 0.85) : 1.1, retarget: 0, fireCd: 0, burst: 0, seen: 0, lx: 0, lz: 0, stuck: 0, tx: 0, tz: 0 },
-    walk: 0, joinedAt: m.time, landedAt: 0, aim: 0,
+    walk: 0, joinedAt: m.time, landedAt: 0, aim: 0, vy: 0, sprint: false,
   };
   m.players.set(id, p);
   m.events.push({ t: 'join', id, name: p.name });
@@ -116,6 +121,7 @@ export function setInput(m, id, input) {
   if (input.swap) p.input.swap = true;
   if (typeof input.aim === 'number' && isFinite(input.aim)) p.aim = input.aim;
   if (input.jump) p.input.jump = true;
+  p.input.sprint = !!input.sprint;
 }
 
 function jump(m, p) {
@@ -131,10 +137,26 @@ function jump(m, p) {
   m.events.push({ t: 'jump', id: p.id, name: p.name, x: +p.x.toFixed(1), z: +p.z.toFixed(1) });
 }
 
+// a fighter who ends up inside a wall can never move again, because every axis of
+// moveGround() is rejected: landing on a roof used to do exactly that. Push him to the
+// nearest free ground instead of leaving him frozen.
+function unstick(p) {
+  for (let r = 0.8; r <= 18; r += 0.7) {
+    for (let a = 0; a < 24; a++) {
+      const ang = (a / 24) * Math.PI * 2;
+      const x = p.x + Math.cos(ang) * r, z = p.z + Math.sin(ang) * r;
+      if (!blockedAt(x, z, CFG.playerR + 0.12)) { p.x = x; p.z = z; p.vx = 0; p.vz = 0; return true; }
+    }
+  }
+  return false;
+}
+
 function land(m, p) {
   p.state = 'ground';
   p.y = 0;
+  p.vy = 0;
   p.landedAt = m.time;
+  if (blockedAt(p.x, p.z, CFG.playerR)) unstick(p);
   m.events.push({ t: 'land', id: p.id, name: p.name, x: +p.x.toFixed(1), z: +p.z.toFixed(1) });
 }
 
@@ -368,7 +390,11 @@ export function step(m, dt) {
   for (const p of m.players.values()) {
     if (p.state === 'dead') continue;
     if (p.bot) botThink(m, p, dt);
-    if (p.input.jump) { p.input.jump = false; jump(m, p); }
+    if (p.input.jump) {
+      p.input.jump = false;
+      if (p.state === 'plane') jump(m, p);
+      else if (p.state === 'ground' && p.y <= 0.02) p.vy = CFG.jumpV;
+    }
     if (p.input.reload) { p.input.reload = false; startReload(p); }
     if (p.input.swap) { p.input.swap = false; swapWeapon(p); }
     if (p.reloadT > 0) {
@@ -410,12 +436,24 @@ export function step(m, dt) {
 
     // on the ground (or downed)
     const downed = p.state === 'downed';
-    const sp = downed ? CFG.downSpeed : CFG.speed;
-    p.vx += (p.input.mx * sp - p.vx) * k;
-    p.vz += (p.input.mz * sp - p.vz) * k;
+    const stick = Math.hypot(p.input.mx, p.input.mz);
+    const sprinting = !downed && p.input.sprint && stick > 0.35;
+    const sp = downed ? CFG.downSpeed : sprinting ? CFG.sprintSpeed : CFG.speed;
+    // speed ramps in and out instead of snapping to full velocity: accelerate over
+    // ~0.22 s, brake over ~0.13 s, so the run reads as a body starting and stopping
+    const tau = stick > 0.06 ? CFG.accelT : CFG.brakeT;
+    const ak = 1 - Math.exp(-dt / tau);
+    p.vx += (p.input.mx * sp - p.vx) * ak;
+    p.vz += (p.input.mz * sp - p.vz) * ak;
     if (Math.abs(p.vx) < 0.05) p.vx = 0;
     if (Math.abs(p.vz) < 0.05) p.vz = 0;
     if (p.vx || p.vz) moveGround(p, dt, sp);
+    if (p.vy !== 0 || p.y > 0) {
+      p.vy -= CFG.gravity * dt;
+      p.y += p.vy * dt;
+      if (p.y <= 0) { p.y = 0; p.vy = 0; }
+    }
+    if (blockedAt(p.x, p.z, CFG.playerR)) unstick(p);
     p.walk += Math.hypot(p.vx, p.vz) * dt * 1.7;
     if (!downed && p.input.fire) { fire(m, p); p.input.fire = false; }
     if (downed) {

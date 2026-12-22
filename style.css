@@ -191,3 +191,13 @@ body.short .screen .big{padding:7px 14px;font-size:14px}
 body.short .screen .big.alt{font-size:12px}
 body.short .row{gap:6px}
 body.short .share{padding:8px 12px;font-size:12.5px}
+
+/* sprint holds its own slot beside the fire button, under the thumb, and lights up while
+   it is held. Right column bottom-up: fire, reload, swap, jump. Sprint and pick share the
+   inner lane so neither can ever land on the health or ammo cluster. */
+#sprintBtn{position:absolute;right:calc(14px + 92px);bottom:calc(14px + env(safe-area-inset-bottom));width:70px;height:70px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.45);background:rgba(38,58,84,.85);color:#dbe8f7;font-weight:900;font-size:13px;
+  pointer-events:auto;touch-action:none;z-index:6}
+#sprintBtn.on{background:rgba(72,150,240,.92);color:#04121f;box-shadow:0 0 0 5px rgba(72,150,240,.22)}
+#pickBtn{right:calc(14px + 92px);bottom:calc(96px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:12px}
+#jumpBtn{bottom:calc(196px + env(safe-area-inset-bottom))}

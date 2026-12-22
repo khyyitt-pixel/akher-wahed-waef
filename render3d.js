@@ -1,6 +1,6 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxy8f1fj';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs?v=mxy8f1fj';
+import * as THREE from './three.module.min.js?v=mxy8gg84';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs?v=mxy8gg84';
 
 const DEG = Math.PI / 180;
 
@@ -109,22 +109,22 @@ export class World3D {
     const patches = [];
     for (let i = 0; i < 70; i++) {
       const x = (Math.random() - 0.5) * MAP.size, z = (Math.random() - 0.5) * MAP.size;
-      patches.push({ x, y: 0.012, z, rx: -Math.PI / 2, sx: 6 + Math.random() * 16, sz: 6 + Math.random() * 16, ry: Math.random() * 3 });
+      patches.push({ x, y: 0.012, z, rx: -Math.PI / 2, sx: 6 + Math.random() * 16, sy: 6 + Math.random() * 16, ry: Math.random() * 3 });
     }
     const patch = new THREE.Mesh(new THREE.CircleGeometry(1, 8), matC('#c2a87c'));
     const pm = instanced(new THREE.CircleGeometry(1, 8), matC('#c2a87c'), patches.map((p) => ({ ...p, rx: -Math.PI / 2 })));
     this.scene.add(pm);
-    const pm2 = instanced(new THREE.CircleGeometry(1, 7), matC('#d8c49c'), patches.map((p) => ({ x: p.x + 3, y: 0.011, z: p.z + 3, rx: -Math.PI / 2, sx: p.sx * 0.7, sz: p.sz * 0.7 })));
+    const pm2 = instanced(new THREE.CircleGeometry(1, 7), matC('#d8c49c'), patches.map((p) => ({ x: p.x + 3, y: 0.011, z: p.z + 3, rx: -Math.PI / 2, sx: p.sx * 0.7, sy: p.sy * 0.7 })));
     this.scene.add(pm2);
 
     // streets
     const roadT = [], alleyT = [], walkT = [];
     for (const s of STREETS) {
       const w = s.x2 - s.x1, d = s.z2 - s.z1;
-      const t = { x: (s.x1 + s.x2) / 2, y: 0.02, z: (s.z1 + s.z2) / 2, sx: w, sz: d, rx: -Math.PI / 2 };
+      const t = { x: (s.x1 + s.x2) / 2, y: 0.02, z: (s.z1 + s.z2) / 2, sx: w, sy: d, rx: -Math.PI / 2 };
       if (s.type === 'road') roadT.push(t); else alleyT.push(t);
       if (s.type === 'road') {
-        walkT.push({ ...t, y: 0.015, sx: w + 3, sz: d + 3 });
+        walkT.push({ ...t, y: 0.015, sx: w + 3, sy: d + 3 });
       }
     }
     this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#b6a88f'), walkT));
@@ -133,8 +133,8 @@ export class World3D {
 
     // road centre dashes
     const dashes = [];
-    for (let x = -118; x < 118; x += 9) dashes.push({ x, y: 0.03, z: 0, rx: -Math.PI / 2, sx: 4, sz: 0.28 });
-    for (let z = -118; z < 118; z += 9) dashes.push({ x: 0, y: 0.03, z, rx: -Math.PI / 2, sx: 0.28, sz: 4 });
+    for (let x = -118; x < 118; x += 9) dashes.push({ x, y: 0.03, z: 0, rx: -Math.PI / 2, sx: 4, sy: 0.28 });
+    for (let z = -118; z < 118; z += 9) dashes.push({ x: 0, y: 0.03, z, rx: -Math.PI / 2, sx: 0.28, sy: 4 });
     this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#d8d2b8'), dashes));
 
     // kerb stones along the main roads

@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxytnnva';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxytnnva';
-import { GLTFLoader } from './GLTFLoader.js?v=mxytnnva';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxytnnva';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxytnnva';
+import * as THREE from './three.module.min.js?v=mxytq9dz';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxytq9dz';
+import { GLTFLoader } from './GLTFLoader.js?v=mxytq9dz';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxytq9dz';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxytq9dz';
 
 const DEG = Math.PI / 180;
 
@@ -749,7 +749,7 @@ World3D.prototype.buildSigns = function () {
 World3D.prototype.buildLandmarks = function () {
   const h = METRO.hall;
   // station hall floor + platform + pillars
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(h.x2 - h.x1, 0.12, h.z2 - h.z1), matC('#9b968a'));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(h.x2 - h.x1, 0.12, h.z2 - h.z1), matC('#bdb6a6'));
   floor.position.set((h.x1 + h.x2) / 2, 0.07, (h.z1 + h.z2) / 2);
   this.scene.add(floor);
   const platform = new THREE.Mesh(new THREE.BoxGeometry(h.x2 - h.x1 - 4, 0.5, 5), matC('#7e7a6e'));
@@ -758,6 +758,13 @@ World3D.prototype.buildLandmarks = function () {
   const track = new THREE.Mesh(new THREE.BoxGeometry(h.x2 - h.x1 - 4, 0.08, 3.4), matC('#33343a'));
   track.position.set((h.x1 + h.x2) / 2, 0.03, h.z1 + 1.6);
   this.scene.add(track);
+  // ceiling light strips so the hall does not read as a cave
+  const strips = [];
+  for (let i = 0; i < 5; i++) strips.push({ x: (h.x1 + h.x2) / 2, y: 4.55, z: h.z1 + 4 + i * ((h.z2 - h.z1 - 8) / 4), sx: h.x2 - h.x1 - 6, sy: 0.12, sz: 1.1 });
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xfff4d6 }), strips));
+  const glow = new THREE.PointLight(0xffe9c0, 1.5, 34, 2);
+  glow.position.set((h.x1 + h.x2) / 2, 4.2, (h.z1 + h.z2) / 2);
+  this.scene.add(glow);
   const pillars = [];
   for (let i = 0; i < 4; i++) {
     const px = 18 + i * 9;
@@ -1262,17 +1269,21 @@ World3D.prototype.buildPeds = function () {
   }
   this.peds = peds;
   const bodyGeo = new THREE.BoxGeometry(0.5, 1.0, 0.34);
-  const headGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
+  const headGeo = new THREE.BoxGeometry(0.34, 0.34, 0.34);
+  const shoulderGeo = new THREE.BoxGeometry(0.62, 0.18, 0.4);
   const bodyMat = new THREE.MeshLambertMaterial({ flatShading: true });
-  const headMat = new THREE.MeshLambertMaterial({ color: 0x8a6a52, flatShading: true });
+  const headMat = new THREE.MeshLambertMaterial({ color: 0xa8825f, flatShading: true });
   this.pedBodies = new THREE.InstancedMesh(bodyGeo, bodyMat, peds.length);
   this.pedHeads = new THREE.InstancedMesh(headGeo, headMat, peds.length);
+  this.pedShoulders = new THREE.InstancedMesh(shoulderGeo, new THREE.MeshLambertMaterial({ color: 0x2b3038, flatShading: true }), peds.length);
+  this.pedShoulders.frustumCulled = false;
   this.pedBodies.frustumCulled = false;
   this.pedHeads.frustumCulled = false;
   const col = new THREE.Color();
   peds.forEach((p, i) => { col.set(p.color); this.pedBodies.setColorAt(i, col); });
   this.scene.add(this.pedBodies);
   this.scene.add(this.pedHeads);
+  this.scene.add(this.pedShoulders);
   this._pedT = 0;
   this.updatePeds(0);
 };
@@ -1299,9 +1310,13 @@ World3D.prototype.updatePeds = function (dt) {
     sc.set(1, 1, 1);
     m4.compose(v, q, sc);
     this.pedHeads.setMatrixAt(i, m4);
+    v.set(x, p.h - 0.02 + bob, z);
+    m4.compose(v, q, sc);
+    this.pedShoulders.setMatrixAt(i, m4);
   });
   this.pedBodies.instanceMatrix.needsUpdate = true;
   this.pedHeads.instanceMatrix.needsUpdate = true;
+  this.pedShoulders.instanceMatrix.needsUpdate = true;
 };
 
 World3D.prototype.render = function () {

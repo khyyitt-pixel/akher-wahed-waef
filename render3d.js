@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxz14szj';
-import { GLTFLoader } from './GLTFLoader.js?v=mxz14szj';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz14szj';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz14szj';
+import * as THREE from './three.module.min.js?v=mxz2z1h4';
+import { GLTFLoader } from './GLTFLoader.js?v=mxz2z1h4';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz2z1h4';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz2z1h4';
 
 const DEG = Math.PI / 180;
 
@@ -436,6 +436,7 @@ export class World3D {
     for (let i = 0; i < 220; i++) {
       const x = (Math.random() - 0.5) * (D.MAP.size + 20), z = (Math.random() - 0.5) * (D.MAP.size + 20);
       if (D.blockedAt(x, z, 0.2)) continue;
+      if (Math.abs(x) < 14) continue;  // nothing loose on the main road
       if (Math.random() < 0.62) scrub.push({ x, y: 0.12, z, sx: 0.5 + Math.random() * 0.6, sy: 0.3 + Math.random() * 0.4, sz: 0.5 + Math.random() * 0.6, ry: Math.random() * 3 });
       else gravel.push({ x, y: 0.03, z, rx: -Math.PI / 2, rz: Math.random() * 3, sx: 1.2 + Math.random() * 3.4, sy: 1 + Math.random() * 2.8 });
     }

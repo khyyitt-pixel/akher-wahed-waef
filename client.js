@@ -1,11 +1,11 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxyu8m6v';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyu8m6v';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyu8m6v';
-import * as THREE from './three.module.min.js?v=mxyu8m6v';
-import { SERVER_WS } from './config.js?v=mxyu8m6v';
-import { SFX } from './audio.js?v=mxyu8m6v';
-import { Recite } from './recite.js?v=mxyu8m6v';
+import { World3D } from './render3d.js?v=mxyubl2l';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyubl2l';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyubl2l';
+import * as THREE from './three.module.min.js?v=mxyubl2l';
+import { SERVER_WS } from './config.js?v=mxyubl2l';
+import { SFX } from './audio.js?v=mxyubl2l';
+import { Recite } from './recite.js?v=mxyubl2l';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -311,9 +311,8 @@ function endMatch(info) {
     <div><b>${Math.floor(surv / 60)}:${String(surv % 60).padStart(2, '0')}</b><small>مدة</small></div>`;
   $('endNext').textContent = info.nextIn ? `الجولة الجاية بعد ${info.nextIn} ثانية` : '';
   S.nextRoundIn = info.nextIn || 0;
-  if (won) SFX.win(); else SFX.lose();
-  SFX.heart(false);
   show('screenEnd');
+  try { if (won) SFX.win(); else SFX.lose(); SFX.heart(false); } catch (e) {}
   if (S.ws) wsSend({ t: 'lb' });
 }
 
@@ -1185,8 +1184,12 @@ async function boot() {
   S.camSpot = camHook();
   camHookLoop();
   const endParam = new URLSearchParams(location.search).get('end');
-  if (endParam) setTimeout(() => { try { endMatch({ youWon: endParam === 'win', winner: '', placement: endParam === 'win' ? 1 : 0, kills: 7, dmg: 640, survived: 412 }); } catch (e) {} }, 900);
-  if (endParam) setTimeout(() => endMatch({ youWon: endParam === 'win', winner: '', placement: endParam === 'win' ? 1 : 0, kills: 7, dmg: 640, survived: 412 }), 900);
+  if (endParam) setTimeout(() => {
+    try { endMatch({ youWon: endParam === 'win', winner: '', placement: endParam === 'win' ? 1 : 0, kills: 7, dmg: 640, survived: 412 }); } catch (e) {}
+    const home = document.getElementById('screenHome');
+    if (home) home.style.display = 'none';
+    try { show('screenEnd'); } catch (e) {}
+  }, 900);
   if (S.camSpot) { document.getElementById('screenHome').classList.add('hide'); document.getElementById('screenHome').style.display='none'; }
   buildPlaneMesh();
   resizeHud();

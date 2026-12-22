@@ -1,6 +1,6 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxy8q0pr';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs?v=mxy8q0pr';
+import * as THREE from './three.module.min.js?v=mxy8tg0o';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs?v=mxy8tg0o';
 
 const DEG = Math.PI / 180;
 
@@ -14,6 +14,27 @@ function matC(color, opts) {
   let m = MATS.get(key);
   if (!m) { m = mat(color, opts); MATS.set(key, m); }
   return m;
+}
+
+function speckleTex(base, dots, count, size) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < count; i++) {
+    g.fillStyle = dots[(Math.random() * dots.length) | 0];
+    const r = size * (0.5 + Math.random() * 1.7);
+    g.fillRect(Math.random() * 128, Math.random() * 128, r, r);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function texMat(base, dots, count, size, repeat) {
+  const t = speckleTex(base, dots, count, size);
+  t.repeat.set(repeat, repeat);
+  return new THREE.MeshLambertMaterial({ map: t });
 }
 
 function instanced(geo, material, transforms) {
@@ -100,7 +121,8 @@ export class World3D {
   }
 
   buildGround() {
-    const base = new THREE.Mesh(new THREE.PlaneGeometry(MAP.size + 40, MAP.size + 40), matC('#cdb58c'));
+    const base = new THREE.Mesh(new THREE.PlaneGeometry(MAP.size + 40, MAP.size + 40),
+      texMat('#cdb58c', ['#c4ab80', '#d6c199', '#bfa87e', '#dccba6', '#b59f78'], 1400, 2.2, 42));
     base.rotation.x = -Math.PI / 2;
     base.position.y = 0;
     this.scene.add(base);
@@ -128,8 +150,10 @@ export class World3D {
       }
     }
     this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#b6a88f'), walkT));
-    this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#45443f'), roadT));
-    this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#a8977a'), alleyT));
+    this.scene.add(instanced(new THREE.PlaneGeometry(1, 1),
+      texMat('#4a4944', ['#3c3b37', '#575651', '#43423d', '#33322e'], 1100, 2.0, 8), roadT));
+    this.scene.add(instanced(new THREE.PlaneGeometry(1, 1),
+      texMat('#a8977a', ['#9c8b6f', '#b4a285', '#92826a', '#bfae90'], 1100, 2.0, 7), alleyT));
 
     // road centre dashes
     const dashes = [];
@@ -142,6 +166,36 @@ export class World3D {
     for (let x = -118; x < 118; x += 3) { kerbs.push({ x, y: 0.06, z: 7.2, sx: 2.6, sy: 0.12, sz: 0.5 }); kerbs.push({ x, y: 0.06, z: -7.2, sx: 2.6, sy: 0.12, sz: 0.5 }); }
     for (let z = -118; z < 118; z += 3) { kerbs.push({ x: 7.2, y: 0.06, z, sx: 0.5, sy: 0.12, sz: 2.6 }); kerbs.push({ x: -7.2, y: 0.06, z, sx: 0.5, sy: 0.12, sz: 2.6 }); }
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b9b0a0'), kerbs));
+
+    // street-level detail: manholes, oil stains, tyre marks, litter, puddles
+    const man = [], oil = [], tyre = [], litter = [], pud = [];
+    const streetPoint = (s, jitter) => {
+      const horiz = (s.x2 - s.x1) > (s.z2 - s.z1);
+      const along = horiz ? s.x1 + Math.random() * (s.x2 - s.x1) : s.z1 + Math.random() * (s.z2 - s.z1);
+      const halfW = ((horiz ? s.z2 - s.z1 : s.x2 - s.x1) / 2) * 0.82;
+      const off = (Math.random() * 2 - 1) * halfW;
+      return horiz ? { x: along, z: (s.z1 + s.z2) / 2 + off } : { x: (s.x1 + s.x2) / 2 + off, z: along };
+    };
+    for (const s of STREETS) {
+      const n = s.type === 'road' ? 14 : 9;
+      for (let i = 0; i < n; i++) {
+        const p = streetPoint(s);
+        const r = Math.random();
+        if (r < 0.22) man.push({ x: p.x, y: 0.045, z: p.z, rx: -Math.PI / 2, sx: 1.15, sy: 1.15 });
+        else if (r < 0.55) oil.push({ x: p.x, y: 0.04, z: p.z, rx: -Math.PI / 2, sx: 1.2 + Math.random() * 2.2, sy: 0.9 + Math.random() * 1.6, ry: Math.random() * 3 });
+        else if (r < 0.78) pud.push({ x: p.x, y: 0.038, z: p.z, rx: -Math.PI / 2, sx: 1.4 + Math.random() * 2.4, sy: 1 + Math.random() * 1.8, ry: Math.random() * 3 });
+        else tyre.push({ x: p.x, y: 0.042, z: p.z, rx: -Math.PI / 2, ry: Math.random() < 0.5 ? 0 : Math.PI / 2, sx: 0.35, sy: 3 + Math.random() * 4 });
+      }
+      for (let i = 0; i < 26; i++) {
+        const p = streetPoint(s);
+        litter.push({ x: p.x, y: 0.05, z: p.z, rx: -Math.PI / 2, ry: Math.random() * 3, sx: 0.22 + Math.random() * 0.3, sy: 0.22 + Math.random() * 0.35 });
+      }
+    }
+    this.scene.add(instanced(new THREE.CircleGeometry(1, 10), matC('#3a3936'), man));
+    this.scene.add(instanced(new THREE.CircleGeometry(1, 9), matC('#33322f', { transparent: true, opacity: 0.5, depthWrite: false }), oil));
+    this.scene.add(instanced(new THREE.CircleGeometry(1, 9), matC('#8fa3ad', { transparent: true, opacity: 0.35, depthWrite: false }), pud));
+    this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#2e2d2a', { transparent: true, opacity: 0.3, depthWrite: false }), tyre));
+    this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#c8bda2'), litter));
   }
 
   buildBuildings() {
@@ -156,6 +210,12 @@ export class World3D {
     const tankT = [];
     const roofBoxT = [];
     const acT = [];
+    const doorT = [];
+    const sillT = [];
+    const dishT = [];
+    const laundryT = [];
+    const grimeT = [];
+    const boardT = [];
 
     for (const b of BUILDINGS) {
       const w = b.x2 - b.x1, d = b.z2 - b.z1;
@@ -200,6 +260,47 @@ export class World3D {
       }
       if (Math.random() < 0.5) roofBoxT.push({ x: b.x1 + 1.6, y: b.h + 1.1, z: b.z1 + 1.6, sx: 2.2, sy: 2.2, sz: 2.2 });
       if (Math.random() < 0.6) acT.push({ x: b.x2 - 1.4, y: Math.max(3, b.h * 0.55), z: b.z2 + 0.35, sx: 1, sy: 0.7, sz: 0.6 });
+
+      // street level: doors, window sills, base grime, shop boards
+      const doors = 1 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < doors; i++) {
+        const dx = b.x1 + 1.5 + Math.random() * Math.max(0.6, w - 3);
+        const onNorth = i % 2 === 0;
+        doorT.push({ x: dx, y: 1.18, z: onNorth ? b.z1 - 0.09 : b.z2 + 0.09, sx: 1.3, sy: 2.36, sz: 0.16 });
+        sillT.push({ x: dx, y: 2.42, z: onNorth ? b.z1 - 0.14 : b.z2 + 0.14, sx: 1.7, sy: 0.16, sz: 0.34 });
+      }
+      if (w > 12 && Math.random() < 0.7) {
+        const dz = b.z1 + 1.5 + Math.random() * Math.max(0.6, d - 3);
+        const onWest = Math.random() < 0.5;
+        doorT.push({ x: onWest ? b.x1 - 0.09 : b.x2 + 0.09, y: 1.18, z: dz, sx: 0.16, sy: 2.36, sz: 1.3 });
+      }
+      grimeT.push({ x: cx, y: 0.5, z: b.z1 - 0.07, sx: w * 0.98, sy: 1.0, sz: 0.1 });
+      grimeT.push({ x: cx, y: 0.5, z: b.z2 + 0.07, sx: w * 0.98, sy: 1.0, sz: 0.1 });
+      // sills under some windows
+      for (let i = 0; i < Math.floor(w / 2.6); i++) {
+        if (Math.random() < 0.4) {
+          const x = b.x1 + (i + 0.5) * (w / Math.max(1, Math.floor(w / 2.6)));
+          sillT.push({ x, y: 3.05, z: b.z1 - 0.14, sx: 1.35, sy: 0.12, sz: 0.28 });
+          sillT.push({ x, y: 3.05, z: b.z2 + 0.14, sx: 1.35, sy: 0.12, sz: 0.28 });
+        }
+      }
+      // satellite dishes and laundry on balconies / roofs
+      const dishes = Math.random() < 0.55 ? 1 + Math.floor(Math.random() * 2) : 0;
+      for (let i = 0; i < dishes; i++) {
+        const onZ = Math.random() < 0.5;
+        const px = b.x1 + 1.2 + Math.random() * Math.max(0.5, w - 2.4);
+        const pz = b.z1 + 1.2 + Math.random() * Math.max(0.5, d - 2.4);
+        dishT.push({ x: onZ ? px : b.x2 + 0.45, y: Math.random() < 0.5 ? b.h + 0.6 : 4.4, z: onZ ? b.z2 + 0.45 : pz, rx: -Math.PI / 3.2, ry: Math.random() * 3 });
+      }
+      if (Math.random() < 0.5) {
+        const ly = 3.4 + Math.random() * Math.max(0.5, b.h - 4);
+        const lx = b.x1 + 2 + Math.random() * Math.max(0.5, w - 4);
+        laundryT.push({ x: lx, y: ly, z: b.z1 - 1.0, sx: 2.0, sy: 0.85, sz: 0.06 });
+        laundryT.push({ x: lx, y: ly, z: b.z2 + 1.0, sx: 2.0, sy: 0.85, sz: 0.06 });
+      }
+      if (b.kind === 'shop' || Math.random() < 0.18) {
+        boardT.push({ x: cx, y: 4.15, z: b.z1 - 0.34, sx: Math.min(w - 1.2, 6), sy: 0.95, sz: 0.18 });
+      }
     }
 
     // building bodies grouped by colour (few draw calls)
@@ -221,6 +322,12 @@ export class World3D {
     const shadowMat = new THREE.MeshBasicMaterial({ color: 0x5a4b36, transparent: true, opacity: 0.3, depthWrite: false });
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), shadowMat, shadowT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#9c8468'), bandT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#39423a'), doorT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#d9cfb6'), sillT));
+    this.scene.add(instanced(new THREE.CylinderGeometry(0.52, 0.52, 0.09, 10), matC('#c9c9c2'), dishT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#e2d8c0'), laundryT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8a7458', { transparent: true, opacity: 0.45, depthWrite: false }), grimeT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#2f5f7a'), boardT));
     const awColors = ['#b8432f', '#2f6b8f', '#c9a13a', '#3f7d5a', '#8a4a7a'];
     const awBy = new Map();
     for (const a of awnT) { const c = awColors[Math.floor(Math.random() * awColors.length)]; if (!awBy.has(c)) awBy.set(c, []); awBy.get(c).push(a); }

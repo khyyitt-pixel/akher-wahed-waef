@@ -176,6 +176,46 @@ for (let i = 0; i < 22; i++) {
 // metro platform benches and barriers
 for (let i = 0; i < 6; i++) addProp('bench', 16 + i * 5, -36, 0);
 
+// ---- street dressing: clutter hugging the kerbs, middle of the street stays open
+const placed = [];
+const roomFor = (x, z, r) => placed.every((q) => Math.hypot(q.x - x, q.z - z) > r + q.r);
+
+for (const st of STREETS) {
+  const horiz = (st.x2 - st.x1) > (st.z2 - st.z1);
+  const along0 = horiz ? st.x1 : st.z1;
+  const along1 = horiz ? st.x2 : st.z2;
+  const mid = horiz ? (st.z1 + st.z2) / 2 : (st.x1 + st.x2) / 2;
+  const halfW = ((horiz ? st.z2 - st.z1 : st.x2 - st.x1) / 2) - 0.9;
+  const step = st.type === 'road' ? 13 : 8;
+  for (let t = along0 + 3; t < along1 - 3; t += step) {
+    for (const side of [-1, 1]) {
+      if (rng() < 0.18) continue;
+      const x = horiz ? t + rr(-2.2, 2.2) : mid + side * rr(Math.max(1.5, halfW * 0.58), halfW);
+      const z = horiz ? mid + side * rr(Math.max(1.5, halfW * 0.58), halfW) : t + rr(-2.2, 2.2);
+      if (Math.abs(x) > 116 || Math.abs(z) > 116) continue;
+      if (blockedAt(x, z, 0.9)) continue;
+      if (!roomFor(x, z, 1.9)) continue;
+      const r = rng();
+      if (r < 0.24 && st.type === 'road') { addProp('car', x, z, horiz ? 0 : Math.PI / 2, { color: pick(CAR_COLORS), flip: rng() < 0.1 }); placed.push({ x, z, r: 2.4 }); }
+      else if (r < 0.4) { addProp('crate', x, z, rng() * 3); placed.push({ x, z, r: 0.8 }); }
+      else if (r < 0.55) { addProp('barrel', x, z, 0); placed.push({ x, z, r: 0.6 }); }
+      else if (r < 0.7) { addProp('tire', x, z, 0); placed.push({ x, z, r: 0.5 }); }
+      else if (r < 0.85) { addProp('trash', x, z, rng() * 3); placed.push({ x, z, r: 0.6 }); }
+      else { addProp('cart', x, z, rng() * 3); placed.push({ x, z, r: 1.2 }); }
+    }
+  }
+}
+// palms along the main roads
+for (let i = 0; i < 16; i++) {
+  const x = rr(-112, 112), z = (rng() < 0.5 ? -1 : 1) * rr(8.6, 9.6);
+  if (!blockedAt(x, z, 1.0) && roomFor(x, z, 1.6)) { addProp(rng() < 0.75 ? 'palm' : 'tree', x, z, rng() * 6); placed.push({ x, z, r: 0.6 }); }
+}
+// market clutter outside the koshary corner
+for (let i = 0; i < 8; i++) {
+  const x = rr(-52, -20), z = rr(-14, -8);
+  if (!blockedAt(x, z, 0.8) && roomFor(x, z, 1.6)) { addProp(rng() < 0.5 ? 'crate' : 'cart', x, z, rng() * 3); placed.push({ x, z, r: 1.0 }); }
+}
+
 // solid props block movement
 for (const p of PROPS) {
   if (p.type === 'car') solid(p.x - 1.1, p.z - 2.3, p.x + 1.1, p.z + 2.3);

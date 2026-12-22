@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyu57s6';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyu57s6';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyu57s6';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyu57s6';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyu57s6';
+import * as THREE from './three.module.min.js?v=mxyu6gxn';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyu6gxn';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyu6gxn';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyu6gxn';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyu6gxn';
 
 const DEG = Math.PI / 180;
 
@@ -1256,8 +1256,14 @@ World3D.prototype.buildShopInteriors = function () {
     floors.push({ x: cx, y: 0.06, z: cz, sx: w - 0.6, sy: 0.12, sz: d - 0.6 });
     ceilings.push({ x: cx, y: b.h - 0.18, z: cz, sx: w - 0.2, sy: 0.2, sz: d - 0.2 });
     // counter across the back wall, with two shelf runs behind it
-    const backZ = b.z2 - 1.6;
-    counters.push({ x: cx, y: 0.55, z: backZ, sx: Math.min(w - 3, 9), sy: 1.1, sz: 0.9 });
+    const side = (b.door && b.door.side) || 'south';
+    const backZ = side === 'south' ? b.z1 + 1.1 : b.z2 - 1.1;
+    const backX = side === 'east' ? b.x1 + 1.1 : b.x2 - 1.1;
+    if (side === 'south' || side === 'north') {
+      counters.push({ x: cx, y: 0.55, z: backZ, sx: Math.min(w - 3, 9), sy: 1.1, sz: 0.9 });
+    } else {
+      counters.push({ x: backX, y: 0.55, z: cz, sx: 0.9, sy: 1.1, sz: Math.min(d - 3, 9) });
+    }
     shelves.push({ x: b.x1 + 0.85, y: 1.5, z: cz, sx: 0.6, sy: 2.0, sz: Math.min(d - 4, 6) });
     shelves.push({ x: b.x2 - 0.85, y: 1.5, z: cz, sx: 0.6, sy: 2.0, sz: Math.min(d - 4, 6) });
     lamps.push({ x: cx, y: b.h - 0.55, z: cz, sx: Math.min(w - 3, 6), sy: 0.1, sz: 0.8 });

@@ -304,7 +304,7 @@ export const SIGNS = [
   { text: 'قهوة الأمانة', x: -50, y: 4.0, z: 12.2, rot: 0, w: 8, h: 1.7, bg: '#4a2c1a', fg: '#f6e3b8' , snap: true },
   { text: 'عصير مانجو · فطير', x: 44, y: 3.8, z: -12.2, rot: 0, w: 8, h: 1.6, bg: '#d4691f', fg: '#fff6e0' , snap: true },
   { text: 'ساندوتش فلافل', x: 66, y: 3.6, z: 12.2, rot: Math.PI, w: 7, h: 1.5, bg: '#2f7d32', fg: '#f7f3df' , snap: true },
-  { text: 'مطعم كشري', x: -26, y: 3.7, z: -12.2, rot: 0, w: 7.5, h: 1.6, bg: '#c0392b', fg: '#fff8e7' , snap: true },
+  { text: 'مطعم كشري', x: -28.92, y: 3.6, z: -22, rot: Math.PI / 2, w: 7.0, h: 1.5, bg: '#c0392b', fg: '#fff8e7' },
   { text: 'بوفيه · Buffet', x: 24, y: 3.5, z: 12.2, rot: Math.PI, w: 7, h: 1.4, bg: '#1d4f8f', fg: '#ffffff' , snap: true },
   { text: 'مخبز الفطير', x: -64, y: 3.6, z: 12.2, rot: Math.PI, w: 7, h: 1.5, bg: '#e0b23c', fg: '#3a2a10' , snap: true },
 ];
@@ -338,7 +338,7 @@ function snapSign(s) {
 }
 for (const s of SIGNS) if (s.snap && !s.hand) snapSign(s);
 // keep the koshary board clear of its awning
-for (const s of SIGNS) if (s.text === 'كشري التحرير') { s.y = 6.2; }
+for (const s of SIGNS) if (s.text === 'كشري التحرير') { s.y = 3.6; }
 
 // ---- loot ------------------------------------------------------------------
 export const LOOT_SPOTS = [

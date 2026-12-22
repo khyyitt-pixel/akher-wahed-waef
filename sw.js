@@ -1,4 +1,4 @@
-const CACHE = 'masr-mxzc5j5e';
+const CACHE = 'masr-mxzc5w71';
 const FILES = [
   './', './index.html', './style.css', './client.js', './render3d.js', './gov.mjs',
   './map3d.mjs', './audio.js', './recite.js', './three.module.min.js',

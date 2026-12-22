@@ -270,3 +270,10 @@ body.short #screenEnd .big,body.short #screenEnd .share,body.short #screenEnd .g
   border:1px solid #2b3442;color:#dfe6ef}
 #govList button.on{background:#2c6a45;border-color:#3f8a5c;color:#eafff1}
 #ticketPill{display:none}
+
+/* the poem list stays one tap away for the whole time a poem is playing */
+#poemFab{position:absolute;right:18px;bottom:calc(146px + env(safe-area-inset-bottom));z-index:16;
+  pointer-events:auto;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:800;font-family:inherit;
+  background:rgba(12,17,24,.82);border:1px solid rgba(224,178,60,.6);color:#ffd479;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 6px 16px rgba(0,0,0,.45)}
+#poemFab:active{transform:scale(.96)}

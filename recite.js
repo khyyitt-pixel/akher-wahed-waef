@@ -37,7 +37,7 @@ function trackUrl(track) {
 
 export const Recite = (() => {
   let box = null, body = null, btn = null, frame = null, widget = null;
-  let panel = null, listEl = null, nowEl = null, poemsBtn = null;
+  let panel = null, listEl = null, nowEl = null, poemsBtn = null, fab = null;
   let apiState = 0;   // 0 not asked, 1 loading, 2 ready, 3 failed
   let idx = 0, wantPlay = false, ready = false, on = false;
 
@@ -51,6 +51,8 @@ export const Recite = (() => {
     btn.classList.toggle('off', !on);
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     btn.title = on ? 'إقفال الإلقاء' : 'تشغيل الإلقاء';
+    // while a poem is playing there is always one obvious way back to the list
+    if (fab) fab.classList.toggle('hide', !on);
   }
 
   function vol() {
@@ -111,6 +113,7 @@ export const Recite = (() => {
 
   function openPanel(open) {
     if (!panel) return;
+    if (fab) fab.classList.toggle('hide', open || !on);
     panel.classList.toggle('hide', !open);
     if (poemsBtn) poemsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) paintList();
@@ -187,6 +190,20 @@ export const Recite = (() => {
         openPanel(panel.classList.contains('hide'));
       });
     }
+    // the list button that stays on screen the whole time a poem is playing
+    fab = document.createElement('button');
+    fab.id = 'poemFab';
+    fab.className = 'hide';
+    fab.type = 'button';
+    fab.textContent = '♪ القصايد';
+    fab.setAttribute('aria-label', 'ارجع لقايمة القصايد');
+    ['pointerdown', 'touchstart', 'mousedown'].forEach((ev) =>
+      fab.addEventListener(ev, (e) => e.stopPropagation()));
+    fab.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPanel(panel.classList.contains('hide'));
+    });
+    (document.getElementById('stage') || document.body).appendChild(fab);
     const close = document.getElementById('poemClose');
     if (close) close.addEventListener('click', (e) => { e.stopPropagation(); openPanel(false); });
     const nx = document.getElementById('poemNext');

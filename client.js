@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxyb7a5f';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyb7a5f';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyb7a5f';
-import * as THREE from './three.module.min.js?v=mxyb7a5f';
-import { SERVER_WS } from './config.js?v=mxyb7a5f';
-import { SFX } from './audio.js?v=mxyb7a5f';
+import { World3D } from './render3d.js?v=mxybn12f';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxybn12f';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxybn12f';
+import * as THREE from './three.module.min.js?v=mxybn12f';
+import { SERVER_WS } from './config.js?v=mxybn12f';
+import { SFX } from './audio.js?v=mxybn12f';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -467,6 +467,15 @@ function planePosition() {
   };
 }
 
+// is this point inside (or hugging) a building volume?
+function pointInBuilding(x, y, z) {
+  for (let i = 0; i < BUILDINGS.length; i++) {
+    const b = BUILDINGS[i];
+    if (x > b.x1 - 0.32 && x < b.x2 + 0.32 && z > b.z1 - 0.32 && z < b.z2 + 0.32 && y < b.h + 0.15) return true;
+  }
+  return false;
+}
+
 function cameraDistance(px, pz, a, maxD, minD = 0.9) {
   for (let t = minD; t <= maxD; t += 0.35) {
     if (blockedAt(px - Math.cos(a) * t, pz - Math.sin(a) * t, 0.3)) return Math.max(minD, t - 0.35);
@@ -502,6 +511,30 @@ function updateCamera(dt) {
   const rx = Math.sin(a), rz = -Math.cos(a);
   const shoulder = air ? 0 : 0.85 * (1 - tight);
   const tx = me.x - fx * dist + rx * shoulder, tz = me.z - fz * dist + rz * shoulder, ty = me.y + height;
+  // deterministic anti-clip: the target camera point must never sit inside a building.
+  // 1) lift it above the player's head, 2) pull it in to the head, 3) first person.
+  let lookY = air ? me.y + 2.2 : me.y + 1.6 * (1 - tight) + 1.05 * tight + S.cam.pitch * 9;
+  let ahead = air ? 6 : 20 * (1 - tight) + 1.0 * tight;
+  let firstPerson = false;
+  if (!air && pointInBuilding(tx, ty, tz)) {
+    let solved = false;
+    for (let up = 1.6; up <= 6.4; up += 1.2) {
+      const hy = me.y + 2.2 + up;
+      if (!pointInBuilding(tx, hy, tz)) { ty = hy; lookY = me.y + 1.1; ahead = 2.2; solved = true; break; }
+    }
+    if (!solved) {
+      for (let d = dist; d >= 0.3; d -= 0.25) {
+        const px = me.x - fx * d, pz = me.z - fz * d;
+        if (!pointInBuilding(px, me.y + 1.55, pz)) { tx = px; tz = pz; ty = me.y + 1.55; lookY = me.y + 1.4; ahead = 3; solved = true; break; }
+      }
+    }
+    if (!solved) {
+      tx = me.x; ty = me.y + 1.62; tz = me.z; lookY = me.y + 1.5; ahead = 6; firstPerson = true;
+    }
+  }
+  const own = S.chars.get(S.meId);
+  if (own) own.visible = !firstPerson;
+
   const k = 1 - Math.exp(-dt * (air ? 6 : 11));
   cam.position.x += (tx - cam.position.x) * k;
   cam.position.y += (ty - cam.position.y) * k;
@@ -510,8 +543,6 @@ function updateCamera(dt) {
     cam.position.x += (Math.random() - 0.5) * sh;
     cam.position.y += (Math.random() - 0.5) * sh;
   }
-  const lookY = air ? me.y + 2.2 : me.y + 1.6 * (1 - tight) + 1.05 * tight + S.cam.pitch * 9;
-  const ahead = air ? 6 : 20 * (1 - tight) + 1.0 * tight;
   cam.lookAt(me.x + fx * ahead + rx * shoulder * 0.6, lookY, me.z + fz * ahead + rz * shoulder * 0.6);
 }
 

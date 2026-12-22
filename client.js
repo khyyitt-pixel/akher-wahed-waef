@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzcak0f';
-import { World3D, LITE } from './render3d.js?v=mxzcak0f';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzcak0f';
-import { SFX } from './audio.js?v=mxzcak0f';
-import { Recite } from './recite.js?v=mxzcak0f';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzcak0f';
+import * as THREE from './three.module.min.js?v=mxzccejy';
+import { World3D, LITE } from './render3d.js?v=mxzccejy';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzccejy';
+import { SFX } from './audio.js?v=mxzccejy';
+import { Recite } from './recite.js?v=mxzccejy';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzccejy';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -1195,7 +1195,7 @@ function makeVehicle(kind) {
       [C(0.032, 0.3, 8), 'tukChrome', 0, 1.44, 1.24, Math.PI / 2, 0, 0],
       [C(0.1, 0.12, 10), 'tukChrome', 0, 1.02, 1.56, Math.PI / 2, 0, 0],
       [B(1.16, 0.12, 0.62), 'tukSeat', 0, 1.04, -0.62],
-      [B(1.16, 0.46, 0.1), 'tukSeat', 0, 1.32, -0.96],
+      [B(1.16, 0.32, 0.1), 'tukSeat', 0, 1.22, -0.96],
       [B(0.36, 0.1, 0.74), 'tukBody', 0, 0.62, 1.08],
       [C(0.28, 0.14, 12), 'tukDark', 0, 0.29, 1.08, 0, 0, Math.PI / 2],
       [C(0.3, 0.16, 12), 'tukDark', 0.62, 0.3, -0.78, 0, 0, Math.PI / 2],
@@ -1319,7 +1319,7 @@ function driveStep(dt) {
   v.group.rotation.y = -v.ang + Math.PI / 2;
   S.me.x = v.x; S.me.z = v.z; S.me.ang = v.ang;
   // the tourist rides in the back and he drives, both seated in the vehicle
-  const seatY = v.kind === 'hantour' ? 0.95 : 0.53;
+  const seatY = v.kind === 'hantour' ? 0.95 : 0.42;
   const back = v.kind === 'car' ? -0.95 : v.kind === 'hantour' ? -0.5 : -0.62;
   if (S.mate) {
     const m = S.mate;

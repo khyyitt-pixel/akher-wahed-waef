@@ -126,8 +126,8 @@ export const Recite = (() => {
     body = document.getElementById('reciteBody');
     btn = document.getElementById('reciteBtn');
     if (!box || !body || !btn) return;
-    // the panel starts collapsed to its pill; only an explicit open is remembered
-    try { on = localStorage.getItem(STORE_KEY) === '1'; } catch (e) { on = false; }
+    // always starts collapsed to its pill, whatever an earlier session chose
+    on = false;
     paint();
     mount();
     // the pill shows or hides the player itself; the recitation keeps playing either

@@ -1,6 +1,6 @@
 // sim3d.mjs — third-person battle royale simulation (x/z ground plane, y = altitude).
 // Shared by the browser (solo) and the Durable Object (rooms).
-import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxyazt6h';
+import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxyb2sfw';
 
 export const CFG = {
   tickMs: 50,
@@ -242,7 +242,7 @@ function applyDamage(m, victim, dmg, attackerId, opts = {}) {
     killPlayer(m, victim, attackerId, !!opts.zone);
     return;
   }
-  victim.hp -= dmg;
+  victim.hp = Math.max(0, Math.min(CFG.maxHp, victim.hp - dmg));
   if (atk && atk.id !== victim.id) atk.dmgDone += dmg;
   if (!opts.silent) m.events.push({ t: 'hit', id: victim.id, by: attackerId || '', dmg: Math.round(dmg), x: +victim.x.toFixed(1), z: +victim.z.toFixed(1) });
   if (victim.hp <= 0) {
@@ -475,7 +475,7 @@ export function snapshot(m) {
   const players = [];
   for (const p of m.players.values()) {
     players.push([
-      p.id, +p.x.toFixed(1), +p.z.toFixed(1), +p.y.toFixed(1), Math.round(p.hp),
+      p.id, +p.x.toFixed(1), +p.z.toFixed(1), +p.y.toFixed(1), Math.max(0, Math.min(CFG.maxHp, Math.round(p.hp))),
       ST[p.state] ?? 5, p.weapon, +p.aim.toFixed(2), p.kills,
       p.ammo === Infinity ? -1 : p.ammo, +p.recoil.toFixed(2),
     ]);

@@ -106,17 +106,19 @@ for (const q of quadrants) {
       let x2 = bx + cw - rr(2.2, 5.5), z2 = bz + cd - rr(2.2, 5.5);
       if (x2 - x1 < 9 || z2 - z1 < 9) continue;
       if (insideReserved(x1, z1, x2, z2)) continue;
+      // one height band per plot so a block reads as a block, not stacked boxes
+      const baseH = rr(9.5, 13.5);
       for (const piece of clipToStreets({ x1, z1, x2, z2 })) {
         const px1 = piece.x1, pz1 = piece.z1, px2 = piece.x2, pz2 = piece.z2;
         if (px2 - px1 < 7 || pz2 - pz1 < 7) continue;
         // split some plots into two narrow buildings (alleys)
         if (rng() < 0.45 && pz2 - pz1 > 18) {
           const mid = (pz1 + pz2) / 2 + rr(-2, 2);
-          const h1 = rr(8, 16), h2 = rr(8, 16);
+          const h1 = baseH + rr(-1.1, 1.1), h2 = baseH + rr(-1.1, 1.1);
           addBuilding(px1, pz1, px2, mid - 1.6, h1, 'brick');
           addBuilding(px1, mid + 1.6, px2, pz2, h2, 'brick');
         } else {
-          const h = rng() < 0.22 ? rr(16, 24) : rr(7, 15);
+          const h = rng() < 0.16 ? baseH * rr(1.45, 1.75) : baseH + rr(-1.3, 1.3);
           addBuilding(px1, pz1, px2, pz2, h, rng() < 0.25 ? 'shop' : 'brick');
         }
       }

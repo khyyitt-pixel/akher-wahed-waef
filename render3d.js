@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyb2sfw';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyb2sfw';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyb2sfw';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyb2sfw';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyb2sfw';
+import * as THREE from './three.module.min.js?v=mxyb59wx';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyb59wx';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyb59wx';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyb59wx';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyb59wx';
 
 const DEG = Math.PI / 180;
 
@@ -380,13 +380,25 @@ export class World3D {
     const laundryT = [];
     const grimeT = [];
     const boardT = [];
+    const roofT = [];
+    const parapetT = [];
+    const poleT = [];
+    const wireT = [];
 
     for (const b of BUILDINGS) {
       const w = b.x2 - b.x1, d = b.z2 - b.z1;
       const cx = (b.x1 + b.x2) / 2, cz = (b.z1 + b.z2) / 2;
       bodyT.push({ x: cx, y: b.h / 2, z: cz, sx: w, sy: b.h, sz: d, color: b.color });
-      // roof lip
+      // roof lip (cornice) + a distinct roof deck and parapet so roofs read from the air
       roofBoxT.push({ x: cx, y: b.h + 0.12, z: cz, sx: w + 0.3, sy: 0.24, sz: d + 0.3 });
+      roofT.push({ x: cx, y: b.h + 0.16, z: cz, sx: w - 0.2, sy: 0.12, sz: d - 0.2, color: b.roof });
+      const pw = 0.34, ph = 0.78, py = b.h + 0.2 + ph / 2;
+      parapetT.push(
+        { x: cx, y: py, z: b.z1 + pw / 2, sx: w, sy: ph, sz: pw },
+        { x: cx, y: py, z: b.z2 - pw / 2, sx: w, sy: ph, sz: pw },
+        { x: b.x1 + pw / 2, y: py, z: cz, sx: pw, sy: ph, sz: d - pw * 2 },
+        { x: b.x2 - pw / 2, y: py, z: cz, sx: pw, sy: ph, sz: d - pw * 2 },
+      );
 
       const floors = b.floors;
       const fh = b.h / floors;
@@ -418,11 +430,35 @@ export class World3D {
         awnT.push({ x: cx, y: 3.3, z: b.z1 - 0.55, sx: Math.min(w - 1, 5), sy: 0.12, sz: 1.1 });
       }
       // roof clutter: water tanks, stair boxes, AC units
-      const tanks = Math.random() < 0.7 ? 1 + Math.floor(Math.random() * 2) : 0;
+      const tanks = Math.random() < 0.85 ? 1 + Math.floor(Math.random() * 3) : 0;
+      const tankCols = ['#e7e1d1', '#cdd6da', '#8fb2c6', '#5f6b72'];
       for (let i = 0; i < tanks; i++) {
-        tankT.push({ x: b.x1 + 1.5 + Math.random() * (w - 3), y: b.h + 0.9, z: b.z1 + 1.5 + Math.random() * (d - 3), sx: 1, sy: 1, sz: 1, ry: Math.random() * 3 });
+        const sc = 0.85 + Math.random() * 0.5;
+        tankT.push({
+          x: b.x1 + 1.4 + Math.random() * Math.max(0.5, w - 2.8), y: b.h + 0.2 + 0.7 * sc, z: b.z1 + 1.4 + Math.random() * Math.max(0.5, d - 2.8),
+          sx: sc, sy: sc, sz: sc, ry: Math.random() * 3,
+          color: tankCols[Math.floor(Math.random() * tankCols.length)],
+        });
       }
-      if (Math.random() < 0.5) roofBoxT.push({ x: b.x1 + 1.6, y: b.h + 1.1, z: b.z1 + 1.6, sx: 2.2, sy: 2.2, sz: 2.2 });
+      if (Math.random() < 0.72) roofBoxT.push({ x: b.x1 + 1.6, y: b.h + 1.2, z: b.z1 + 1.6, sx: 2.2, sy: 2.2, sz: 2.2 });
+      // stair-box / roof room on the bigger roofs
+      if (w > 11 && d > 11 && Math.random() < 0.6) {
+        roofBoxT.push({ x: b.x2 - 2.0, y: b.h + 1.5, z: b.z2 - 2.0, sx: 3.0, sy: 2.6, sz: 2.6 });
+      }
+      // antenna poles and a washing line strung across the roof
+      if (Math.random() < 0.7) {
+        const ax = b.x1 + 1.2 + Math.random() * Math.max(0.5, w - 2.4);
+        const az = b.z1 + 1.2 + Math.random() * Math.max(0.5, d - 2.4);
+        poleT.push({ x: ax, y: b.h + 1.9, z: az, sx: 0.1, sy: 3.4, sz: 0.1 });
+      }
+      if (Math.random() < 0.55 && w > 9) {
+        const wz = b.z1 + 2.2 + Math.random() * Math.max(0.5, d - 4.4);
+        wireT.push({ x: cx, y: b.h + 2.1, z: wz, sx: w * 0.72, sy: 0.05, sz: 0.05 });
+        const hang = 1 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < hang; i++) {
+          laundryT.push({ x: cx - w * 0.3 + (i + 0.5) * (w * 0.6 / hang), y: b.h + 1.78, z: wz, sx: 0.7, sy: 0.6, sz: 0.04 });
+        }
+      }
       if (Math.random() < 0.6) acT.push({ x: b.x2 - 1.4, y: Math.max(3, b.h * 0.55), z: b.z2 + 0.35, sx: 1, sy: 0.7, sz: 0.6 });
 
       // street level: doors, window sills, base grime, shop boards
@@ -476,7 +512,11 @@ export class World3D {
     const stucco = stuccoTex();
     const bodyMat = new THREE.MeshLambertMaterial({ map: stucco, flatShading: true });
     this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), bodyMat, bodyT));
+    this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), roofT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#cfc4a9'), parapetT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#7b6650'), roofBoxT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#6d6d68'), poleT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#c8bfa8'), wireT));
     // pale lintel + frame around every window, and shutters on some, so walls read as
     // built facades and not flat boxes when the camera is close to them
     const frameT = [], shutterT = [], shutterT2 = [];
@@ -502,7 +542,7 @@ export class World3D {
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#39414d'), winT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#c8a55e'), litT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b3a894'), balcT));
-    this.scene.add(instanced(new THREE.CylinderGeometry(0.62, 0.62, 1.4, 8), matC('#4d5157'), tankT));
+    this.scene.add(instancedColored(new THREE.CylinderGeometry(0.62, 0.62, 1.4, 8), new THREE.MeshLambertMaterial({ flatShading: true }), tankT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#9aa0a6'), acT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#d5c9ae'), walkT));
     const shadowMat = new THREE.MeshBasicMaterial({ color: 0x5a4b36, transparent: true, opacity: 0.3, depthWrite: false });

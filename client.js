@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxyb2sfw';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyb2sfw';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyb2sfw';
-import * as THREE from './three.module.min.js?v=mxyb2sfw';
-import { SERVER_WS } from './config.js?v=mxyb2sfw';
-import { SFX } from './audio.js?v=mxyb2sfw';
+import { World3D } from './render3d.js?v=mxyb59wx';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyb59wx';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyb59wx';
+import * as THREE from './three.module.min.js?v=mxyb59wx';
+import { SERVER_WS } from './config.js?v=mxyb59wx';
+import { SFX } from './audio.js?v=mxyb59wx';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -151,6 +151,13 @@ function connect(onOpen) {
   S.ws.onerror = () => { $('roomErr').textContent = 'مش قادر أوصل للسيرفر'; };
 }
 
+// a player's health is always 0..100, whatever a stale or odd value says
+function clampHp(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return 100;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
 function handleMsg(msg) {
   if (msg.t === 'joined') {
     S.mode = 'room'; S.roomCode = msg.code; S.meId = msg.you; S.isHost = !!msg.host;
@@ -232,7 +239,7 @@ function applySnap(s) {
   const me = S.viewP.get(S.meId);
   if (me) {
     S.me.x = me.dx; S.me.z = me.dz; S.me.y = me.dy;
-    S.me.state = ST_NAME[me.st]; S.me.hp = me.hp; S.me.weapon = me.wpn; S.me.ammo = me.ammo; S.me.kills = me.kills;
+    S.me.state = ST_NAME[me.st]; S.me.hp = clampHp(me.hp); S.me.weapon = me.wpn; S.me.ammo = me.ammo; S.me.kills = me.kills;
   }
   if (s.over && !S.endShown) {
     // server sends the 'over' message with stats; this is the fallback
@@ -749,7 +756,7 @@ function updateHud(list, dt) {
   const me = S.me;
   $('aliveCount').textContent = String(Math.max(0, S.mode === 'solo' ? [...S.m.players.values()].filter((p) => p.state !== 'dead').length : S.alive));
   $('killCount').textContent = String(me.kills || S.kills || 0);
-  const hp = Math.max(0, Math.round(me.hp));
+  const hp = clampHp(me.hp);
   $('hpBar').style.width = (me.state === 'downed' ? 100 : hp) + '%';
   $('hpBar').style.background = me.state === 'downed'
     ? 'linear-gradient(90deg,#c1121f,#ff6b6b)'
@@ -917,7 +924,7 @@ function updateMyState() {
     const p = S.m.players.get('me');
     if (!p) return;
     S.me.x = p.x; S.me.z = p.z; S.me.y = p.y; S.me.state = p.state;
-    S.me.hp = p.hp; S.me.weapon = p.weapon; S.me.ammo = p.ammo; S.me.kills = p.kills;
+    S.me.hp = clampHp(p.hp); S.me.weapon = p.weapon; S.me.ammo = p.ammo; S.me.kills = p.kills;
     S.planeT = S.m.plane.t;
     S.zone = { x: S.m.zone.x, z: S.m.zone.z, r: S.m.zone.r, phase: S.m.zone.phase, wait: ZONE_PHASES[Math.min(S.m.zone.phase, ZONE_PHASES.length - 1)].wait - S.m.zone.t };
     S.alive = [...S.m.players.values()].filter((q) => q.state !== 'dead').length;
@@ -926,7 +933,7 @@ function updateMyState() {
   const v = S.viewP.get(S.meId);
   if (!v) return;
   S.me.x = v.dx; S.me.z = v.dz; S.me.y = v.dy; S.me.state = ST_NAME[v.st];
-  S.me.hp = v.hp; S.me.weapon = v.wpn; S.me.ammo = v.ammo; S.me.kills = v.kills;
+  S.me.hp = clampHp(v.hp); S.me.weapon = v.wpn; S.me.ammo = v.ammo; S.me.kills = v.kills;
 }
 
 let lastT = 0, netAcc = 0;

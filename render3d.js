@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxydbzli';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxydbzli';
-import { GLTFLoader } from './GLTFLoader.js?v=mxydbzli';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxydbzli';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxydbzli';
+import * as THREE from './three.module.min.js?v=mxydecnx';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxydecnx';
+import { GLTFLoader } from './GLTFLoader.js?v=mxydecnx';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxydecnx';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxydecnx';
 
 const DEG = Math.PI / 180;
 
@@ -271,7 +271,6 @@ export class World3D {
     this.buildLandmarks();
     this.buildEffects();
     this.resize();
-    window.__dbg = this; // TEMP-DEBUG
   }
 
   resize() {
@@ -316,6 +315,10 @@ export class World3D {
       new THREE.SphereGeometry(600, 32, 20),
       new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
     );
+    // the sky is painted first and writes no depth, so the desert in front of it always
+    // wins the pixel and the horizon is ground fading into haze, never sky showing through
+    dome.renderOrder = -1;
+    dome.frustumCulled = false;
     this.scene.add(dome);
   }
 
@@ -331,7 +334,7 @@ export class World3D {
 
     // a second, paler ring so the middle distance reads as desert running out, not a
     // single flat sheet, and the fade into haze has some shape in it
-    const mid = new THREE.Mesh(new THREE.RingGeometry(MAP.half + 60, 1500, 48, 1),
+    const mid = new THREE.Mesh(new THREE.RingGeometry(MAP.half - 20, 1500, 48, 1),
       new THREE.MeshLambertMaterial({ color: 0xd0b78e }));
     mid.rotation.x = -Math.PI / 2;
     mid.position.y = -0.03;

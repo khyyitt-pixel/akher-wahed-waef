@@ -1,11 +1,11 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxysip8g';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxysip8g';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxysip8g';
-import * as THREE from './three.module.min.js?v=mxysip8g';
-import { SERVER_WS } from './config.js?v=mxysip8g';
-import { SFX } from './audio.js?v=mxysip8g';
-import { Recite } from './recite.js?v=mxysip8g';
+import { World3D } from './render3d.js?v=mxysnn03';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxysnn03';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxysnn03';
+import * as THREE from './three.module.min.js?v=mxysnn03';
+import { SERVER_WS } from './config.js?v=mxysnn03';
+import { SFX } from './audio.js?v=mxysnn03';
+import { Recite } from './recite.js?v=mxysnn03';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -569,8 +569,23 @@ function updateCamera(dt) {
   const hx = me.x, hy = me.y + 1.5, hz = me.z;
   const cl = boomClamp(hx, hy, hz, cam.position.x, cam.position.y, cam.position.z);
   cam.position.set(cl.x, cl.y, cl.z);
+  // when there is no room behind him the camera stops flush on the wall, which fills the
+  // frame with flat facade. With nowhere to go backwards it goes up instead: it climbs
+  // above head height and looks down, so the frame shows the street and the ground.
+  let lifted = false;
+  if (!air && !firstPerson) {
+    const flat = Math.hypot(cam.position.x - hx, cam.position.z - hz);
+    if (flat < 2.8) {
+      const wantY = hy + 1.1 + (2.8 - flat) * 1.9;
+      cam.position.y += (wantY - cam.position.y) * (1 - Math.exp(-dt * 9));
+      const cl2 = boomClamp(hx, hy, hz, cam.position.x, cam.position.y, cam.position.z);
+      cam.position.set(cl2.x, cl2.y, cl2.z);
+      lifted = true;
+    }
+  }
   const camRoom = Math.sqrt((cam.position.x - hx) ** 2 + (cam.position.y - hy) ** 2 + (cam.position.z - hz) ** 2);
   if (own) own.visible = !firstPerson && camRoom > 1.15;
+  if (lifted) { lookY = me.y + 0.6; ahead = Math.max(1.2, ahead * 0.4); }
   cam.lookAt(me.x + fx * ahead + rx * shoulder * 0.6, lookY, me.z + fz * ahead + rz * shoulder * 0.6);
 }
 

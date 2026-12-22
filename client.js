@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxyyr30g';
-import { World3D } from './render3d.js?v=mxyyr30g';
-import { GOVS, govByKey, districtSpec, CAIRO } from './gov.mjs?v=mxyyr30g';
-import { SFX } from './audio.js?v=mxyyr30g';
-import { Recite } from './recite.js?v=mxyyr30g';
+import * as THREE from './three.module.min.js?v=mxz0gc5l';
+import { World3D } from './render3d.js?v=mxz0gc5l';
+import { GOVS, govByKey, districtSpec, CAIRO } from './gov.mjs?v=mxz0gc5l';
+import { SFX } from './audio.js?v=mxz0gc5l';
+import { Recite } from './recite.js?v=mxz0gc5l';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -39,6 +39,14 @@ const S = {
   camShake: 0,
   lastT: 0,
 };
+
+const PEOPLE = [
+  'crowd_spectator_man_blue_tshirt', 'crowd_spectator_woman_pink_tshirt', 'crowd_spectator_man_red_tshirt_shorts',
+  'crowd_spectator_woman_green_polo', 'crowd_spectator_man_white_tshirt_beard', 'crowd_spectator_man_gray_jacket',
+  'crowd_spectator_woman_purple_jacket', 'crowd_spectator_man_red_shirt_cap', 'crowd_spectator_old_woman_headscarf',
+  'crowd_spectator_old_man_straw_hat', 'co_driver_fiona', 'co_driver_lucia', 'co_driver_caetano',
+  'radio_host_lu', 'team_director_marta', 'crowd_spectator_man_navy_suit_tie',
+];
 
 const NAMES = [
   ['Lukas', 'ألمانيا', 'm'], ['Sofia', 'إيطاليا', 'f'], ['James', 'إنجلترا', 'm'],
@@ -294,22 +302,23 @@ function buildGenericGate(gov) {
 
 // ---------------------------------------------------------------- people
 function makePerson(id, opts = {}) {
-  const ch = S.world.makeCivilian(opts);
+  const key = opts.model || PEOPLE[Math.floor(Math.random() * PEOPLE.length)];
+  let ch = S.world.makePerson(key, opts);
+  if (!ch) ch = S.world.makeCivilian(opts);
   S.world.scene.add(ch);
   S.chars.set(id, ch);
   return ch;
 }
 
+function animPerson(ch, d, dt) {
+  if (ch.userData && ch.userData.mixer) S.world.animPerson(ch, d, dt);
+  else S.world.animCivilian(ch, d, dt);
+}
+
 function spawnTourist(i, inside, cluster) {
   const [name, country, sex] = NAMES[i % NAMES.length];
   const id = 't' + i;
-  const ch = makePerson(id, {
-    female: sex === 'f',
-    backpack: i % 3 === 0,
-    camera: i % 4 === 0,
-    sunhat: sex === 'f' && i % 5 !== 0,
-    rnd: mulberry(i * 97 + 13),
-  });
+  const ch = makePerson(id, { model: PEOPLE[i % PEOPLE.length], scale: 0.97 + Math.random() * 0.1 });
   const o = S.dist.origin;
   const z = o.z + (inside
     ? (cluster ? SITE_Z0 + 8 + cluster[1] + (Math.random() - 0.5) * 10 : SITE_Z0 + 10 + Math.random() * 52)
@@ -348,12 +357,12 @@ function buildCrowd() {
 function npcStep(n, dt) {
   if (n.mode === 'photo') {
     n.pose = 'photo'; n.vx = 0; n.vz = 0;
-    S.world.animCivilian(n.ch, n, dt);
+    animPerson(n.ch, n, dt);
     return;
   }
   if (n.mode === 'sit') {
     n.pose = 'sit'; n.vx = 0; n.vz = 0;
-    S.world.animCivilian(n.ch, n, dt);
+    animPerson(n.ch, n, dt);
     return;
   }
   n.pose = '';
@@ -372,7 +381,7 @@ function npcStep(n, dt) {
     n.ang = Math.atan2(n.vz, n.vx);
   } else { n.vx = 0; n.vz = 0; }
   n.x += n.vx * dt; n.z += n.vz * dt;
-  S.world.animCivilian(n.ch, n, dt);
+  animPerson(n.ch, n, dt);
 }
 
 // ---------------------------------------------------------------- movement
@@ -410,11 +419,11 @@ function movePlayer(dt) {
       m.ang = Math.atan2(m.vz, m.vx);
       m.x += m.vx * dt; m.z += m.vz * dt;
     } else { m.vx = 0; m.vz = 0; m.ang = me.ang; }
-    S.world.animCivilian(m.ch, m, dt);
+    animPerson(m.ch, m, dt);
   }
   const p = { x: me.x, z: me.z, y: me.y, vx: me.vx, vz: me.vz, ang: me.ang };
-  if (!S.meCh) { S.meCh = makePerson('me', { shirt: '#3f7fbf', pants: '#2f3b4a', skin: '#c9a17a', hair: '#2b2119', rnd: mulberry(7) }); }
-  S.world.animCivilian(S.meCh, p, dt);
+  if (!S.meCh) { S.meCh = makePerson('me', { model: 'crowd_spectator_man_blue_tshirt' }); }
+  animPerson(S.meCh, p, dt);
 }
 
 const input = { mx: 0, my: 0 };
@@ -617,9 +626,12 @@ function paintPrompt(n) {
   btn.classList.remove('hide');
 }
 
+let fpsAcc = 0, fpsFrames = 0;
 function loop(ts) {
   const dt = Math.min(0.05, (ts - S.lastT) / 1000 || 0.016);
   S.lastT = ts;
+  fpsAcc += dt; fpsFrames++;
+  if (fpsAcc > 1) { window.__fps = Math.round(fpsFrames / fpsAcc); fpsAcc = 0; fpsFrames = 0; }
   if (S.screen === 'play') {
     if (S.ride) driveStep(dt); else movePlayer(dt);
     for (const n of S.npcs) if (!n.taken || n === S.mate) npcStep(n, dt);

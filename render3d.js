@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyyr30g';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyyr30g';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyyr30g';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyyr30g';
+import * as THREE from './three.module.min.js?v=mxz0gc5l';
+import { GLTFLoader } from './GLTFLoader.js?v=mxz0gc5l';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz0gc5l';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz0gc5l';
 
 const DEG = Math.PI / 180;
 
@@ -1869,4 +1869,78 @@ World3D.prototype.animCivilian = function (g, d, dt) {
   }
   const bob = Math.abs(Math.sin(u.walk)) * 0.03 * Math.min(1, moving / 2.4);
   u.torso.position.y = 0.02 + bob;
+};
+
+// ---------------------------------------------------------------- rigged people
+// Kayque Rotondo's "Low Poly Characters: Rigged & Animated" pack (CC0 1.0, public
+// domain): 19-bone skinned humans, ~1.1-1.8k triangles each, one skinned mesh with
+// face, hair and clothes painted in, and 10 looping clips (idle, walk, run, sit,
+// wave, point, cheer, push, jump, celebrate). Files live in models/people/.
+World3D.prototype.loadPeople = async function (list) {
+  const loader = new GLTFLoader();
+  this.people = {};
+  await Promise.all(list.map(async (key) => {
+    try {
+      const g = await loader.loadAsync('./models/people/' + key + '.glb');
+      const root = g.scene;
+      root.traverse((o) => {
+        if (o.isMesh && o.material) {
+          o.material.roughness = 0.9;
+          o.material.metalness = 0;
+          if (o.material.map) o.material.map.magFilter = THREE.NearestFilter;
+          o.frustumCulled = false;
+        }
+      });
+      this.people[key] = { root, clips: g.animations || [] };
+    } catch (e) {
+      (window.__errors = window.__errors || []).push('person ' + key + ': ' + e.message);
+    }
+  }));
+};
+
+World3D.prototype.makePerson = function (key, opts = {}) {
+  const proto = this.people && this.people[key];
+  if (!proto) return null;
+  const g = skeletonClone(proto.root);
+  const sc = opts.scale || 1;
+  g.scale.setScalar(sc);
+  const mixer = new THREE.AnimationMixer(g);
+  const acts = {};
+  for (const c of proto.clips) acts[c.name] = mixer.clipAction(c);
+  const start = acts.parado || acts.idle;
+  if (start) { start.play(); }
+  g.userData = { mixer, acts, cur: start ? (start.getClip().name) : '', key };
+  return g;
+};
+
+World3D.prototype.animPerson = function (g, d, dt) {
+  const u = g.userData;
+  if (!u || !u.mixer) return;
+  g.position.set(d.x, d.y || 0, d.z);
+  const moving = Math.hypot(d.vx || 0, d.vz || 0);
+  const want = moving > 0.3 ? Math.atan2(d.vz, d.vx) : (d.ang || 0);
+  if (u.heading === undefined) u.heading = want;
+  let dh = want - u.heading;
+  while (dh > Math.PI) dh -= Math.PI * 2;
+  while (dh < -Math.PI) dh += Math.PI * 2;
+  u.heading += dh * (1 - Math.exp(-dt * 9));
+  g.rotation.y = Math.PI / 2 - u.heading;
+  const play = (name) => {
+    const a = u.acts[name];
+    if (!a || u.cur === name) return;
+    const prev = u.acts[u.cur];
+    if (prev) prev.fadeOut(0.2);
+    a.reset().fadeIn(0.2).play();
+    u.cur = name;
+  };
+  if (d.pose === 'sit') play('sentar');
+  else if (d.pose === 'wave') play('acenar');
+  else if (d.pose === 'photo') play('apontar');
+  else if (moving > 2.6) play('correr');
+  else if (moving > 0.3) play('andar');
+  else play('parado');
+  const speed = moving > 2.6 ? 1.15 : moving > 0.3 ? Math.max(0.7, Math.min(1.5, moving / 1.4)) : 1;
+  const a = u.acts[u.cur];
+  if (a) a.setEffectiveTimeScale(speed);
+  u.mixer.update(dt);
 };

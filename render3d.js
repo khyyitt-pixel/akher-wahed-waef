@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyv2nh3';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyv2nh3';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyv2nh3';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyv2nh3';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyv2nh3';
+import * as THREE from './three.module.min.js?v=mxyv3y1e';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyv3y1e';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyv3y1e';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyv3y1e';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyv3y1e';
 
 const DEG = Math.PI / 180;
 
@@ -1249,7 +1249,7 @@ World3D.prototype.updateCharacter = function (g, d, dt) {
 };
 
 World3D.prototype.buildShopInteriors = function () {
-  const floors = [], ceilings = [], lamps = [], boxes = [], cyls = [];
+  const boxes = [], cyls = [];
   const menuTex = (title, rows) => {
     const cv = document.createElement('canvas');
     cv.width = 512; cv.height = 256;
@@ -1281,9 +1281,9 @@ World3D.prototype.buildShopInteriors = function () {
     const cyl = (u, v, y, r, h, color) => { const p = P(u, v); cyls.push({ x: p.x, y, z: p.z, sx: r * 2, sy: h, sz: r * 2, color }); };
     const shop = b.shop || '';
     const floorCol = shop.indexOf('كشري') >= 0 ? '#d6cdb4' : shop.indexOf('قهوة') >= 0 ? '#4b4038' : shop.indexOf('مخبز') >= 0 ? '#cfc3a6' : '#c9b18c';
-    floors.push({ x: cx, y: 0.06, z: cz, sx: w - 0.6, sy: 0.12, sz: d - 0.6, color: floorCol });
-    ceilings.push({ x: cx, y: b.h - 0.18, z: cz, sx: w - 0.2, sy: 0.2, sz: d - 0.2 });
-    lamps.push({ x: cx, y: b.h - 0.5, z: cz, sx: Math.min(w - 3, 6), sy: 0.12, sz: 0.9 });
+    boxes.push({ x: cx, y: 0.06, z: cz, sx: w - 0.6, sy: 0.12, sz: d - 0.6, color: floorCol });
+    boxes.push({ x: cx, y: b.h - 0.18, z: cz, sx: w - 0.2, sy: 0.2, sz: d - 0.2, color: '#8f8578' });
+    boxes.push({ x: cx, y: b.h - 0.5, z: cz, sx: Math.min(w - 3, 6), sy: 0.12, sz: 0.9, color: '#fff2cf' });
     if (!shop) continue;
     const cW = Math.min(span - 4, 8);
     if (shop.indexOf('كشري') >= 0) {
@@ -1332,11 +1332,6 @@ World3D.prototype.buildShopInteriors = function () {
     const pl = new THREE.PointLight(0xffe0b6, 4.8, Math.max(w, d) * 1.45, 2);
     pl.position.set(cx, b.h - 0.9, cz);
     if (lit < 8) { this.scene.add(pl); lit++; }
-  }
-  if (floors.length) {
-    this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), floors));
-    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8f8578'), ceilings));
-    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xfff2cf }), lamps));
   }
   if (boxes.length) this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), boxes));
   if (cyls.length) this.scene.add(instancedColored(new THREE.CylinderGeometry(0.5, 0.5, 1, 10), new THREE.MeshLambertMaterial({ flatShading: true }), cyls));

@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzc5w71';
-import { World3D, LITE } from './render3d.js?v=mxzc5w71';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzc5w71';
-import { SFX } from './audio.js?v=mxzc5w71';
-import { Recite } from './recite.js?v=mxzc5w71';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzc5w71';
+import * as THREE from './three.module.min.js?v=mxzc8chs';
+import { World3D, LITE } from './render3d.js?v=mxzc8chs';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzc8chs';
+import { SFX } from './audio.js?v=mxzc8chs';
+import { Recite } from './recite.js?v=mxzc8chs';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzc8chs';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -185,6 +185,7 @@ function buildGizaSite() {
   road.position.set(0, 0.10, GATE_Z - 78);
   g.add(road);
   S.world.addGround(road);
+  S.mapRoad = { x0: S.dist.origin.x - 11, x1: S.dist.origin.x + 11, z0: S.dist.origin.z + GATE_Z - 153, z1: S.dist.origin.z + GATE_Z - 3 };
   // kerbs both sides, so the road reads as a road and not a grey field
   const kerbMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c0, roughness: 0.9, metalness: 0 });
   for (const sx of [-11.6, 11.6]) {
@@ -626,7 +627,7 @@ function movePlayer(dt) {
 
 const input = { mx: 0, my: 0, tx: 0, ty: 0 };
 // lets a test drive one fixed simulation step without waiting on the browser frame clock
-window.__step = (dt) => { movePlayer(dt); updateCamera(dt); };
+window.__step = (dt) => { if (S.ride) driveStep(dt); else movePlayer(dt); updateCamera(dt); };
 const keys = new Set();
 
 function updateCamera(dt) {
@@ -894,6 +895,60 @@ function lifeStep(dt) {
   S.lifeT += dt;
 }
 
+// ---------------------------------------------------------------- map
+// A round map under the money: the road, where he is, and where he is taking the tourist.
+function initMap() {
+  const c = document.createElement('canvas');
+  c.id = 'minimap';
+  c.width = 132; c.height = 132;
+  (document.getElementById('stage') || document.body).appendChild(c);
+  S.mapCv = c;
+  S.mapCtx = c.getContext('2d');
+  S.mapTick = 0;
+}
+
+function drawMap() {
+  const ctx = S.mapCtx;
+  if (!ctx) return;
+  const W = 132, R = W / 2, SC = 0.55;
+  const px = S.me.x, pz = S.me.z;
+  const mx = (x) => R + (x - px) * SC, mz = (z) => R + (z - pz) * SC;
+  ctx.clearRect(0, 0, W, W);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(R, R, R - 2, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = 'rgba(10,14,20,.74)'; ctx.fillRect(0, 0, W, W);
+  const rd = S.mapRoad;
+  if (rd) {
+    const ax = mx(rd.x0), az = mz(rd.z0), bx = mx(rd.x1), bz = mz(rd.z1);
+    ctx.fillStyle = 'rgba(150,160,175,.55)';
+    ctx.fillRect(Math.min(ax, bx), Math.min(az, bz), Math.max(2, Math.abs(bx - ax)), Math.abs(bz - az));
+  }
+  // the tourist he is carrying
+  if (S.mate) {
+    ctx.fillStyle = '#9fe8ff';
+    ctx.beginPath(); ctx.arc(mx(S.mate.x), mz(S.mate.z), 2.6, 0, Math.PI * 2); ctx.fill();
+  }
+  // the destination, pinned to the rim when it is further than the map shows
+  const t = S.target;
+  if (t && t.pos) {
+    let tx = mx(t.pos.x), tz = mz(t.pos.z);
+    const dx = tx - R, dz = tz - R, d = Math.hypot(dx, dz);
+    const edge = d > R - 12;
+    if (edge) { tx = R + (dx / d) * (R - 12); tz = R + (dz / d) * (R - 12); }
+    ctx.fillStyle = '#ffd479';
+    ctx.beginPath(); ctx.arc(tx, tz, edge ? 3.6 : 5, 0, Math.PI * 2); ctx.fill();
+    if (edge) { ctx.strokeStyle = 'rgba(255,212,121,.8)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(tx, tz, 8, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  ctx.save();
+  ctx.translate(R, R); ctx.rotate(S.me.ang + Math.PI / 2);
+  ctx.fillStyle = '#7fe3a0';
+  ctx.beginPath(); ctx.moveTo(0, -6.5); ctx.lineTo(4.6, 5); ctx.lineTo(-4.6, 5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(R, R, R - 2, 0, Math.PI * 2); ctx.stroke();
+}
+
 // ---------------------------------------------------------------- loop
 function paintPrompt(n) {
   const btn = $('actBtn'), txt = $('actText');
@@ -920,6 +975,7 @@ function loop(ts) {
     updateCamera(dt);
     trafficStep(dt);
     lifeStep(dt);
+    if ((S.mapTick = (S.mapTick || 0) + 1) % 3 === 0) drawMap();
     if (S.world.followSun) S.world.followSun(S.me.x, S.me.z);
     const gz = GATE_Z + S.dist.origin.z;
     if (!S.village && S.phase === 0 && S.me.z > gz + 5) {
@@ -1010,6 +1066,7 @@ function startGame() {
   spawnVehicles();
   spawnTraffic();
   startLife();
+  initMap();
   S.phase = 0;
   S.tickets = 0;
   objective('قف عند شباك التذاكر', 'التذكرة بـ ٥٠ جنيه من الشباك جنب البوابة');
@@ -1259,8 +1316,21 @@ function driveStep(dt) {
   v.group.position.set(v.x, S.world.groundY(v.x, v.z, 0), v.z);
   v.group.rotation.y = -v.ang + Math.PI / 2;
   S.me.x = v.x; S.me.z = v.z; S.me.ang = v.ang;
-  if (S.mate) { S.mate.x = v.x - Math.cos(v.ang) * 1.1; S.mate.z = v.z - Math.sin(v.ang) * 1.1; S.mate.ang = v.ang; S.mate.vx = 0; S.mate.vz = 0; S.world.animCivilian(S.mate.ch, S.mate, dt); }
-  if (S.meCh) S.meCh.visible = false;
+  // the tourist rides in the back and he drives, both seated in the vehicle
+  const seatY = v.kind === 'hantour' ? 0.95 : 0.53;
+  const back = v.kind === 'car' ? -0.95 : v.kind === 'hantour' ? -0.5 : -0.62;
+  if (S.mate) {
+    const m = S.mate;
+    m.x = v.x + Math.cos(v.ang) * back;
+    m.z = v.z + Math.sin(v.ang) * back;
+    m.ang = v.ang; m.vx = 0; m.vz = 0; m.pose = 'sit'; m.y = seatY;
+    animPerson(m.ch, m, dt);
+  }
+  if (S.meCh) {
+    S.meCh.visible = true;
+    const pd = { x: v.x + Math.cos(v.ang) * 0.3, z: v.z + Math.sin(v.ang) * 0.3, y: seatY, vx: 0, vz: 0, ang: v.ang, pose: 'sit' };
+    animPerson(S.meCh, pd, dt);
+  }
   travelStep(dt);
 }
 
@@ -1640,6 +1710,17 @@ if (_pq.get('perf')) {
     document.body.appendChild(d);
   };
   requestAnimationFrame(probe);
+}
+
+// test hooks: ?debug=1 lets a run pick up a tourist and climb into a vehicle on demand
+if (_pq.get('debug')) {
+  window.__mate = () => {
+    const n = S.npcs.find((x) => !x.taken && !x.villager);
+    if (!n) return null;
+    n.taken = true; S.mate = n; S.target = n.wanted;
+    return n.name;
+  };
+  window.__ride = (i) => { enterVehicle(S.vehicles[Number(i) || 0]); return true; };
 }
 
 // joystick harness: ?joy=1 drags the stick by itself and logs the input per frame,

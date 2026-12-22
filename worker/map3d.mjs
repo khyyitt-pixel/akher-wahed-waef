@@ -134,7 +134,9 @@ export const METRO = {
   lines: ['السيدة زينب', 'الخط الأول', 'حلوان ← المرج'],
   exits: [{ x: 18, z: -12 }, { x: 42, z: -12 }],
 };
-addBuilding(12, -42, 48, -14, 7.5, 'metro', { color: '#c9c3b4', roof: '#8a8478' });
+// the hall has to be enterable, otherwise the whole footprint is one solid box and the
+// station is a building you can only look at from outside
+addBuilding(12, -42, 48, -14, 7.5, 'metro', { color: '#c9c3b4', roof: '#8a8478', enterable: true, door: { side: 'south', pos: 0.5, w: 6 } });
 
 // mosque with minaret and dome on the west square
 export const MOSQUE = { x1: -46, z1: 16, x2: -14, z2: 44, name: 'جامع السيدة زينب' };

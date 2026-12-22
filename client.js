@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxy8tt5x';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy8tt5x';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy8tt5x';
-import * as THREE from './three.module.min.js?v=mxy8tt5x';
-import { SERVER_WS } from './config.js?v=mxy8tt5x';
-import { SFX } from './audio.js?v=mxy8tt5x';
+import { World3D } from './render3d.js?v=mxy8xi2s';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy8xi2s';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy8xi2s';
+import * as THREE from './three.module.min.js?v=mxy8xi2s';
+import { SERVER_WS } from './config.js?v=mxy8xi2s';
+import { SFX } from './audio.js?v=mxy8xi2s';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['ظل', 'صقر', 'نمر', 'فهد', 'ذئب', 'عقرب', 'بركان', 'عاصفة', 'سهم', 'خنجر', 'صخرة', 'ريح', 'شبح', 'رعد'];
@@ -473,11 +473,13 @@ function updateCamera(dt) {
   const chute = me.state === 'chute';
   const air = chute || me.state === 'freefall';
   const want = chute ? 12 : me.state === 'freefall' ? 8 : 5.4;
-  const dist = air ? want : cameraDistance(me.x, me.z, a, want, 0.9);
-  const squeeze = air ? 0 : Math.max(0, 1 - dist / 3.4);
-  const height = chute ? -1.2 : me.state === 'freefall' ? 1.6 : 2.55 + squeeze * 2.6 + S.cam.pitch * 2.6;
+  const dist = air ? want : cameraDistance(me.x, me.z, a, want, 1.1);
+  // tight = how boxed in the camera is. As it fills, the camera lifts and swings to a
+  // near top-down look so the player and the street stay in frame instead of a wall.
+  const tight = air ? 0 : Math.min(1, Math.max(0, 1 - dist / 5.4));
+  const height = chute ? -1.2 : me.state === 'freefall' ? 1.6 : 2.5 + tight * 3.0 + S.cam.pitch * 2.6;
   const rx = Math.sin(a), rz = -Math.cos(a);
-  const shoulder = air ? 0 : 0.85;
+  const shoulder = air ? 0 : 0.85 * (1 - tight);
   const tx = me.x - fx * dist + rx * shoulder, tz = me.z - fz * dist + rz * shoulder, ty = me.y + height;
   const k = 1 - Math.exp(-dt * (air ? 6 : 11));
   cam.position.x += (tx - cam.position.x) * k;
@@ -487,8 +489,8 @@ function updateCamera(dt) {
     cam.position.x += (Math.random() - 0.5) * sh;
     cam.position.y += (Math.random() - 0.5) * sh;
   }
-  const lookY = air ? me.y + 2.2 : me.y + 1.6 + S.cam.pitch * 9 + squeeze * 3.2;
-  const ahead = air ? 6 : 20 * (1 - 0.62 * squeeze);
+  const lookY = air ? me.y + 2.2 : me.y + 1.6 * (1 - tight) + 1.05 * tight + S.cam.pitch * 9;
+  const ahead = air ? 6 : 20 * (1 - tight) + 1.0 * tight;
   cam.lookAt(me.x + fx * ahead + rx * shoulder * 0.6, lookY, me.z + fz * ahead + rz * shoulder * 0.6);
 }
 
@@ -544,7 +546,7 @@ function updateWorld(dt, list) {
     ch.visible = !far || p.state === 'dead';
     if (p.me && ch.visible) {
       const dc = Math.hypot(S.world.camera.position.x - p.x, S.world.camera.position.z - p.z);
-      if (dc < 1.7) ch.visible = false;
+      if (dc < 0.85) ch.visible = false;
     }
     if (ch.visible) S.world.updateCharacter(ch, p, dt);
 

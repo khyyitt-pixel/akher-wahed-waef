@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyuvuud';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyuvuud';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyuvuud';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyuvuud';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyuvuud';
+import * as THREE from './three.module.min.js?v=mxyuxkwn';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyuxkwn';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyuxkwn';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyuxkwn';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyuxkwn';
 
 const DEG = Math.PI / 180;
 
@@ -1326,7 +1326,7 @@ World3D.prototype.buildShopInteriors = function () {
         box(u + du, 3.85, 0.62, 0.48, 0.1, 0.52, '#8a6a44');
       }
     }
-    const pl = new THREE.PointLight(0xffdcae, 3.5, Math.max(w, d) * 1.15, 2);
+    const pl = new THREE.PointLight(0xffe0b6, 4.8, Math.max(w, d) * 1.45, 2);
     pl.position.set(cx, b.h - 0.9, cz);
     if (lit < 8) { this.scene.add(pl); lit++; }
   }

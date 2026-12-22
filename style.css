@@ -5,7 +5,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0f14;color:#f2efe6;
 .hide{display:none!important}
 
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;padding:22px 18px;text-align:center;z-index:20;
-  background:linear-gradient(180deg,rgba(6,10,16,.62) 0%,rgba(6,10,16,.28) 42%,rgba(6,10,16,.88) 100%)}
+  background:linear-gradient(180deg,rgba(6,10,16,.5) 0%,rgba(6,10,16,.18) 40%,rgba(6,10,16,.86) 100%)}
 .logo{font-size:40px;font-weight:900;letter-spacing:1px;line-height:1.05;
   background:linear-gradient(180deg,#ffe6a8,#e0a03c 70%,#b06f1d);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}

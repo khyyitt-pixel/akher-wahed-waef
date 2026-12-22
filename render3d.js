@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxybr468';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxybr468';
-import { GLTFLoader } from './GLTFLoader.js?v=mxybr468';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxybr468';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxybr468';
+import * as THREE from './three.module.min.js?v=mxybw0l4';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxybw0l4';
+import { GLTFLoader } from './GLTFLoader.js?v=mxybw0l4';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxybw0l4';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxybw0l4';
 
 const DEG = Math.PI / 180;
 
@@ -402,8 +402,9 @@ export class World3D {
 
       const floors = b.floors;
       const fh = b.h / floors;
-      // windows on the two street-facing sides (all four, cheap enough)
-      for (let f = 1; f < floors; f++) {
+      // windows on the two street-facing sides (all four, cheap enough).
+      // single-storey buildings must still get a row, otherwise they read as blank slabs
+      for (let f = Math.min(1, floors - 1); f < floors; f++) {
         const y = f * fh + fh * 0.35;
         const colsX = Math.max(1, Math.floor(w / 2.6));
         const colsZ = Math.max(1, Math.floor(d / 2.6));

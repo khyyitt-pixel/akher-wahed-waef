@@ -1,6 +1,6 @@
 // sim3d.mjs — third-person battle royale simulation (x/z ground plane, y = altitude).
 // Shared by the browser (solo) and the Durable Object (rooms).
-import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxyavy6t';
+import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxyazt6h';
 
 export const CFG = {
   tickMs: 50,
@@ -73,11 +73,11 @@ export function planePos(m) {
   };
 }
 
-export function addPlayer(m, { id, name, bot = false }) {
+export function addPlayer(m, { id, name, bot = false, team = 0 }) {
   if (m.players.size >= CFG.maxPlayers) return null;
   const pp = planePos(m);
   const p = {
-    id, name: (name || 'لاعب').slice(0, 14), bot,
+    id, name: (name || 'لاعب').slice(0, 14), bot, team,
     x: pp.x + rnd(-3, 3), z: pp.z + rnd(-3, 3), y: CFG.planeY,
     vx: 0, vz: 0,
     hp: CFG.maxHp, state: 'plane', downT: 0, angle: pp.a, chuteT: 0,
@@ -235,6 +235,8 @@ function killPlayer(m, victim, attackerId, byZone) {
 function applyDamage(m, victim, dmg, attackerId, opts = {}) {
   if (victim.state === 'dead') return;
   const atk = m.players.get(attackerId);
+  // teammates never damage each other
+  if (atk && atk.id !== victim.id && atk.team === victim.team) return;
   if (victim.state === 'downed') {
     m.events.push({ t: 'hit', id: victim.id, by: attackerId || '', dmg: Math.round(dmg), x: +victim.x.toFixed(1), z: +victim.z.toFixed(1), fin: 1 });
     killPlayer(m, victim, attackerId, !!opts.zone);
@@ -256,6 +258,7 @@ function nearestEnemy(m, p, maxD) {
   let best = null, bd = maxD * maxD;
   for (const q of m.players.values()) {
     if (q.id === p.id || q.state === 'dead' || q.state === 'plane' || q.state === 'freefall' || q.state === 'chute') continue;
+    if (q.team === p.team) continue;
     const d = d2(p.x, p.z, q.x, q.z);
     if (d < bd) { bd = d; best = q; }
   }

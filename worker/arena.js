@@ -105,10 +105,10 @@ export class Arena {
   }
 
   lobbyState(room, you) {
-    const players = [...room.players.values()].map((p) => ({ id: p.id, name: p.name, bot: p.bot }));
+    const players = [...room.players.values()].map((p) => ({ id: p.id, name: p.name, bot: p.bot, team: p.team || 0 }));
     return {
       t: 'lobby', code: room.code, host: room.host, you, players, max: CFG.maxPlayers,
-      public: !!room.public, started: !!room.started,
+      public: !!room.public, started: !!room.started, teamSize: room.teamSize || 1,
       startsIn: room.startAt ? Math.max(0, Math.round((room.startAt - Date.now()) / 1000)) : 0,
     };
   }
@@ -117,20 +117,27 @@ export class Arena {
     for (const p of room.players.values()) if (!p.bot && p.ws) this.send(p.ws, this.lobbyState(room, p.id));
   }
 
-  newRoom(code, pub) {
+  newRoom(code, pub, teamSize) {
     const id = this.uid();
     const r = {
       code, players: new Map(), host: id, match: null, started: false,
       snapAcc: 0, bots: 0, lastOver: false, public: !!pub,
+      teamSize: teamSize > 1 ? teamSize : 1, seatN: 0,
       startAt: pub ? Date.now() + PUBLIC_LOBBY_MS : 0,
     };
     this.rooms.set(code, r);
     return r;
   }
 
+  nextTeam(room) {
+    const n = room.seatN || 0;
+    room.seatN = n + 1;
+    return Math.floor(n / (room.teamSize || 1));
+  }
+
   seat(ws, room, name) {
     const id = this.uid();
-    room.players.set(id, { id, name: String(name || 'لاعب').slice(0, 14), ws, bot: false });
+    room.players.set(id, { id, name: String(name || 'لاعب').slice(0, 14), ws, bot: false, team: this.nextTeam(room) });
     ws.room = room;
     ws.playerId = id;
     return id;
@@ -139,7 +146,7 @@ export class Arena {
   // a late joiner parachutes into the running round
   spawnLate(room, id) {
     const m = room.match;
-    const p = addPlayer(m, { id, name: room.players.get(id).name, bot: false });
+    const p = addPlayer(m, { id, name: room.players.get(id).name, bot: false, team: room.players.get(id).team || 0 });
     if (!p) return;
     let spot = null;
     for (let i = 0; i < 120; i++) {
@@ -159,15 +166,17 @@ export class Arena {
     const room = ws.room;
 
     if (msg.t === 'quick') {
+      const ts = msg.teamSize > 1 ? Number(msg.teamSize) : 1;
       let best = null, bestN = -1;
       for (const r of this.rooms.values()) {
         if (!r.public) continue;
+        if ((r.teamSize || 1) !== ts) continue;
         const h = this.humans(r);
         if (h >= CFG.maxPlayers) continue;
         if (h > bestN) { bestN = h; best = r; }
       }
       let target = best;
-      if (!target) target = this.newRoom(this.makePublicCode(), true);
+      if (!target) target = this.newRoom(this.makePublicCode(), true, ts);
       const id = this.seat(ws, target, msg.name);
       const live = target.started && target.match && !target.match.over;
       if (live) this.spawnLate(target, id);
@@ -183,7 +192,7 @@ export class Arena {
 
     if (msg.t === 'create') {
       const code = this.makeCode();
-      const r = this.newRoom(code, false);
+      const r = this.newRoom(code, false, msg.teamSize);
       const id = this.seat(ws, r, msg.name);
       r.host = id;
       this.send(ws, { t: 'joined', code, you: id, host: true, public: false, started: false });
@@ -229,8 +238,9 @@ export class Arena {
       if (room.host !== ws.playerId || !room.match) return;
       const id = 'bot' + (room.bots++);
       const nm = BOT_NAMES[room.bots % BOT_NAMES.length];
-      addPlayer(room.match, { id, name: nm, bot: true });
-      room.players.set(id, { id, name: nm, ws: null, bot: true });
+      const team = this.nextTeam(room);
+      addPlayer(room.match, { id, name: nm, bot: true, team });
+      room.players.set(id, { id, name: nm, ws: null, bot: true, team });
       this.broadcastLobby(room);
       return;
     }
@@ -247,14 +257,15 @@ export class Arena {
     room.lastOver = false;
     room.startAt = 0;
     for (const [id, p] of [...room.players]) if (p.bot) room.players.delete(id);
-    for (const p of room.players.values()) addPlayer(m, { id: p.id, name: p.name, bot: false });
+    for (const p of room.players.values()) addPlayer(m, { id: p.id, name: p.name, bot: false, team: p.team || 0 });
     if (room.public) {
       let total = room.players.size;
       while (total < BOT_FILL) {
         const id = 'bot' + (room.bots++);
         const nm = BOT_NAMES[room.bots % BOT_NAMES.length];
-        addPlayer(m, { id, name: nm, bot: true });
-        room.players.set(id, { id, name: nm, ws: null, bot: true });
+        const team = Math.floor(total / (room.teamSize || 1));
+        addPlayer(m, { id, name: nm, bot: true, team });
+        room.players.set(id, { id, name: nm, ws: null, bot: true, team });
         total++;
       }
     }

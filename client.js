@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxyavy6t';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyavy6t';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyavy6t';
-import * as THREE from './three.module.min.js?v=mxyavy6t';
-import { SERVER_WS } from './config.js?v=mxyavy6t';
-import { SFX } from './audio.js?v=mxyavy6t';
+import { World3D } from './render3d.js?v=mxyazt6h';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyazt6h';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyazt6h';
+import * as THREE from './three.module.min.js?v=mxyazt6h';
+import { SERVER_WS } from './config.js?v=mxyazt6h';
+import { SFX } from './audio.js?v=mxyazt6h';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -22,6 +22,8 @@ const S = {
   isHost: false,
   lobby: [],
   names: new Map(),
+  teamSize: Number(localStorage.getItem('a5er3.team')) || 1,
+  teams: new Map(),
   m: null,
   snap: null,
   snapAt: 0,
@@ -158,6 +160,9 @@ function handleMsg(msg) {
     S.lobby = msg.players;
     S.isHost = msg.host === msg.you;
     S.names = new Map(msg.players.map((p) => [p.id, p.name]));
+    S.teams = new Map(msg.players.map((p) => [p.id, p.team]));
+    S.teamSize = msg.teamSize || 1;
+    const myTeam = S.teams.get(msg.you);
     const ul = $('lobbyList');
     ul.innerHTML = '';
     msg.players.forEach((p) => {
@@ -165,14 +170,16 @@ function handleMsg(msg) {
       const nm = document.createElement('span');
       nm.textContent = p.name + (p.bot ? ' (بوت)' : '');
       li.appendChild(nm);
+      if (p.team === myTeam && p.id !== msg.you) { const mate = document.createElement('span'); mate.className = 'tag mate'; mate.textContent = 'زميلك'; li.appendChild(mate); }
       if (p.id === msg.host) { const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'المضيف'; li.appendChild(tag); }
       ul.appendChild(li);
     });
     $('lobbyCount').textContent = String(msg.players.filter((p) => !p.bot).length);
     $('btnStart').classList.toggle('hide', !S.isHost);
-    $('lobbyHint').textContent = msg.public
+    const modeTxt = (msg.teamSize === 4 ? 'سكواد' : msg.teamSize === 2 ? 'دويو' : 'فردي');
+    $('lobbyHint').textContent = (msg.public
       ? (msg.started ? 'الجولة شغالة — هتنزل معاهم' : 'غرفة عامة — المباراة بتبدأ لوحدها')
-      : (S.isHost ? 'ابعت الكود لأصحابك وابدأ لما تحب' : 'مستنيين المضيف يبدأ');
+      : (S.isHost ? 'ابعت الكود لأصحابك وابدأ لما تحب' : 'مستنيين المضيف يبدأ')) + ' · ' + modeTxt;
     if (S.screen === 'screenLobby' && msg.started) beginRound();
   } else if (msg.t === 'err') {
     $('roomErr').textContent = msg.msg || 'حصل خطأ';
@@ -238,8 +245,8 @@ function startSolo() {
   const name = saveNick();
   const m = newMatch();
   S.m = m; S.mode = 'solo'; S.meId = 'me';
-  addPlayer(m, { id: 'me', name });
-  for (let i = 0; i < 11; i++) addPlayer(m, { id: 'b' + i, name: BOT_NAMES[i % BOT_NAMES.length], bot: true });
+  addPlayer(m, { id: 'me', name, team: 0 });
+  for (let i = 0; i < 11; i++) addPlayer(m, { id: 'b' + i, name: BOT_NAMES[i % BOT_NAMES.length], bot: true, team: i + 1 });
   beginRound();
   const me = m.players.get('me');
   S.me.x = me.x; S.me.z = me.z; S.me.y = me.y; S.me.state = me.state;
@@ -251,14 +258,14 @@ function startPublic() {
   $('roomErr').textContent = '';
   show('loading');
   $('loadingText').textContent = 'بندور على غرفة فيها ناس…';
-  connect(() => wsSend({ t: 'quick', name }));
+  connect(() => wsSend({ t: 'quick', name, teamSize: S.teamSize }));
 }
 
 function createRoom() {
   SFX.init(); SFX.resume();
   $('roomErr').textContent = '';
   const name = saveNick();
-  connect(() => wsSend({ t: 'create', name }));
+  connect(() => wsSend({ t: 'create', name, teamSize: S.teamSize }));
 }
 
 function joinRoom(code) {
@@ -693,7 +700,8 @@ function drawTags(list) {
     const label = p.name || '؟';
     const tw = hx.measureText(label).width;
     hx.fillRect(sx - tw / 2 - 4, sy - 13, tw + 8, 14);
-    hx.fillStyle = p.state === 'downed' ? '#ff9a9a' : '#ffdede';
+    const mate = S.mode !== 'solo' && S.teams.get(p.id) != null && S.teams.get(p.id) === S.teams.get(S.meId);
+    hx.fillStyle = p.state === 'downed' ? '#ff9a9a' : mate ? '#9df3b4' : '#ffdede';
     hx.fillText(label, sx, sy - 2);
     // hp bar
     hx.fillStyle = 'rgba(0,0,0,.55)';
@@ -1003,6 +1011,14 @@ async function boot() {
   $('btnSolo').addEventListener('click', startSolo);
   $('btnPublic').addEventListener('click', startPublic);
   $('btnRooms').addEventListener('click', () => { saveNick(); $('roomErr').textContent = ''; show('screenRooms'); });
+  const chips = [...document.querySelectorAll('.chip[data-team]')];
+  const paintChips = () => chips.forEach((b) => b.classList.toggle('on', Number(b.dataset.team) === S.teamSize));
+  chips.forEach((b) => b.addEventListener('click', () => {
+    S.teamSize = Number(b.dataset.team) || 1;
+    localStorage.setItem('a5er3.team', String(S.teamSize));
+    paintChips();
+  }));
+  paintChips();
   $('btnCreate').addEventListener('click', createRoom);
   $('btnJoin').addEventListener('click', () => joinRoom($('codeInput').value));
   $('btnBackHome').addEventListener('click', () => show('screenHome'));

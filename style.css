@@ -4,6 +4,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0f14;color:#f2efe6;
 #hud2d{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
 #stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;transform-origin:0 0;background:#0b0f14}
 .hide{display:none!important}
+/* home stack reads over the 3D scene: near-solid scrim behind the whole panel */
+#screenHome{background:linear-gradient(180deg,rgba(8,12,18,.95),rgba(8,12,18,.9));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
 
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;padding:22px 18px;text-align:center;z-index:20;
   background:linear-gradient(180deg,rgba(6,10,16,.3) 0%,rgba(6,10,16,.06) 38%,rgba(6,10,16,.7) 100%)}
@@ -16,12 +19,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0f14;color:#f2efe6;
 h2{font-size:24px;margin:0;font-weight:800}
 .sub{margin:0;color:#a8b0bd;font-size:13px;max-width:330px;line-height:1.6}
 .field{display:flex;flex-direction:column;gap:5px;width:100%;max-width:340px;text-align:right;font-size:12px;color:#a8b0bd}
-input{width:100%;padding:13px;border-radius:14px;border:1px solid #2b3442;background:rgba(16,22,30,.85);color:#fff;font-size:17px;text-align:center;font-family:inherit}
+input{width:100%;padding:11px 13px;border-radius:14px;border:1px solid #2b3442;background:rgba(16,22,30,.85);color:#fff;font-size:17px;line-height:1.3;min-height:44px;display:block;text-align:center;font-family:inherit}
+.field>span{display:block;line-height:1.2;margin-bottom:2px}
 input:focus{outline:2px solid #e0a03c;border-color:transparent}
 button{font-family:inherit;cursor:pointer;border:0;color:#fff}
-.big{width:100%;max-width:340px;padding:15px;border-radius:16px;font-size:17px;font-weight:800;
+.big{width:100%;max-width:340px;padding:13px 14px;border-radius:16px;font-size:17px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.2;min-height:54px;
   background:linear-gradient(180deg,#f0b64a,#c9812a);color:#2a1b06;box-shadow:0 8px 22px rgba(201,129,42,.35),inset 0 1px 0 rgba(255,255,255,.5)}
-.big small{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:2px}
+.big small{display:block;font-size:11px;font-weight:600;opacity:.85;margin:0;line-height:1.15}
 .big.alt{background:linear-gradient(180deg,#3f8f6a,#276b4c);color:#eafff2;box-shadow:0 8px 22px rgba(39,107,76,.35),inset 0 1px 0 rgba(255,255,255,.18)}
 .big:active,.mid:active,.share:active,.ghost:active{transform:translateY(1px)}
 .row{display:flex;gap:10px;width:100%;max-width:340px}
@@ -102,8 +106,8 @@ button{font-family:inherit;cursor:pointer;border:0;color:#fff}
 
 .teamPick{display:flex;flex-direction:column;gap:6px;margin:2px 0 10px}
 .teamLabel{font-size:12px;color:#9fb0c4;font-weight:700}
-.teamBtns{display:flex;gap:8px}
-.chip{flex:1;padding:9px 6px;border-radius:12px;font-size:13px;font-weight:700;background:rgba(24,32,42,.9);border:1px solid #2b3442;color:#c8d3e0}
+.teamBtns{display:flex;gap:6px;align-items:stretch}
+.chip{flex:1;display:flex;align-items:center;justify-content:center;white-space:nowrap;height:36px;padding:0 4px;border-radius:12px;font-size:12.5px;line-height:1;font-weight:700;background:rgba(24,32,42,.94);border:1px solid #2b3442;color:#c8d3e0}
 .chip.on{background:#2c6a45;border-color:#3f8a5c;color:#eafff1}
 .tag.mate{background:#2c6a45;color:#d9ffe6}
 
@@ -165,7 +169,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:#fff}
 body.short .screen{gap:5px;padding:6px 12px}
 body.short .logo{font-size:20px}
 body.short .tag,body.short .hint{display:none}
-body.short .screen .big{padding:8px 14px;font-size:14px}
+body.short .screen .big{padding:8px 14px;font-size:14px;min-height:44px}
 body.short input{padding:9px;font-size:15px}
 body.short .teamPick{margin:0}
 body.short .online{padding:3px 8px;font-size:11px}
@@ -183,10 +187,10 @@ body.short .logo{font-size:19px;margin:0}
 body.short .online{padding:2px 8px;font-size:10.5px}
 body.short .field{gap:2px}
 body.short .field label{font-size:11px}
-body.short input{padding:7px 10px;font-size:14px}
+body.short input{padding:7px 10px;font-size:14px;min-height:36px}
 body.short .teamPick{gap:3px;margin:0}
 body.short .teamLabel{font-size:11px}
-body.short .chip{padding:7px 4px;font-size:12px}
+body.short .chip{height:31px;padding:0 3px;font-size:11.5px}
 body.short .screen .big{padding:7px 14px;font-size:14px}
 body.short .screen .big.alt{font-size:12px}
 body.short .row{gap:6px}

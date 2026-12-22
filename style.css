@@ -277,3 +277,14 @@ body.short #screenEnd .big,body.short #screenEnd .share,body.short #screenEnd .g
   background:rgba(12,17,24,.82);border:1px solid rgba(224,178,60,.6);color:#ffd479;
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 6px 16px rgba(0,0,0,.45)}
 #poemFab:active{transform:scale(.96)}
+
+/* the honest way to cross a long distance: a button that says how long it takes */
+#fastBtn{position:absolute;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:16;
+  pointer-events:auto;border-radius:999px;padding:9px 16px;font-size:13px;font-weight:800;font-family:inherit;
+  background:linear-gradient(180deg,#2f9e6b,#1c6b48);color:#f4fff8;border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 8px 20px rgba(0,0,0,.45)}
+#fastBtn:active{transform:translateX(-50%) scale(.96)}
+#travelFade{position:absolute;inset:0;z-index:40;background:#0a0d12;opacity:0;pointer-events:none;transition:opacity .5s ease;
+  display:flex;align-items:center;justify-content:center}
+#travelFade.on{opacity:1}
+#travelText{color:#ffd479;font-size:20px;font-weight:800;font-family:inherit}

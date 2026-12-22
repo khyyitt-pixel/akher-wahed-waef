@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzccejy';
-import { World3D, LITE } from './render3d.js?v=mxzccejy';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzccejy';
-import { SFX } from './audio.js?v=mxzccejy';
-import { Recite } from './recite.js?v=mxzccejy';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzccejy';
+import * as THREE from './three.module.min.js?v=mxzceys3';
+import { World3D, LITE } from './render3d.js?v=mxzceys3';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzceys3';
+import { SFX } from './audio.js?v=mxzceys3';
+import { Recite } from './recite.js?v=mxzceys3';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzceys3';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -788,6 +788,11 @@ function bindInput() {
   gl.addEventListener('pointercancel', lend);
 
   $('actBtn').addEventListener('click', (e) => { e.preventDefault(); act(); });
+  const fb = $('fastBtn');
+  if (fb) {
+    ['pointerdown', 'touchstart'].forEach((ev) => fb.addEventListener(ev, (e) => e.stopPropagation()));
+    fb.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); fastTravel(); });
+  }
 
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
@@ -978,6 +983,7 @@ function loop(ts) {
     trafficStep(dt);
     lifeStep(dt);
     if ((S.mapTick = (S.mapTick || 0) + 1) % 3 === 0) drawMap();
+    paintTravel();
     if (S.world.followSun) S.world.followSun(S.me.x, S.me.z);
     const gz = GATE_Z + S.dist.origin.z;
     if (!S.village && S.phase === 0 && S.me.z > gz + 5) {
@@ -1337,15 +1343,58 @@ function driveStep(dt) {
 }
 
 // ---------------------------------------------------------------- travel + streaming
+// real road speeds, so the time on screen is the time the trip really takes
+const SPEED_KMH = { tuk: 30, hantour: 10, car: 80, walk: 5 };
+
+function fmtDur(hours) {
+  const h = Math.floor(hours);
+  const m = Math.round((hours - h) * 60);
+  if (h <= 0) return m + ' دقيقة';
+  return h + ' ساعة' + (m ? ' و' + m + ' دقيقة' : '');
+}
+
+function travelInfo() {
+  const t = S.target;
+  if (!t) return null;
+  const km = Math.max(0, Math.hypot(t.pos.x - S.me.x, t.pos.z - S.me.z) * 0.1);
+  const kmh = SPEED_KMH[S.ride ? S.ride.kind : 'walk'];
+  return { t, km, kmh, hours: km / kmh };
+}
+
+function paintTravel() {
+  const btn = $('fastBtn');
+  const info = travelInfo();
+  if (!btn) return;
+  const can = !!(info && S.ride && S.mate && info.km > 5);
+  btn.classList.toggle('hide', !can);
+  if (can) btn.textContent = 'سفر سريع · ' + fmtDur(info.hours);
+}
+
+function fastTravel() {
+  const info = travelInfo();
+  const v = S.ride;
+  if (!info || !v) return;
+  const { t, hours } = info;
+  const fade = $('travelFade'), txt = $('travelText');
+  if (txt) txt.textContent = 'مسافر ' + t.name + ' · ' + fmtDur(hours);
+  if (fade) fade.classList.add('on');
+  setTimeout(() => {
+    S.me.x = t.pos.x; S.me.z = t.pos.z - 60;
+    v.x = S.me.x; v.z = S.me.z;
+    if (S.mate) { S.mate.x = S.me.x; S.mate.z = S.me.z; }
+    travelStep(0.016);
+  }, 550);
+  setTimeout(() => { if (fade) fade.classList.remove('on'); }, 1500);
+}
+
 function travelStep(dt) {
   if (!S.target) return;
   const t = S.target;
   const d = Math.hypot(t.pos.x - S.me.x, t.pos.z - S.me.z);
   const km = Math.max(0, d * 0.1);
-  const spd = VEH[S.ride ? S.ride.kind : 'tuk'].speed;
-  const eta = Math.max(1, Math.round(km / (spd * 0.1 * 60)));
+  const kmh = SPEED_KMH[S.ride ? S.ride.kind : 'walk'];
   $('objSub').textContent = km > 0.4
-    ? 'فاضل ' + km.toFixed(1) + ' كم · حوالي ' + eta + ' دقيقة'
+    ? 'فاضل ' + km.toFixed(1) + ' كم · ' + VEH[S.ride ? S.ride.kind : 'tuk'].label + ' ' + kmh + ' كم/س · حوالي ' + fmtDur(km / kmh)
     : 'وصلت ' + t.name;
   if (d < 300 && S.distId !== t.key) {
     const prev = S.distId;

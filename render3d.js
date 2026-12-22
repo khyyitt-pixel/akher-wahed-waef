@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyam6br';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyam6br';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyam6br';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyam6br';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyam6br';
+import * as THREE from './three.module.min.js?v=mxyappev';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyappev';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyappev';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyappev';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyappev';
 
 const DEG = Math.PI / 180;
 
@@ -79,7 +79,7 @@ function groundTexture() {
   c.width = c.height = 1024;
   const g = c.getContext('2d');
   g.fillStyle = '#cdb58c';
-  g.fillRect(0, 0, 512, 512);
+  g.fillRect(0, 0, 1024, 1024);
   const cols = ['#c3aa80', '#d7c39b', '#bfa77c', '#dbcaa6', '#b89e73', '#cdb894', '#c9ae83'];
   // soft blended blobs, no hard edges
   for (let i = 0; i < 380; i++) {
@@ -233,7 +233,7 @@ export class World3D {
     for (let i = 0; i < 26; i++) {
       drifts.push({
         x: (Math.random() - 0.5) * MAP.size, y: 0.004, z: (Math.random() - 0.5) * MAP.size,
-        rx: -Math.PI / 2, ry: Math.random() * 3,
+        rx: -Math.PI / 2, rz: Math.random() * 3,
         sx: 18 + Math.random() * 26, sy: 18 + Math.random() * 26,
       });
     }
@@ -247,7 +247,7 @@ export class World3D {
       const x = (Math.random() - 0.5) * (MAP.size + 20), z = (Math.random() - 0.5) * (MAP.size + 20);
       if (blockedAt(x, z, 0.2)) continue;
       if (Math.random() < 0.62) scrub.push({ x, y: 0.12, z, sx: 0.5 + Math.random() * 0.6, sy: 0.3 + Math.random() * 0.4, sz: 0.5 + Math.random() * 0.6, ry: Math.random() * 3 });
-      else gravel.push({ x, y: 0.03, z, rx: -Math.PI / 2, ry: Math.random() * 3, sx: 1.2 + Math.random() * 3.4, sy: 1 + Math.random() * 2.8 });
+      else gravel.push({ x, y: 0.03, z, rx: -Math.PI / 2, rz: Math.random() * 3, sx: 1.2 + Math.random() * 3.4, sy: 1 + Math.random() * 2.8 });
     }
     this.scene.add(instanced(new THREE.DodecahedronGeometry(1, 0), matC('#6f7a45'), scrub));
     this.scene.add(instanced(new THREE.CircleGeometry(1, 14), matC('#b6a482', { transparent: true, opacity: 0.42, depthWrite: false }), gravel));
@@ -305,13 +305,13 @@ export class World3D {
         const p = streetPoint(s);
         const r = Math.random();
         if (r < 0.22) man.push({ x: p.x, y: 0.045, z: p.z, rx: -Math.PI / 2, sx: 1.15, sy: 1.15 });
-        else if (r < 0.55) oil.push({ x: p.x, y: 0.04, z: p.z, rx: -Math.PI / 2, sx: 1.2 + Math.random() * 2.2, sy: 0.9 + Math.random() * 1.6, ry: Math.random() * 3 });
-        else if (r < 0.78) pud.push({ x: p.x, y: 0.038, z: p.z, rx: -Math.PI / 2, sx: 1.4 + Math.random() * 2.4, sy: 1 + Math.random() * 1.8, ry: Math.random() * 3 });
-        else tyre.push({ x: p.x, y: 0.042, z: p.z, rx: -Math.PI / 2, ry: Math.random() < 0.5 ? 0 : Math.PI / 2, sx: 0.35, sy: 3 + Math.random() * 4 });
+        else if (r < 0.55) oil.push({ x: p.x, y: 0.04, z: p.z, rx: -Math.PI / 2, sx: 1.2 + Math.random() * 2.2, sy: 0.9 + Math.random() * 1.6, rz: Math.random() * 3 });
+        else if (r < 0.78) pud.push({ x: p.x, y: 0.038, z: p.z, rx: -Math.PI / 2, sx: 1.4 + Math.random() * 2.4, sy: 1 + Math.random() * 1.8, rz: Math.random() * 3 });
+        else tyre.push({ x: p.x, y: 0.042, z: p.z, rx: -Math.PI / 2, rz: Math.random() < 0.5 ? 0 : Math.PI / 2, sx: 0.35, sy: 3 + Math.random() * 4 });
       }
       for (let i = 0; i < 26; i++) {
         const p = streetPoint(s);
-        litter.push({ x: p.x, y: 0.05, z: p.z, rx: -Math.PI / 2, ry: Math.random() * 3, sx: 0.22 + Math.random() * 0.3, sy: 0.22 + Math.random() * 0.35 });
+        litter.push({ x: p.x, y: 0.05, z: p.z, rx: -Math.PI / 2, rz: Math.random() * 3, sx: 0.22 + Math.random() * 0.3, sy: 0.22 + Math.random() * 0.35 });
       }
     }
     this.scene.add(instanced(new THREE.CircleGeometry(1, 10), matC('#3a3936'), man));

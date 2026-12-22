@@ -1,13 +1,13 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxy9yzs4';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy9yzs4';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxy9yzs4';
-import * as THREE from './three.module.min.js?v=mxy9yzs4';
-import { SERVER_WS } from './config.js?v=mxy9yzs4';
-import { SFX } from './audio.js?v=mxy9yzs4';
+import { World3D } from './render3d.js?v=mxya3xf6';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxya3xf6';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxya3xf6';
+import * as THREE from './three.module.min.js?v=mxya3xf6';
+import { SERVER_WS } from './config.js?v=mxya3xf6';
+import { SFX } from './audio.js?v=mxya3xf6';
 
 const $ = (id) => document.getElementById(id);
-const BOT_NAMES = ['ظل', 'صقر', 'نمر', 'فهد', 'ذئب', 'عقرب', 'بركان', 'عاصفة', 'سهم', 'خنجر', 'صخرة', 'ريح', 'شبح', 'رعد'];
+const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
 
 const ST = { plane: 0, freefall: 1, chute: 2, ground: 3, downed: 4, dead: 5 };
 const ST_NAME = ['plane', 'freefall', 'chute', 'ground', 'downed', 'dead'];
@@ -192,7 +192,7 @@ function handleMsg(msg) {
 }
 
 function beginRound() {
-  if (S.world.zoneWall) { S.world.zoneWall.visible = true; S.world.zoneRing.visible = true; }
+  if (S.world.zoneRing) S.world.zoneRing.visible = true;
   if (S.world.lootMed) { S.world.lootMed.visible = true; S.world.lootGun.visible = true; }
   S.endShown = false;
   S.kills = 0; S.dmgDone = 0;
@@ -331,7 +331,10 @@ function handleEvent(e) {
       SFX.impact(pan, dist);
     }
   } else if (e.t === 'hit') {
-    if (e.by === S.meId) { S.dmgDone += e.dmg || 0; }
+    if (e.by === S.meId) {
+      S.dmgDone += e.dmg || 0;
+      hitMarker(e.dmg || 0, !!e.fin);
+    }
     if (e.id === S.meId) {
       SFX.hurt(0); S.camShake = Math.max(S.camShake, 0.7);
       S.dmgDirs.push({ a: Math.atan2(dz, dx), life: 1.4 });
@@ -346,7 +349,11 @@ function handleEvent(e) {
   } else if (e.t === 'kill') {
     SFX.death(pan);
     if (e.id === S.meId) { setTimeout(() => endMatch({ winner: '', placement: 0, kills: S.kills, dmg: Math.round(S.dmgDone) }), 900); }
-    else { addFeed(e.zone ? `${e.name} مات في المنطقة` : `${e.by} قتل ${e.name}`); if (e.by === S.meId) S.kills += 1; }
+    else {
+      const wn = e.aw && WEAPONS[e.aw] ? ` · ${WEAPONS[e.aw].label}` : '';
+      addFeed(e.zone ? `${e.name} مات في المنطقة` : `${e.by} قتل ${e.name}${wn}`);
+      if (e.by === S.meId) S.kills += 1;
+    }
   } else if (e.t === 'pick') {
     if (e.id === S.meId) {
       SFX.pickup();
@@ -382,10 +389,10 @@ function updateInput(dt) {
   const a = S.cam.yaw;
   const wx = Math.cos(a) * fwd + Math.sin(a) * strafe;
   const wz = Math.sin(a) * fwd - Math.cos(a) * strafe;
-  const pack = { mx: wx, mz: wz, fire: input.fire || keys.has(' '), aim: a, jump: pendingJump, pick: pendingPick };
-  pendingJump = false; pendingPick = false;
+  const pack = { mx: wx, mz: wz, fire: input.fire || keys.has(' '), aim: a, jump: pendingJump, pick: pendingPick, reload: pendingReload, swap: pendingSwap };
+  pendingJump = false; pendingPick = false; pendingReload = false; pendingSwap = false;
   if (S.mode === 'solo') setInput(S.m, 'me', pack);
-  else wsSend({ t: 'input', mx: wx, mz: wz, fire: pack.fire, aim: a, jump: false, pick: pack.pick });
+  else wsSend({ t: 'input', mx: wx, mz: wz, fire: pack.fire, aim: a, jump: false, pick: pack.pick, reload: pack.reload, swap: pack.swap });
 }
 
 function stepSolo(dt) {
@@ -502,7 +509,7 @@ function attractCamera(dt) {
   const x = Math.cos(a) * r, z = Math.sin(a) * r;
   cam.position.set(x, 13 + Math.sin(a * 1.3) * 2.5, z);
   cam.lookAt(0, 4.5, 0);
-  if (S.world.zoneWall) { S.world.zoneWall.visible = false; S.world.zoneRing.visible = false; }
+  if (S.world.zoneRing) S.world.zoneRing.visible = false;
   if (S.world.lootMed) { S.world.lootMed.visible = false; S.world.lootGun.visible = false; }
 }
 
@@ -742,7 +749,9 @@ function updateHud(list, dt) {
   $('hpText').textContent = me.state === 'downed' ? 'واقع' : String(hp);
   const w = WEAPONS[me.weapon] || WEAPONS.pistol;
   $('wpnName').textContent = w.label;
-  $('ammoText').textContent = me.ammo === Infinity || me.ammo < 0 ? '∞' : String(me.ammo);
+  const reloading = S.reloadUntil && performance.now() < S.reloadUntil;
+  $('ammoText').textContent = reloading ? '⟳' : (me.ammo === Infinity || me.ammo < 0 ? '∞' : String(me.ammo));
+  $('ammoText').style.color = reloading ? '#ffd34d' : '';
 
   const z = S.zone;
   const zt = z.wait > 0 ? `المنطقة ${z.phase + 1} · ${Math.max(0, Math.round(z.wait))}ث` : `المنطقة بتصغر · ${z.phase + 1}`;
@@ -775,6 +784,8 @@ function updateHud(list, dt) {
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 let pendingJump = false;
 let pendingPick = false;
+let pendingReload = false;
+let pendingSwap = false;
 
 function bindInput() {
   const zone = $('joyZone'), base = $('joyBase'), knob = $('joyKnob');
@@ -842,6 +853,19 @@ function bindInput() {
   fire.addEventListener('pointercancel', up);
   fire.addEventListener('pointerleave', up);
 
+  $('reloadBtn').addEventListener('click', () => {
+    SFX.click();
+    S.reloadUntil = performance.now() + (WEAPONS[S.me.weapon] ? WEAPONS[S.me.weapon].reload * 1000 : 1800);
+    pendingReload = true;
+    if (S.mode === 'solo') { const p = S.m.players.get('me'); if (p) p.input.reload = true; }
+    else if (S.mode === 'room') wsSend({ t: 'input', mx: 0, mz: 0, fire: false, aim: S.cam.yaw, reload: true });
+  });
+  $('swapBtn').addEventListener('click', () => {
+    SFX.click();
+    pendingSwap = true;
+    if (S.mode === 'solo') { const p = S.m.players.get('me'); if (p) p.input.swap = true; }
+    else if (S.mode === 'room') wsSend({ t: 'input', mx: 0, mz: 0, fire: false, aim: S.cam.yaw, swap: true });
+  });
   $('pickBtn').addEventListener('click', () => {
     SFX.click();
     pendingPick = true;
@@ -869,6 +893,8 @@ function bindInput() {
     if (k === ' ') e.preventDefault();
     if (k === ' ') input.fire = true;
     if (k === 'f' || k === 'e') { pendingJump = true; }
+    if (k === 'r') { pendingReload = true; S.reloadUntil = performance.now() + (WEAPONS[S.me.weapon] ? WEAPONS[S.me.weapon].reload * 1000 : 1800); }
+    if (k === 'q' || k === '1' || k === '2') { pendingSwap = true; }
   });
   window.addEventListener('keyup', (e) => {
     const k = e.key.toLowerCase();
@@ -940,6 +966,20 @@ function renderBoard(rows) {
   ul.innerHTML = `<li><span>انتصاراتك</span><b>${localWins}</b></li>`;
   if (!rows.length) { ul.innerHTML += '<li><span>لسه محدش كسب أونلاين</span><b>-</b></li>'; return; }
   rows.forEach((r, i) => { ul.innerHTML += `<li><span>${i + 1}. ${r.name}</span><b>${r.wins}</b></li>`; });
+}
+
+// ---------------------------------------------------------------- hit feedback
+function hitMarker(dmg, fin) {
+  const c = $('crosshair');
+  if (c) { c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); }
+  const el = document.createElement('div');
+  el.className = 'dmgNum' + (fin ? ' fin' : '');
+  el.textContent = fin ? 'قتل' : String(dmg);
+  el.style.left = (window.innerWidth / 2 + (Math.random() - 0.5) * 40) + 'px';
+  el.style.top = (window.innerHeight / 2 - 30 + (Math.random() - 0.5) * 20) + 'px';
+  document.getElementById('hud').appendChild(el);
+  setTimeout(() => el.remove(), 700);
+  if (navigator.vibrate) navigator.vibrate(fin ? 45 : 12);
 }
 
 // ---------------------------------------------------------------- orientation + map

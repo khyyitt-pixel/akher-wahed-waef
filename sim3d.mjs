@@ -1,6 +1,6 @@
 // sim3d.mjs — third-person battle royale simulation (x/z ground plane, y = altitude).
 // Shared by the browser (solo) and the Durable Object (rooms).
-import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxy9yzs4';
+import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxya3xf6';
 
 export const CFG = {
   tickMs: 50,
@@ -21,11 +21,12 @@ export const CFG = {
 };
 
 export const WEAPONS = {
-  pistol: { id: 'pistol', label: 'مسدس', dmg: 20, rof: 2.6, spread: 0.02, ammo: Infinity, pellets: 1, range: 55 },
-  smg: { id: 'smg', label: 'رشاش', dmg: 10, rof: 11, spread: 0.05, ammo: 90, pellets: 1, range: 45 },
-  shotgun: { id: 'shotgun', label: 'شوزن', dmg: 11, rof: 1.2, spread: 0.11, ammo: 24, pellets: 6, range: 22 },
-  rifle: { id: 'rifle', label: 'بندقية', dmg: 30, rof: 3.4, spread: 0.012, ammo: 60, pellets: 1, range: 110 },
+  pistol: { id: 'pistol', label: 'مسدس', dmg: 20, rof: 2.6, spread: 0.02, ammo: Infinity, mag: 12, reload: 1.1, pellets: 1, range: 55, rarity: 'common' },
+  smg: { id: 'smg', label: 'رشاش', dmg: 10, rof: 11, spread: 0.05, ammo: 30, mag: 30, reload: 1.8, pellets: 1, range: 45, rarity: 'uncommon' },
+  shotgun: { id: 'shotgun', label: 'شوزن', dmg: 11, rof: 1.2, spread: 0.11, ammo: 6, mag: 6, reload: 2.4, pellets: 6, range: 22, rarity: 'rare' },
+  rifle: { id: 'rifle', label: 'بندقية', dmg: 30, rof: 3.4, spread: 0.012, ammo: 20, mag: 20, reload: 2.1, pellets: 1, range: 110, rarity: 'epic' },
 };
+export const RARITY = { common: '#cfd6dd', uncommon: '#5fd08a', rare: '#59a9ff', epic: '#c07bff' };
 
 export const ZONE_PHASES = [
   { r: 150, wait: 40, shrink: 20 },
@@ -80,7 +81,8 @@ export function addPlayer(m, { id, name, bot = false }) {
     x: pp.x + rnd(-3, 3), z: pp.z + rnd(-3, 3), y: CFG.planeY,
     vx: 0, vz: 0,
     hp: CFG.maxHp, state: 'plane', downT: 0, angle: pp.a, chuteT: 0,
-    weapon: 'pistol', ammo: Infinity, fireCd: 0, recoil: 0,
+    weapon: 'pistol', ammo: WEAPONS.pistol.mag, fireCd: 0, recoil: 0,
+    slots: ['pistol', null], ammoBy: { pistol: WEAPONS.pistol.mag }, reloadT: 0,
     kills: 0, dmgDone: 0, input: { mx: 0, mz: 0, fire: false, aim: null, jump: false },
     botState: { jumpAt: bot ? rnd(0.15, 0.85) : 1.1, retarget: 0, fireCd: 0, burst: 0, seen: 0, lx: 0, lz: 0, stuck: 0, tx: 0, tz: 0 },
     walk: 0, joinedAt: m.time, landedAt: 0, aim: 0,
@@ -106,6 +108,8 @@ export function setInput(m, id, input) {
   p.input.mx = mx; p.input.mz = mz;
   p.input.fire = !!input.fire;
   if (input.pick) p.wantPick = true;
+  if (input.reload) p.input.reload = true;
+  if (input.swap) p.input.swap = true;
   if (typeof input.aim === 'number' && isFinite(input.aim)) p.aim = input.aim;
   if (input.jump) p.input.jump = true;
 }
@@ -169,10 +173,27 @@ function rayCircle(ox, oz, dx, dz, cx, cz, r) {
   return Math.max(0, t - back);
 }
 
-function fire(m, p) {
-  if (p.state !== 'ground' || p.fireCd > 0) return;
-  if (p.ammo <= 0) { p.weapon = 'pistol'; p.ammo = Infinity; }
+function startReload(p) {
+  if (p.reloadT > 0) return;
   const w = WEAPONS[p.weapon];
+  if (p.ammo >= w.mag) return;
+  p.reloadT = w.reload;
+}
+
+function swapWeapon(p) {
+  const other = p.slots[1];
+  if (!other || p.reloadT > 0) return;
+  p.ammoBy[p.weapon] = p.ammo;
+  p.slots[1] = p.weapon;
+  p.weapon = other;
+  p.ammo = p.ammoBy[other] != null ? p.ammoBy[other] : WEAPONS[other].mag;
+  p.fireCd = Math.max(p.fireCd, 0.35);
+}
+
+function fire(m, p) {
+  if (p.state !== 'ground' || p.fireCd > 0 || p.reloadT > 0) return;
+  const w = WEAPONS[p.weapon];
+  if (p.ammo <= 0) { startReload(p); return; }
   p.fireCd = 1 / w.rof;
   p.recoil = Math.min(1, p.recoil + (w.pellets > 1 ? 0.9 : 0.35));
   for (let i = 0; i < w.pellets; i++) {
@@ -195,10 +216,7 @@ function fire(m, p) {
     });
     if (hit) applyDamage(m, hit, w.dmg, p.id);
   }
-  if (p.ammo !== Infinity) {
-    p.ammo -= 1;
-    if (p.ammo <= 0) { p.weapon = 'pistol'; p.ammo = Infinity; }
-  }
+  if (p.ammo !== Infinity) p.ammo -= 1;
 }
 
 function killPlayer(m, victim, attackerId, byZone) {
@@ -210,6 +228,7 @@ function killPlayer(m, victim, attackerId, byZone) {
   m.events.push({
     t: 'kill', by: atk && !byZone ? atk.name : 'المنطقة', byId: atk && !byZone ? atk.id : '',
     id: victim.id, name: victim.name, zone: !!byZone, x: +victim.x.toFixed(1), z: +victim.z.toFixed(1), w: victim.weapon,
+    aw: atk ? atk.weapon : '',
   });
 }
 
@@ -343,6 +362,12 @@ export function step(m, dt) {
     if (p.state === 'dead') continue;
     if (p.bot) botThink(m, p, dt);
     if (p.input.jump) { p.input.jump = false; jump(m, p); }
+    if (p.input.reload) { p.input.reload = false; startReload(p); }
+    if (p.input.swap) { p.input.swap = false; swapWeapon(p); }
+    if (p.reloadT > 0) {
+      p.reloadT -= dt;
+      if (p.reloadT <= 0) { p.reloadT = 0; p.ammo = WEAPONS[p.weapon].mag; }
+    }
     p.fireCd = Math.max(0, p.fireCd - dt);
     p.recoil = Math.max(0, p.recoil - dt * 3);
 
@@ -407,8 +432,13 @@ export function step(m, dt) {
         if (p.hp >= CFG.maxHp) continue;
         p.hp = Math.min(CFG.maxHp, p.hp + 40);
       } else {
+        p.ammoBy[p.weapon] = p.ammo;
+        p.slots[1] = kk.kind;
         p.weapon = kk.kind;
-        p.ammo = WEAPONS[kk.kind].ammo;
+        p.ammo = WEAPONS[kk.kind].mag;
+        p.ammoBy[kk.kind] = p.ammo;
+        p.reloadT = 0;
+        p.fireCd = Math.max(p.fireCd, 0.3);
       }
       kk.taken = true;
       p.wantPick = false;

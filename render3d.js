@@ -1,8 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxy9yzs4';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxy9yzs4';
-import { GLTFLoader } from './GLTFLoader.js?v=mxy9yzs4';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxy9yzs4';
+import * as THREE from './three.module.min.js?v=mxya3xf6';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxya3xf6';
+import { GLTFLoader } from './GLTFLoader.js?v=mxya3xf6';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxya3xf6';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxya3xf6';
 
 const DEG = Math.PI / 180;
 
@@ -127,9 +128,13 @@ export class World3D {
     const sun = new THREE.DirectionalLight(0xffeccb, 1.08);
     sun.position.set(85, 140, 55);
     this.scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xc4d6ea, 0.2);
+    const fill = new THREE.DirectionalLight(0xc4d6ea, 0.26);
     fill.position.set(-70, 50, -80);
     this.scene.add(fill);
+    // rim light from behind so a fighter reads as a silhouette edge against tan walls
+    const rim = new THREE.DirectionalLight(0xdff0ff, 0.5);
+    rim.position.set(-40, 26, -120);
+    this.scene.add(rim);
   }
 
   buildSky() {
@@ -573,24 +578,8 @@ World3D.prototype.buildEffects = function () {
   }
 
   // zone wall + ground ring
-  // zone wall: a low haze that fades out with height, so standing inside the zone
-  // does not paint a blue band across the sky
-  const zwTex = (() => {
-    const c = document.createElement('canvas'); c.width = 4; c.height = 64;
-    const g = c.getContext('2d');
-    const lg = g.createLinearGradient(0, 64, 0, 0);
-    lg.addColorStop(0, 'rgba(150,215,255,1)');
-    lg.addColorStop(0.5, 'rgba(110,185,255,0.45)');
-    lg.addColorStop(1, 'rgba(90,165,255,0)');
-    g.fillStyle = lg; g.fillRect(0, 0, 4, 64);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  })();
-  this.zoneWall = new THREE.Mesh(
-    new THREE.CylinderGeometry(1, 1, 22, 64, 1, true),
-    new THREE.MeshBasicMaterial({ map: zwTex, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })
-  );
-  this.zoneWall.position.y = 11;
-  this.scene.add(this.zoneWall);
+  // no visual zone wall: the boundary is the ground ring only, so the sky stays clean
+  this.zoneWall = null;
   this.zoneRing = new THREE.Mesh(
     new THREE.RingGeometry(0.97, 1, 64),
     new THREE.MeshBasicMaterial({ color: 0x66c2ff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })
@@ -610,12 +599,10 @@ World3D.prototype.buildEffects = function () {
 };
 
 World3D.prototype.setZone = function (x, z, r) {
-  this.zoneWall.position.set(x, 11, z);
-  this.zoneWall.scale.set(r, 1, r);
+
   this.zoneRing.position.set(x, 0.12, z);
   this.zoneRing.scale.set(r, r, r);
-  const pulse = 0.44 + 0.14 * Math.sin(performance.now() / 420);
-  this.zoneWall.material.opacity = pulse;
+
 };
 
 World3D.prototype.burst = function (x, y, z, n, color, spread = 3, up = 2.5, life = 0.6, size = 1) {
@@ -691,6 +678,8 @@ World3D.prototype.updateEffects = function (dt) {
   }
 };
 
+const RARITY_COLOR = { med: '#dfe6ee', smg: '#5fd08a', shotgun: '#59a9ff', rifle: '#c07bff' };
+
 World3D.prototype.setLoot = function (list) {
   const m4 = this._lootMat;
   let mi = 0, gi = 0;
@@ -702,10 +691,12 @@ World3D.prototype.setLoot = function (list) {
     if (k.kind === 'med') {
       if (mi >= 48) continue;
       m4.compose(v, q, s);
+      this.lootMed.setColorAt(mi, new THREE.Color(RARITY_COLOR.med));
       this.lootMed.setMatrixAt(mi++, m4);
     } else {
       if (gi >= 48) continue;
       m4.compose(v, q, s);
+      this.lootGun.setColorAt(gi, new THREE.Color(RARITY_COLOR[k.kind] || '#cfd6dd'));
       this.lootGun.setMatrixAt(gi++, m4);
     }
   }
@@ -713,6 +704,8 @@ World3D.prototype.setLoot = function (list) {
   for (let i = gi; i < 48; i++) { m4.compose(new THREE.Vector3(0, -50, 0), q, s); this.lootGun.setMatrixAt(i, m4); }
   this.lootMed.instanceMatrix.needsUpdate = true;
   this.lootGun.instanceMatrix.needsUpdate = true;
+  if (this.lootMed.instanceColor) this.lootMed.instanceColor.needsUpdate = true;
+  if (this.lootGun.instanceColor) this.lootGun.instanceColor.needsUpdate = true;
 };
 
 // ---------------------------------------------------------------- characters
@@ -734,16 +727,15 @@ World3D.prototype.loadCharacters = async function () {
 };
 
 World3D.prototype.makeGun = function () {
-  const gun = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.10, 0.62), matC('#2b2d31'));
-  body.position.z = 0.20;
-  const mag = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.20, 0.10), matC('#3a3d42'));
-  mag.position.set(0, -0.13, 0.12);
-  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.08), matC('#33363b'));
-  grip.position.set(0, -0.10, -0.04);
-  const stock = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.22), matC('#4a3a2c'));
-  stock.position.z = -0.16;
-  gun.add(body, mag, grip, stock);
+  // one merged geometry: a rifle costs a single draw call per fighter
+  const parts = [];
+  const add = (g, x, y, z) => { g.translate(x, y, z); parts.push(g); };
+  add(new THREE.BoxGeometry(0.07, 0.10, 0.62), 0, 0, 0.20);
+  add(new THREE.BoxGeometry(0.055, 0.20, 0.10), 0, -0.13, 0.12);
+  add(new THREE.BoxGeometry(0.05, 0.16, 0.08), 0, -0.10, -0.04);
+  add(new THREE.BoxGeometry(0.05, 0.08, 0.22), 0, 0, -0.16);
+  const geo = mergeGeometries(parts, false);
+  const gun = new THREE.Mesh(geo, matC('#2f3238'));
   return gun;
 };
 
@@ -762,9 +754,11 @@ World3D.prototype.createCharacter = function (id, opts = {}) {
         o.frustumCulled = false;
         o.material = o.material.clone();
         if (o.material.color) {
-          // the source textures are dark camo: lift them so fighters read at a distance
-          o.material.color.lerp(new THREE.Color(0xffffff), 0.42).lerp(tint, 0.22);
-          if (o.material.emissive) { o.material.emissive = new THREE.Color(0x1c1a16); }
+          // the source textures are dark camo: lift them hard so a fighter reads at 30 m
+          o.material.color.lerp(new THREE.Color(0xffffff), 0.62).lerp(tint, 0.18);
+          if (o.material.emissive) {
+            o.material.emissive = new THREE.Color(0x3a352c);
+          }
         }
       }
       if (o.isBone) u.bones[o.name.replace('mixamorig:', '')] = o;

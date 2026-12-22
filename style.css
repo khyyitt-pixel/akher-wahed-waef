@@ -102,3 +102,13 @@ button{font-family:inherit;cursor:pointer;border:0;color:#fff}
   .logo{font-size:26px}
   .screen .big{padding:11px 18px;font-size:15px}
 }
+
+#reloadBtn{position:absolute;right:calc(20px + 108px);bottom:calc(20px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.45);background:rgba(30,40,54,.82);color:#f3ead7;font-weight:800;font-size:13px;z-index:6}
+#swapBtn{position:absolute;right:calc(20px + 178px);bottom:calc(24px + env(safe-area-inset-bottom));padding:10px 14px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.3);background:rgba(30,40,54,.8);color:#f3ead7;font-weight:800;font-size:12px;z-index:6}
+#crosshair.hit i{background:#ff5a5a;box-shadow:0 0 10px rgba(255,60,60,.9);transform:scale(1.8);transition:transform .08s}
+.dmgNum{position:absolute;transform:translate(-50%,-50%);color:#ffd34d;font-weight:900;font-size:16px;text-shadow:0 2px 6px rgba(0,0,0,.8);
+  pointer-events:none;animation:dmgUp .7s ease-out forwards;z-index:8}
+.dmgNum.fin{color:#ff5a5a;font-size:20px}
+@keyframes dmgUp{0%{opacity:1;transform:translate(-50%,-50%) scale(.8)}100%{opacity:0;transform:translate(-50%,-140%) scale(1.15)}}

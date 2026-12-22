@@ -2,7 +2,7 @@
 // One world: every governorate is a district on the same map, at real relative
 // distance, and each carries its own palette, signage and landmark silhouette.
 
-import { makeDistrict } from './map3d.mjs?v=mxz0gc5l';
+import { makeDistrict } from './map3d.mjs?v=mxz0u0pf';
 
 const KM = 12;          // world units per real kilometre
 const LAT0 = 30.04, LON0 = 31.24;
@@ -124,3 +124,30 @@ export function districtSpec(gov) {
   d.govName = gov.name;
   return d;
 }
+
+// كفر الحصة — a real Nile Delta village in مركز نبروه، محافظة الدقهلية, about 20 km
+// from المنصورة and 120 km from Cairo, placed on the same map at those distances.
+export const VILLAGE = {
+  key: 'kafr-el-hissa',
+  name: 'كفر الحصة',
+  short: 'كفر الحصة',
+  pos: at(31.115, 31.355),
+  open: true,
+  village: true,
+  theme: {
+    brick: ['#b5643f', '#c07348', '#a85a3a', '#c98a5f', '#9e5236'],
+    paint: ['#cfc6b2', '#b8ab90', '#d8d0bd'],
+    roof: ['#8a7157', '#7a6450'],
+    fog: '#e8dcc4', sky: ['#ecdfc6', '#cfdced', '#8fb7dc', '#4f86c4'], sand: '#c2b189',
+    station: 'موقف كفر الحصة',
+    stationShort: 'كفر الحصة',
+    line: 'نبروه ← المنصورة',
+    mosque: 'جامع كفر الحصة',
+    coffee: 'قهوة عم صابر',
+    bakery: 'فرن كفر الحصة',
+    street: 'شارع البحر',
+    juice: 'عصير قصب',
+  },
+  landmark: { type: 'mosque', name: 'جامع كفر الحصة', stone: '#d8cbb0', dark: '#8fae94' },
+  seed: 4417,
+};

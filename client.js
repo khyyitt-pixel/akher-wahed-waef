@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxz0gc5l';
-import { World3D } from './render3d.js?v=mxz0gc5l';
-import { GOVS, govByKey, districtSpec, CAIRO } from './gov.mjs?v=mxz0gc5l';
-import { SFX } from './audio.js?v=mxz0gc5l';
-import { Recite } from './recite.js?v=mxz0gc5l';
+import * as THREE from './three.module.min.js?v=mxz0u0pf';
+import { World3D } from './render3d.js?v=mxz0u0pf';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz0u0pf';
+import { SFX } from './audio.js?v=mxz0u0pf';
+import { Recite } from './recite.js?v=mxz0u0pf';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -101,6 +101,7 @@ function ensureDistrict(gov) {
   S.distId = gov.key;
   S.blockers = [];
   if (gov.key === 'giza') buildGizaSite();
+  else if (gov.village) buildVillageSite();
   else buildGenericGate(gov);
 }
 
@@ -431,6 +432,12 @@ const keys = new Set();
 
 function updateCamera(dt) {
   const cam = S.world.camera;
+  if (S.freeCam) {
+    const f = S.freeCam;
+    cam.position.set(f.fx, f.fy, f.fz);
+    cam.lookAt(f.tx, f.ty, f.tz);
+    return;
+  }
   const me = S.me;
   const a = S.cam.yaw;
   const dist = S.cam.dist;
@@ -456,6 +463,10 @@ function nearest() {
   }
   const gz = GATE_Z + S.dist.origin.z;
   if (!S.tickets && Math.hypot(me.x - S.dist.origin.x, me.z - gz) < 9) best = best || { kind: 'needTicket', x: 0, z: gz };
+  if (S.houseAt) {
+    const d = Math.hypot(S.houseAt.x - me.x, S.houseAt.z - me.z);
+    if (d < 7 && S.quest !== 'lunch-done') { bd = Math.min(bd, d); best = { kind: 'lunch', x: S.houseAt.x, z: S.houseAt.z }; }
+  }
   for (const v of S.vehicles || []) {
     const d = Math.hypot(v.x - me.x, v.z - me.z);
     if (d < 5.0) { bd = Math.min(bd, d); best = { kind: 'ride', v }; }
@@ -488,6 +499,8 @@ function act() {
     openTalk(n.npc);
   } else if (n.kind === 'ride') {
     enterVehicle(n.v);
+  } else if (n.kind === 'lunch') {
+    startLunch();
   }
 }
 
@@ -621,6 +634,7 @@ function paintPrompt(n) {
   if (S.ride) { txt.textContent = 'انزل'; btn.classList.remove('hide'); S.prompt = { kind: 'exit' }; return; }
   if (n.kind === 'ticket') txt.textContent = 'اشتري تذكرة · ٥٠';
   else if (n.kind === 'ride') txt.textContent = 'اركب ' + VEH[n.v.kind].label;
+  else if (n.kind === 'lunch') txt.textContent = 'اتغدى مع العيلة';
   else if (n.kind === 'needTicket') txt.textContent = 'محتاج تذكرة';
   else if (n.kind === 'tourist') txt.textContent = 'كلّم ' + n.npc.name;
   btn.classList.remove('hide');
@@ -634,17 +648,17 @@ function loop(ts) {
   if (fpsAcc > 1) { window.__fps = Math.round(fpsFrames / fpsAcc); fpsAcc = 0; fpsFrames = 0; }
   if (S.screen === 'play') {
     if (S.ride) driveStep(dt); else movePlayer(dt);
-    for (const n of S.npcs) if (!n.taken || n === S.mate) npcStep(n, dt);
+    for (const n of S.npcs) if (!n.taken || n === S.mate || n.villager) npcStep(n, dt);
     updateCamera(dt);
     const gz = GATE_Z + S.dist.origin.z;
-    if (S.phase === 0 && S.me.z > gz + 5) {
+    if (!S.village && S.phase === 0 && S.me.z > gz + 5) {
       S.phase = 1;
       objective('دوّر على سايح يعجبك', 'فيه ناس كتير جوه — قرّب من اللي تحبه ودوس كلّم');
     }
     if (S.phase === 1) paintPrompt(nearest());
     else if (S.phase === 0) paintPrompt(nearest());
     paintMoney();
-    if (window.__dbg) errBox('npc ' + S.npcs.length + ' first ' + Math.round((S.npcs[0] || {}).x) + ',' + Math.round((S.npcs[0] || {}).z) + ' me ' + Math.round(S.me.x) + ',' + Math.round(S.me.z) + ' chars ' + S.chars.size + ' chVis ' + ((S.npcs[0] || {}).ch ? S.npcs[0].ch.visible : 'x'));
+    if (window.__dbg) errBox('npc ' + S.npcs.length + ' people ' + Object.keys(S.world.people || {}).length + ' rig ' + (S.meCh && S.meCh.userData && S.meCh.userData.mixer ? 1 : 0) + ' err ' + JSON.stringify((window.__errors || []).slice(0, 2)));
   }
   if (S.world) S.world.render();
   requestAnimationFrame(loop);
@@ -653,15 +667,17 @@ function loop(ts) {
 // ---------------------------------------------------------------- boot
 async function boot() {
   S.world = new World3D($('gl'));
+  S.peopleReady = S.world.loadPeople(PEOPLE).catch((e) => { (window.__errors = window.__errors || []).push('people: ' + e.message); });
   window.addEventListener('resize', () => { S.world.resize(); applyView(); });
   window.addEventListener('orientationchange', () => setTimeout(applyView, 250));
   bindInput();
   if (S.nick) $('nameInput').value = S.nick;
 
-  $('btnStart').addEventListener('click', () => {
+  $('btnStart').addEventListener('click', async () => {
     S.nick = ($('nameInput').value || '').trim().slice(0, 14) || 'مصري';
     save();
     SFX.init(); SFX.resume();
+    await S.peopleReady;
     startGame();
   });
   $('talkOk').addEventListener('click', recruit);
@@ -684,8 +700,11 @@ async function boot() {
   // ?yaw turns the camera. They exist so a real browser can be checked without taps.
   const q = new URLSearchParams(location.search);
   if (q.get('debug')) window.__dbg = true;
+  if (q.get('gov')) S.startGov = q.get('gov') === 'village' ? VILLAGE : govByKey(q.get('gov'));
   if (q.get('play')) {
+    await S.peopleReady;
     try { startGame(); } catch (err) { errBox('start: ' + (err && err.stack || err)); }
+    if (q.get('lunch')) { try { startLunch(); } catch (err) { errBox('lunch: ' + (err && err.stack || err)); } }
     if (q.get('x')) S.me.x = Number(q.get('x'));
     if (q.get('z')) S.me.z = Number(q.get('z'));
     if (q.get('yaw')) { S.cam.yaw = Number(q.get('yaw')); }
@@ -693,12 +712,26 @@ async function boot() {
     S.world.camera.position.set(S.me.x - Math.cos(S.cam.yaw) * 6, 3.4, S.me.z - Math.sin(S.cam.yaw) * 6);
     if (q.get('ride') && S.vehicles && S.vehicles[0]) enterVehicle(S.vehicles[Number(q.get('ride')) || 0]);
     if (q.get('go')) { input.my = -1; }
+    if (q.get('free')) {
+      S.freeCam = { fx: Number(q.get('fx')), fy: Number(q.get('fy')), fz: Number(q.get('fz')),
+                    tx: Number(q.get('tx')), ty: Number(q.get('ty')), tz: Number(q.get('tz')) };
+    }
   }
 }
 
 function startGame() {
-  ensureDistrict(CAIRO.key === 'giza' ? govByKey('giza') : govByKey('giza'));
+  const gv = S.startGov || govByKey('giza');
+  ensureDistrict(gv);
   const o = S.dist.origin;
+  if (gv.village) {
+    S.me.x = o.x + 2; S.me.z = o.z + 286; S.me.ang = Math.PI;
+    S.cam.yaw = -Math.PI / 2;
+    S.world.camera.position.set(o.x + 2, 3.4, o.z + 292);
+    objective('وصلت كفر الحصة', 'الصيدلية وبيت الحاج أنور على الشارع الرئيسي');
+    show(null);
+    banner('كفر الحصة · مركز نبروه', 2600, 'rgba(40,90,60,.94)');
+    return;
+  }
   S.me.x = o.x; S.me.z = o.z + GATE_Z - 26; S.me.ang = Math.PI / 2;
   S.cam.yaw = Math.PI / 2;
   S.world.camera.position.set(o.x, 3.4, o.z + GATE_Z - 32);
@@ -724,6 +757,31 @@ function errBox(msg) {
 }
 window.addEventListener('error', (e) => { (window.__errors = window.__errors || []).push(String(e.message || e)); errBox(e.message || e); });
 window.addEventListener('unhandledrejection', (e) => { (window.__errors = window.__errors || []).push('promise: ' + String(e.reason)); errBox('promise: ' + String(e.reason)); });
+
+function startLunch() {
+  S.quest = 'lunch';
+  const t = S.tableAt;
+  if (S.mate) { S.mate.x = t.x - 1.6; S.mate.z = t.z - 1.4; S.mate.pose = 'sit'; }
+  S.me.x = t.x + 2.2; S.me.z = t.z + 1.6;
+  const fam = [[-1.8, 0.6], [1.8, 0.6], [0, -2.0], [-2.2, -1.4]];
+  fam.forEach(([dx, dz], i) => {
+    const id = 'fam' + i;
+    const ch = makePerson(id, { model: i % 2 ? 'crowd_spectator_old_woman_headscarf' : 'crowd_spectator_old_man_straw_hat' });
+    if (!ch) return;
+    const n = { id, name: 'عيلة الحاج أنور', ch, x: t.x + dx, z: t.z + dz, y: 0, ang: Math.atan2(-dz, -dx), vx: 0, vz: 0, pose: 'sit', mode: 'idle', taken: true, villager: true };
+    S.npcs.push(n);
+    S.family = S.family || [];
+    S.family.push(n);
+  });
+  objective('الغدا في بيت الحاج أنور', 'طبلية كشري ومحشي وشاي — العيلة حواليك');
+  banner('أهل كفر الحصة عازمينك على الغدا', 3200, 'rgba(40,90,60,.94)');
+  SFX.click();
+  setTimeout(() => {
+    S.quest = 'lunch-done';
+    objective('خلصت الغدا', 'شكراً يا حاج أنور — كمّل الرحلة');
+    if (S.family) S.family.forEach((n) => { n.pose = 'wave'; });
+  }, 9000);
+}
 
 // ---------------------------------------------------------------- vehicles
 const VEH = {
@@ -841,6 +899,327 @@ function spawnArrival(gov) {
   const k = S.dist.KOSHARY;
   S.kosharyAt = { x: o.x + (k.x1 + k.x2) / 2, z: o.z + (k.z1 + k.z2) / 2 };
   objective('لفّه على ' + gov.name, 'خده على ' + (gov.landmark ? gov.landmark.name : 'أشهر مكان') + ' وبعدها كشري');
+}
+
+
+function spawnVillagers() {
+  const o = S.dist.origin;
+  const looks = ['crowd_spectator_old_woman_headscarf', 'crowd_spectator_old_man_straw_hat', 'crowd_spectator_man_gray_jacket', 'co_driver_lucia', 'crowd_spectator_man_white_tshirt_beard', 'crowd_spectator_woman_green_polo'];
+  const spots = [[-8, 120], [7, 132], [-6, 150], [8, 168], [-9, 186], [6, 204], [-7, 222], [9, 236], [-3, 250], [4, 268], [11, 272], [15, 273], [21, 272], [-19, 264]];
+  spots.forEach(([lx, lz], i) => {
+    const id = 'v' + i;
+    const ch = makePerson(id, { model: looks[i % looks.length] });
+    if (!ch) return;
+    const n = {
+      id, name: 'قروي', country: '', sex: 'm', ch, mode: i % 3 === 0 ? 'walk' : 'idle', pose: '',
+      x: o.x + lx, z: o.z + lz, y: 0, ang: (lz > 262 ? Math.PI * 0.9 : Math.random() * 6.28), vx: 0, vz: 0,
+      homeX: o.x + lx, homeZ: o.z + lz, wander: 0.5, t: Math.random() * 6, inside: true, taken: true, villager: true,
+    };
+    S.npcs.push(n);
+  });
+}
+
+// ---------------------------------------------------------------- كفر الحصة
+// His village: a Delta main street with the mosque, the market row, the council, the
+// post office, the school, the clinic and the water tower; brick houses with water
+// tanks and rebar; fields, a canal and a bridge around it. The pharmacy of Dr Emad and
+// بيت الحاج أنور stand next to each other on that street, and the family feeds you.
+const V_MAIN = 14;
+
+function brickHouse(g, cx, cz, w, d, floors, opts = {}) {
+  const h = floors * 3.1;
+  const mat = new THREE.MeshLambertMaterial({ color: opts.color || 0xb5643f, flatShading: true });
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  b.position.set(cx, h / 2, cz);
+  g.add(b);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.3, d + 0.5), new THREE.MeshLambertMaterial({ color: 0x8a7157, flatShading: true }));
+  roof.position.set(cx, h + 0.15, cz);
+  g.add(roof);
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.4, 8), new THREE.MeshLambertMaterial({ color: 0xd8d4c4 }));
+  tank.position.set(cx + w * 0.25, h + 1.0, cz - d * 0.2);
+  g.add(tank);
+  if (opts.rebar) {
+    for (let i = 0; i < 5; i++) {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.3, 0.08), new THREE.MeshLambertMaterial({ color: 0x6b5b4a }));
+      r.position.set(cx - w / 2 + 0.7 + i * (w - 1.4) / 4, h + 0.9, cz + d / 2 - 0.4);
+      g.add(r);
+    }
+  }
+  if (opts.dishes !== false) {
+    for (let i = 0; i < 2; i++) {
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.1, 10), new THREE.MeshLambertMaterial({ color: 0xcfd3d6 }));
+      dish.position.set(cx - w * 0.3 + i * 1.6, h + 1.6, cz + d * 0.25);
+      dish.rotation.x = -0.7;
+      g.add(dish);
+    }
+  }
+  block(cx, cz, w, d);
+  return b;
+}
+
+function buildVillageSite() {
+  const g = S.distGroup;
+  const o = S.dist.origin;
+  const sandMat = new THREE.MeshLambertMaterial({ color: 0xc2b189 });
+  const asphalt = new THREE.MeshLambertMaterial({ color: 0x6e6b64 });
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(560, 560), sandMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(0, 0.01, 150);
+  g.add(ground);
+
+  // main street running north out of the village
+  const street = new THREE.Mesh(new THREE.PlaneGeometry(V_MAIN, 380), asphalt);
+  street.rotation.x = -Math.PI / 2;
+  street.position.set(0, 0.14, 180);
+  g.add(street);
+
+  // fields: green and brown plots on both sides, with low earth bunds
+  const fieldCols = [0x6f8f45, 0x7fa04d, 0x8a7a4a, 0x6a7f42, 0x9a8a55];
+  for (let i = 0; i < 10; i++) {
+    const fx = (i % 2 ? 1 : -1) * (60 + (i % 3) * 34);
+    const fz = 60 + i * 26;
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(46, 22), new THREE.MeshLambertMaterial({ color: fieldCols[i % fieldCols.length] }));
+    f.rotation.x = -Math.PI / 2;
+    f.position.set(fx, 0.1, fz);
+    g.add(f);
+  }
+  // canal + bridge
+  const canal = new THREE.Mesh(new THREE.PlaneGeometry(500, 9), new THREE.MeshLambertMaterial({ color: 0x3f6f7f }));
+  canal.rotation.x = -Math.PI / 2;
+  canal.position.set(0, 0.2, 205);
+  g.add(canal);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(V_MAIN + 4, 0.5, 12), new THREE.MeshLambertMaterial({ color: 0x9a8f78 }));
+  bridge.position.set(0, 0.34, 205);
+  g.add(bridge);
+
+  // palms along the street and the canal
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b5136, flatShading: true });
+  const frondMat = new THREE.MeshLambertMaterial({ color: 0x5c7a45, flatShading: true });
+  for (let i = 0; i < 14; i++) {
+    const px = (i % 2 ? 1 : -1) * (11 + (i % 3) * 2.5);
+    const pz = 96 + i * 15;
+    if (pz > 232 && px > 0) continue;   // keep the بيت الحاج أنور plot clear
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 5.2, 6), trunkMat);
+    trunk.position.set(px, 2.6, pz);
+    g.add(trunk);
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      const fr = new THREE.Mesh(new THREE.ConeGeometry(0.6, 2.6, 5), frondMat);
+      fr.position.set(px + Math.cos(a) * 1.1, 5.1, pz + Math.sin(a) * 1.1);
+      fr.rotation.z = Math.cos(a) * 0.9;
+      fr.rotation.x = Math.sin(a) * 0.9;
+      g.add(fr);
+    }
+  }
+
+  // mosque: hall, dome, minaret, and the village's call sign
+  const mosque = new THREE.Group();
+  mosque.position.set(-22, 0, 128);
+  const hall = new THREE.Mesh(new THREE.BoxGeometry(18, 8, 14), new THREE.MeshLambertMaterial({ color: 0xd8cbb0, flatShading: true }));
+  hall.position.y = 4; mosque.add(hall);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(5.6, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8fae94 }));
+  dome.position.y = 8; mosque.add(dome);
+  const minaret = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.6, 17, 8), new THREE.MeshLambertMaterial({ color: 0xd8cbb0 }));
+  minaret.position.set(-7, 8.5, -5); mosque.add(minaret);
+  const mtop = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3, 8), new THREE.MeshLambertMaterial({ color: 0x8fae94 }));
+  mtop.position.set(-7, 18.5, -5); mosque.add(mtop);
+  const msign = signPlane('جامع كفر الحصة', 9, 1.8, '#1d6b4f', '#f7f1d8');
+  msign.position.set(0, 5.4, 7.2);
+  msign.rotation.y = 0;
+  mosque.add(msign);
+  g.add(mosque);
+  block(-22, 128, 18, 14);
+
+  // market row: four shops with awnings on the east side
+  const shops = [['بقالة عم سيد', '#e0b23c'], ['جزارة الحاج رمضان', '#c0392b'], ['فرن كفر الحصة', '#d4691f'], ['حلاق الأسطى مجدي', '#1d4f8f']];
+  shops.forEach(([name, col], i) => {
+    const sz = 112 + i * 12;
+    brickHouse(g, 26, sz, 12, 10, 2, { color: 0xc07348 });
+    const aw = new THREE.Mesh(new THREE.BoxGeometry(9, 0.14, 2.6), new THREE.MeshLambertMaterial({ color: col }));
+    aw.position.set(21, 3.0, sz);
+    aw.rotation.z = 0.12;
+    g.add(aw);
+    const sgn = signPlane(name, 7.5, 1.3, col, '#fff8e7');
+    sgn.position.set(20.6, 3.9, sz);
+    sgn.rotation.y = -Math.PI / 2;
+    g.add(sgn);
+  });
+
+  // the service buildings across the street
+  const civic = (cz, name, col) => {
+    brickHouse(g, -30, cz, 16, 12, 2, { color: 0xcfc6b2, dishes: false });
+    const sgn = signPlane(name, 11, 1.6, col, '#ffffff');
+    sgn.position.set(-22.2, 4.2, cz);
+    sgn.rotation.y = Math.PI / 2;
+    g.add(sgn);
+  };
+  civic(96, 'مجلس قروي كفر الحصة', '#1d4f8f');
+  civic(180, 'مكتب بريد كفر الحصة', '#2e7d5b');
+  civic(212, 'مدرسة كفر الحصة الابتدائية', '#8a4b8a');
+  civic(244, 'الوحدة الصحية', '#c0392b');
+
+  // water tower on legs
+  const tower = new THREE.Group();
+  tower.position.set(34, 0, 176);
+  for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.4, 12, 0.4), new THREE.MeshLambertMaterial({ color: 0xb8b0a0 }));
+    leg.position.set(dx, 6, dz);
+    tower.add(leg);
+  }
+  const tankBig = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 4, 12), new THREE.MeshLambertMaterial({ color: 0xd8d4c4 }));
+  tankBig.position.y = 14;
+  tower.add(tankBig);
+  g.add(tower);
+  block(34, 176, 4.4, 4.4);
+
+  // ---- the street he asked for: صيدلية دكتور عماد and بيت الحاج أنور side by side
+  const PH_Z = 258;                      // north of the spawn, both fronts facing the player
+  const pharm = new THREE.Group();
+  pharm.position.set(-15, 0, PH_Z);
+  const phBody = new THREE.Mesh(new THREE.BoxGeometry(13, 7.5, 12), new THREE.MeshLambertMaterial({ color: 0xe2ddcf, flatShading: true }));
+  phBody.position.y = 3.75; pharm.add(phBody);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 3.2), new THREE.MeshLambertMaterial({ color: 0x9fc6dd, transparent: true, opacity: 0.62 }));
+  glass.position.set(0, 1.9, 6.05); pharm.add(glass);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.3, 0.3), new THREE.MeshLambertMaterial({ color: 0x9aa3a8 }));
+  frame.position.set(0, 3.6, 6.05); pharm.add(frame);
+  // shelves behind the glass
+  for (let i = 0; i < 3; i++) {
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.16, 0.7), new THREE.MeshLambertMaterial({ color: 0xcfc6b2 }));
+    shelf.position.set(0, 1.1 + i * 0.9, 4.6);
+    pharm.add(shelf);
+    for (let k = 0; k < 9; k++) {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.35), new THREE.MeshLambertMaterial({ color: [0xffffff, 0x3fa86b, 0x4f7fe0, 0xe0574f][k % 4] }));
+      box.position.set(-3.8 + k * 0.95, 1.3 + i * 0.9, 4.6);
+      pharm.add(box);
+    }
+  }
+  // green cross + the name board
+  const crossCv = document.createElement('canvas');
+  crossCv.width = crossCv.height = 128;
+  const cx2 = crossCv.getContext('2d');
+  cx2.fillStyle = '#ffffff'; cx2.fillRect(0, 0, 128, 128);
+  cx2.fillStyle = '#0f9d58';
+  cx2.fillRect(50, 16, 28, 96); cx2.fillRect(16, 50, 96, 28);
+  const crossTex = new THREE.CanvasTexture(crossCv);
+  const cross = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), new THREE.MeshBasicMaterial({ map: crossTex, transparent: true }));
+  cross.position.set(0, 5.5, 6.1);
+  pharm.add(cross);
+  const phSign = signPlane('صيدلية دكتور عماد', 11, 1.7, '#0f9d58', '#ffffff');
+  phSign.position.set(0, 7.0, 6.1);
+  phSign.rotation.y = 0;
+  pharm.add(phSign);
+  g.add(pharm);
+  block(-15, PH_Z, 13, 12);
+  S.pharmacyAt = { x: o.x - 15, z: o.z + PH_Z + 6 };
+
+  // بيت الحاج أنور: about 360 m², three floors set back behind a courtyard and a wide gate
+  const HOUSE_X = 18, HOUSE_W = 19, HOUSE_D = 14, PLOT_FRONT = 6;
+  const house = new THREE.Group();
+  house.position.set(HOUSE_X, 0, PH_Z);
+  const mainBlock = new THREE.Mesh(new THREE.BoxGeometry(HOUSE_W, 9.6, HOUSE_D), new THREE.MeshLambertMaterial({ color: 0xb5643f, flatShading: true }));
+  mainBlock.position.set(0, 4.8, -15);
+  house.add(mainBlock);
+  const hroof = new THREE.Mesh(new THREE.BoxGeometry(HOUSE_W + 0.6, 0.3, HOUSE_D + 0.6), new THREE.MeshLambertMaterial({ color: 0x8a7157 }));
+  hroof.position.set(0, 9.75, -15);
+  house.add(hroof);
+  // rebar sticking out of the roof, water tank, satellite dishes
+  for (let i = 0; i < 6; i++) {
+    const rb = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.4, 0.09), new THREE.MeshLambertMaterial({ color: 0x6b5b4a }));
+    rb.position.set(-HOUSE_W / 2 + 1 + i * (HOUSE_W - 2) / 5, 10.6, -9);
+    house.add(rb);
+  }
+  const htank = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1.6, 8), new THREE.MeshLambertMaterial({ color: 0xd8d4c4 }));
+  htank.position.set(4, 10.6, -19);
+  house.add(htank);
+  for (const [dx, dz] of [[-6, -20], [-2.5, -20]]) {
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.4), new THREE.MeshLambertMaterial({ color: 0xdcd8cc }));
+    dish.position.set(dx, 10.2, dz);
+    dish.rotation.x = -1.1;
+    house.add(dish);
+  }
+  // courtyard wall with a wide metal gate, on the street line
+  const wallMat = new THREE.MeshLambertMaterial({ color: 0xc07348 });
+  const wallL = new THREE.Mesh(new THREE.BoxGeometry(4.9, 2.8, 0.35), wallMat);
+  wallL.position.set(-7.05, 1.4, PLOT_FRONT); house.add(wallL);
+  const wallR = new THREE.Mesh(new THREE.BoxGeometry(8.9, 2.8, 0.35), wallMat);
+  wallR.position.set(5.05, 1.4, PLOT_FRONT); house.add(wallR);
+  const gateMat = new THREE.MeshLambertMaterial({ color: 0x2f5f4a });
+  for (const side of [-1, 1]) {
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 0.16), gateMat);
+    leaf.position.set(-2 + side * 1.35, 1.3, PLOT_FRONT - 0.45);
+    leaf.rotation.y = side * 1.45;
+    house.add(leaf);
+  }
+  const gateBar = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.18, 0.3), new THREE.MeshLambertMaterial({ color: 0x24483a }));
+  gateBar.position.set(-2, 3.0, PLOT_FRONT); house.add(gateBar);
+  const plate = signPlane('بيت الحاج أنور', 6.4, 1.2, '#2a2118', '#ffd479');
+  plate.position.set(4.6, 1.9, PLOT_FRONT + 0.25);
+  plate.rotation.y = 0;
+  house.add(plate);
+  g.add(house);
+  block(HOUSE_X, PH_Z - 15, HOUSE_W, HOUSE_D);
+  block(HOUSE_X - 7.05, PH_Z + PLOT_FRONT, 4.9, 0.6);
+  block(HOUSE_X + 5.05, PH_Z + PLOT_FRONT, 8.9, 0.6);
+  S.houseAt = { x: o.x + HOUSE_X - 2, z: o.z + PH_Z + PLOT_FRONT + 1 };
+
+  // طبلية in the courtyard with the lunch laid out
+  const table = new THREE.Group();
+  table.position.set(HOUSE_X + 1.5, 0, PH_Z - 1);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.12, 16), new THREE.MeshLambertMaterial({ color: 0x8a6a44 }));
+  top.position.y = 0.5; table.add(top);
+  const legT = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.45, 12), new THREE.MeshLambertMaterial({ color: 0x6b5136 }));
+  legT.position.y = 0.24; table.add(legT);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const plate2 = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.05, 10), new THREE.MeshLambertMaterial({ color: 0xf2efe6 }));
+    plate2.position.set(Math.cos(a) * 0.85, 0.58, Math.sin(a) * 0.85);
+    table.add(plate2);
+    const food = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshLambertMaterial({ color: [0xd8a13c, 0x9a6a3a, 0xc0703a, 0xd8c070, 0x8a5a2a][i] }));
+    food.position.set(Math.cos(a) * 0.85, 0.68, Math.sin(a) * 0.85);
+    table.add(food);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.6;
+    const tea = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.18, 8), new THREE.MeshLambertMaterial({ color: 0xc98a3a }));
+    tea.position.set(Math.cos(a) * 1.15, 0.66, Math.sin(a) * 1.15);
+    table.add(tea);
+  }
+  g.add(table);
+  S.tableAt = { x: o.x + HOUSE_X + 1.5, z: o.z + PH_Z - 1 };
+
+  // a tractor, tuk-tuks and livestock on the street
+  const tractor = new THREE.Group();
+  tractor.position.set(-9, 0, 236);
+  const tb = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, 3.4), new THREE.MeshLambertMaterial({ color: 0x2f6f9f }));
+  tb.position.y = 1.1; tractor.add(tb);
+  for (const [dx, dz, r] of [[-1.2, -1.1, 0.8], [1.2, -1.1, 0.8], [0, 1.3, 1.4]]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.35, 12), new THREE.MeshLambertMaterial({ color: 0x1c1c1f }));
+    w.position.set(dx, r, dz); w.rotation.z = Math.PI / 2; tractor.add(w);
+  }
+  g.add(tractor);
+  block(-9, 236, 3, 4);
+
+  const beast = (bx, bz, col) => {
+    const b = new THREE.Group();
+    b.position.set(bx, 0, bz);
+    const body2 = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 2.0), new THREE.MeshLambertMaterial({ color: col, flatShading: true }));
+    body2.position.y = 1.1; b.add(body2);
+    const head2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.8), new THREE.MeshLambertMaterial({ color: col, flatShading: true }));
+    head2.position.set(0, 1.5, 1.2); b.add(head2);
+    for (const dz of [-0.7, 0.7]) for (const dx of [-0.35, 0.35]) {
+      const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.9, 0.18), new THREE.MeshLambertMaterial({ color: col }));
+      leg2.position.set(dx, 0.45, dz); b.add(leg2);
+    }
+    g.add(b);
+  };
+  beast(-34, 210, 0x5a5a52);
+  beast(-38, 216, 0x8a7a5a);
+  beast(40, 232, 0x6b5a44);
+
+  S.village = true;
+  spawnVillagers();
+  objective('وصلت كفر الحصة', 'الصيدلية وبيت الحاج أنور على الشارع الرئيسي');
 }
 
 boot();

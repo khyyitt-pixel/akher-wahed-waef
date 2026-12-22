@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxza8ka1';
-import { World3D, LITE } from './render3d.js?v=mxza8ka1';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxza8ka1';
-import { SFX } from './audio.js?v=mxza8ka1';
-import { Recite } from './recite.js?v=mxza8ka1';
+import * as THREE from './three.module.min.js?v=mxzaep1g';
+import { World3D, LITE } from './render3d.js?v=mxzaep1g';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzaep1g';
+import { SFX } from './audio.js?v=mxzaep1g';
+import { Recite } from './recite.js?v=mxzaep1g';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {

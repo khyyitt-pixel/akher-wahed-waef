@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxza8ka1';
-import { GLTFLoader } from './GLTFLoader.js?v=mxza8ka1';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxza8ka1';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxza8ka1';
+import * as THREE from './three.module.min.js?v=mxzaep1g';
+import { GLTFLoader } from './GLTFLoader.js?v=mxzaep1g';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxzaep1g';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzaep1g';
 
 const DEG = Math.PI / 180;
 
@@ -283,7 +283,7 @@ export class World3D {
     this.renderer.setPixelRatio(_dpr || (LITE ? 1 : Math.min(window.devicePixelRatio || 1, 2)));
     this.renderer.setClearColor(0xd8c49c);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
+    this.renderer.toneMappingExposure = 0.96;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
@@ -394,13 +394,13 @@ export class World3D {
     const g = c.getContext('2d');
     this.skyCanvas = c;
     this.skyCtx = g;
-    this.paintSky(['#ecdfc6', '#cfdced', '#8fb7dc', '#4f86c4']);
+    this.paintSky(['#2f6bb0', '#7aa6d8', '#c3d3e2', '#e7dcc6']);
     const tex = new THREE.CanvasTexture(c);
     this.skyTex = tex;
     tex.colorSpace = THREE.SRGBColorSpace;
     const dome = new THREE.Mesh(
       new THREE.SphereGeometry(600, 32, 20),
-      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false })
     );
     this.skyDome = dome;
     // the sky is painted first and writes no depth, so the desert in front of it always

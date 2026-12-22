@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxz11k5n';
-import { World3D } from './render3d.js?v=mxz11k5n';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz11k5n';
-import { SFX } from './audio.js?v=mxz11k5n';
-import { Recite } from './recite.js?v=mxz11k5n';
+import * as THREE from './three.module.min.js?v=mxz14szj';
+import { World3D } from './render3d.js?v=mxz14szj';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz14szj';
+import { SFX } from './audio.js?v=mxz14szj';
+import { Recite } from './recite.js?v=mxz14szj';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -101,8 +101,10 @@ function ensureDistrict(gov) {
   S.distId = gov.key;
   S.blockers = [];
   if (gov.key === 'giza') buildGizaSite();
+  // shadows only where he can see them: the district he is standing in
   else if (gov.village) buildVillageSite();
   else buildGenericGate(gov);
+  if (S.world && S.world.enableShadows) S.world.enableShadows(S.distGroup);
 }
 
 function addBox(x, z, sx, sz, h, mat, parent, y) {
@@ -669,6 +671,7 @@ function loop(ts) {
     if (S.ride) driveStep(dt); else movePlayer(dt);
     for (const n of S.npcs) if (!n.taken || n === S.mate || n.villager) npcStep(n, dt);
     updateCamera(dt);
+    if (S.world.followSun) S.world.followSun(S.me.x, S.me.z);
     const gz = GATE_Z + S.dist.origin.z;
     if (!S.village && S.phase === 0 && S.me.z > gz + 5) {
       S.phase = 1;

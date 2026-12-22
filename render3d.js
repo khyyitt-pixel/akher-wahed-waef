@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxz11k5n';
-import { GLTFLoader } from './GLTFLoader.js?v=mxz11k5n';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz11k5n';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz11k5n';
+import * as THREE from './three.module.min.js?v=mxz14szj';
+import { GLTFLoader } from './GLTFLoader.js?v=mxz14szj';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz14szj';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz14szj';
 
 const DEG = Math.PI / 180;
 
@@ -274,6 +274,8 @@ export class World3D {
     this.renderer.setClearColor(0xd8c49c);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.02;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0xe9dcc0, 105, 335);
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
@@ -309,6 +311,22 @@ export class World3D {
     }
   }
 
+  // the sun's shadow box follows the player, so a 140-unit box covers what he can see
+  followSun(x, z) {
+    if (!this.sun) return;
+    this.sun.position.set(x + 75, 130, z + 55);
+    this.sun.target.position.set(x, 0, z);
+    this.sun.target.updateMatrixWorld();
+  }
+
+  enableShadows(root) {
+    root.traverse((o) => {
+      if (!o.isMesh || !o.material || o.material.isMeshBasicMaterial) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+    });
+  }
+
   paintSky(cols) {
     const g = this.skyCtx;
     if (!g) return;
@@ -334,9 +352,18 @@ export class World3D {
   buildLights() {
     this.scene.add(new THREE.HemisphereLight(0xdfeaf7, 0xa08a68, 0.72));
     this.scene.add(new THREE.AmbientLight(0xfff2da, 0.16));
-    const sun = new THREE.DirectionalLight(0xffe9c2, 0.95);
+    const sun = new THREE.DirectionalLight(0xffe9c2, 1.25);
     sun.position.set(85, 140, 55);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    const sc = sun.shadow.camera;
+    sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 20; sc.far = 420;
+    sc.updateProjectionMatrix();
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.5;
+    this.sun = sun;
     this.scene.add(sun);
+    this.scene.add(sun.target);
     const fill = new THREE.DirectionalLight(0xbcd0e8, 0.18);
     fill.position.set(-70, 50, -80);
     this.scene.add(fill);
@@ -1933,6 +1960,7 @@ World3D.prototype.makePerson = function (key, opts = {}) {
   const start = acts.parado || acts.idle;
   if (start) { start.play(); }
   g.userData = { mixer, acts, cur: start ? (start.getClip().name) : '', key };
+  g.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 };
 

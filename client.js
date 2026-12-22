@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxyaevns';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyaevns';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyaevns';
-import * as THREE from './three.module.min.js?v=mxyaevns';
-import { SERVER_WS } from './config.js?v=mxyaevns';
-import { SFX } from './audio.js?v=mxyaevns';
+import { World3D } from './render3d.js?v=mxyaip5w';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyaip5w';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyaip5w';
+import * as THREE from './three.module.min.js?v=mxyaip5w';
+import { SERVER_WS } from './config.js?v=mxyaip5w';
+import { SFX } from './audio.js?v=mxyaip5w';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];

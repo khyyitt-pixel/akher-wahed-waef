@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyaevns';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyaevns';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyaevns';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyaevns';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyaevns';
+import * as THREE from './three.module.min.js?v=mxyaip5w';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyaip5w';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyaip5w';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyaip5w';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyaip5w';
 
 const DEG = Math.PI / 180;
 
@@ -40,16 +40,50 @@ function texMat(base, dots, count, size, repeat) {
   return new THREE.MeshLambertMaterial({ map: t });
 }
 
+function stuccoTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 256, 256);
+  // soft blotches
+  for (let i = 0; i < 120; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, r = 10 + Math.random() * 46;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    const dark = Math.random() < 0.55;
+    gr.addColorStop(0, dark ? 'rgba(120,104,80,0.20)' : 'rgba(255,255,255,0.24)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  // vertical weather streaks
+  for (let i = 0; i < 90; i++) {
+    const x = Math.random() * 256;
+    g.fillStyle = 'rgba(104,90,68,' + (0.03 + Math.random() * 0.07).toFixed(3) + ')';
+    g.fillRect(x, Math.random() * 160, 1 + Math.random() * 3, 40 + Math.random() * 90);
+  }
+  // plaster grain
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(90,78,58,0.10)' : 'rgba(255,255,255,0.12)';
+    g.fillRect(Math.random() * 256, Math.random() * 256, 1.4, 1.4);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 2);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function groundTexture() {
   const c = document.createElement('canvas');
-  c.width = c.height = 512;
+  c.width = c.height = 1024;
   const g = c.getContext('2d');
   g.fillStyle = '#cdb58c';
   g.fillRect(0, 0, 512, 512);
   const cols = ['#c3aa80', '#d7c39b', '#bfa77c', '#dbcaa6', '#b89e73', '#cdb894', '#c9ae83'];
   // soft blended blobs, no hard edges
-  for (let i = 0; i < 240; i++) {
-    const x = Math.random() * 512, y = Math.random() * 512, r = 18 + Math.random() * 95;
+  for (let i = 0; i < 380; i++) {
+    const x = Math.random() * 1024, y = Math.random() * 1024, r = 34 + Math.random() * 180;
     const col = cols[(Math.random() * cols.length) | 0];
     const gr = g.createRadialGradient(x, y, 0, x, y, r);
     gr.addColorStop(0, col + 'b0');
@@ -58,16 +92,39 @@ function groundTexture() {
     g.fillStyle = gr;
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
   }
-  // gravel / grit speckle
-  for (let i = 0; i < 11000; i++) {
+  // dried cracks and swept sand streaks
+  g.strokeStyle = 'rgba(120,102,74,0.32)';
+  for (let i = 0; i < 46; i++) {
+    g.lineWidth = 0.8 + Math.random() * 1.8;
+    let x = Math.random() * 1024, y = Math.random() * 1024;
+    g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 5; k++) { x += (Math.random() - 0.5) * 90; y += (Math.random() - 0.5) * 90; g.lineTo(x, y); }
+    g.stroke();
+  }
+  for (let i = 0; i < 70; i++) {
+    g.save();
+    g.translate(Math.random() * 1024, Math.random() * 1024);
+    g.rotate(Math.random() * Math.PI);
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(214,198,166,0.35)' : 'rgba(176,155,120,0.28)';
+    g.fillRect(-40 - Math.random() * 60, -1.6, 80 + Math.random() * 120, 2.4 + Math.random() * 2.4);
+    g.restore();
+  }
+  // gravel / grit speckle, coarse enough to survive mipmapping at phone size
+  for (let i = 0; i < 26000; i++) {
     const v = Math.random();
-    g.fillStyle = v < 0.42 ? 'rgba(132,114,84,.55)' : v < 0.76 ? 'rgba(232,219,190,.6)' : 'rgba(92,78,58,.4)';
-    const r = 0.7 + Math.random() * 2.1;
-    g.fillRect(Math.random() * 512, Math.random() * 512, r, r);
+    g.fillStyle = v < 0.42 ? 'rgba(132,114,84,.62)' : v < 0.76 ? 'rgba(238,226,199,.7)' : 'rgba(88,74,55,.5)';
+    const r = 1.4 + Math.random() * 4.6;
+    g.fillRect(Math.random() * 1024, Math.random() * 1024, r, r);
+  }
+  // pebbles and clumps
+  for (let i = 0; i < 900; i++) {
+    const x = Math.random() * 1024, y = Math.random() * 1024, r = 2.2 + Math.random() * 5.5;
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(150,132,100,0.55)' : 'rgba(226,212,184,0.6)';
+    g.beginPath(); g.ellipse(x, y, r, r * (0.55 + Math.random() * 0.5), Math.random() * 3, 0, Math.PI * 2); g.fill();
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(22, 22);
+  t.repeat.set(14, 14);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -101,7 +158,7 @@ export class World3D {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.02;
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0xe6d8bb, 170, 430);
+    this.scene.fog = new THREE.Fog(0xe9dcc0, 105, 335);
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
     this.camera.position.set(0, 12, 12);
     this.buildLights();
@@ -194,6 +251,16 @@ export class World3D {
     }
     this.scene.add(instanced(new THREE.DodecahedronGeometry(1, 0), matC('#6f7a45'), scrub));
     this.scene.add(instanced(new THREE.CircleGeometry(1, 14), matC('#b6a482', { transparent: true, opacity: 0.42, depthWrite: false }), gravel));
+
+    // loose pebbles and rubble: near-field detail that reads at phone size
+    const peb = [], peb2 = [];
+    for (let i = 0; i < 620; i++) {
+      const x = (Math.random() - 0.5) * (MAP.size + 10), z = (Math.random() - 0.5) * (MAP.size + 10);
+      const sc = 0.07 + Math.random() * 0.16;
+      (Math.random() < 0.5 ? peb : peb2).push({ x, y: sc * 0.45, z, sx: sc * 1.6, sy: sc, sz: sc * 1.3, ry: Math.random() * 3 });
+    }
+    this.scene.add(instanced(new THREE.IcosahedronGeometry(1, 0), matC('#b09a76'), peb));
+    this.scene.add(instanced(new THREE.IcosahedronGeometry(1, 0), matC('#8f7d5f'), peb2));
 
     // streets
     const roadT = [], alleyT = [], walkT = [];
@@ -365,10 +432,33 @@ export class World3D {
       if (!byColor.has(t.color)) byColor.set(t.color, []);
       byColor.get(t.color).push(t);
     }
+    const stucco = stuccoTex();
     for (const [color, list] of byColor) {
-      this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC(color), list));
+      this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC(color, { map: stucco }), list));
     }
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#7b6650'), roofBoxT));
+    // pale lintel + frame around every window, and shutters on some, so walls read as
+    // built facades and not flat boxes when the camera is close to them
+    const frameT = [], shutterT = [], shutterT2 = [];
+    for (const list of [winT, litT]) {
+      for (const w of list) {
+        const along = Math.abs(w.sx) > Math.abs(w.sz);
+        const pad = 0.34;
+        frameT.push({
+          x: w.x, y: w.y + 0.06, z: w.z,
+          sx: along ? w.sx + pad * 2 : w.sx, sy: w.sy + pad * 2, sz: along ? w.sz : w.sz + pad * 2,
+        });
+        if (Math.random() < 0.42) {
+          const off = (along ? w.sx : w.sz) / 2 + 0.32;
+          const t1 = { x: w.x + (along ? -off : 0), y: w.y, z: w.z + (along ? 0 : -off), sx: along ? 0.6 : w.sx * 1.04, sy: w.sy * 1.06, sz: along ? w.sz * 1.04 : 0.6 };
+          const t2 = { x: w.x + (along ? off : 0), y: w.y, z: w.z + (along ? 0 : off), sx: t1.sx, sy: t1.sy, sz: t1.sz };
+          (Math.random() < 0.5 ? shutterT : shutterT2).push(t1, t2);
+        }
+      }
+    }
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#d9cdb2'), frameT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#3f6b53'), shutterT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8f6a4a'), shutterT2));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#39414d'), winT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#c8a55e'), litT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b3a894'), balcT));

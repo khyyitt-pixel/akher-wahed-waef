@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyt36k4';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyt36k4';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyt36k4';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyt36k4';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyt36k4';
+import * as THREE from './three.module.min.js?v=mxyt676a';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyt676a';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyt676a';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyt676a';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyt676a';
 
 const DEG = Math.PI / 180;
 
@@ -751,6 +751,27 @@ World3D.prototype.buildLandmarks = function () {
   const canopy = new THREE.Mesh(new THREE.BoxGeometry(14, 0.4, 4), matC('#1d4f8f'));
   canopy.position.set(30, 4.6, h.z2 - 1);
   this.scene.add(canopy);
+
+  // ---- inside the hall: a train at the platform, ticket machines, turnstiles, benches
+  const body = new THREE.Mesh(new THREE.BoxGeometry(26, 3.1, 2.9), matC('#c9cdd2'));
+  body.position.set(30, 1.85, h.z1 + 1.7);
+  this.scene.add(body);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(26.1, 1.05, 2.95), matC('#2b3a4a'));
+  band.position.set(30, 2.35, h.z1 + 1.7);
+  this.scene.add(band);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 2.6), matC('#1d4f8f'));
+  cab.position.set(30 - 13.6, 1.7, h.z1 + 1.7);
+  this.scene.add(cab);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(h.x2 - h.x1 - 4, 0.06, 0.5), matC('#e0b23c'));
+  stripe.position.set((h.x1 + h.x2) / 2, 0.56, h.z1 + 7.6);
+  this.scene.add(stripe);
+  const turn = [], tvm = [], bench = [];
+  for (let i = 0; i < 6; i++) turn.push({ x: 21 + i * 2.6, y: 0.6, z: -16.6, sx: 0.5, sy: 1.2, sz: 1.5 });
+  for (let i = 0; i < 3; i++) tvm.push({ x: 16.5, y: 0.85, z: -20 - i * 2.2, sx: 0.8, sy: 1.7, sz: 0.7 });
+  for (let i = 0; i < 4; i++) bench.push({ x: 18 + i * 7, y: 0.45, z: h.z1 + 8.2, sx: 3.2, sy: 0.35, sz: 0.7 });
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#4a5058'), turn));
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#1f5fa8'), tvm));
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8a6b4a'), bench));
 
   // mosque dome + minaret
   const mcx = (MOSQUE.x1 + MOSQUE.x2) / 2, mcz = (MOSQUE.z1 + MOSQUE.z2) / 2;

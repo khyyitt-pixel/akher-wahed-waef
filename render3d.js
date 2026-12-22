@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyu394d';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyu394d';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyu394d';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyu394d';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyu394d';
+import * as THREE from './three.module.min.js?v=mxyu57s6';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyu57s6';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyu57s6';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyu57s6';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyu57s6';
 
 const DEG = Math.PI / 180;
 
@@ -665,6 +665,7 @@ export class World3D {
     const awColors = ['#b8432f', '#2f6b8f', '#c9a13a', '#3f7d5a', '#8a4a7a'];
     const awList = awnT.map((a) => ({ ...a, color: awColors[Math.floor(Math.random() * awColors.length)] }));
     this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), awList));
+  if (wallT.length) this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), wallT));
     this.buildingWindows = winT.length;
   }
 
@@ -718,7 +719,6 @@ export class World3D {
       }
     }
 
-    if (wallT.length) this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), wallT));
     this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), cars));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#3c4650'), cabins));
     this.scene.add(instanced(new THREE.CylinderGeometry(1, 1, 1, 8), matC('#22252a'), wheels));

@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxybn12f';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxybn12f';
-import { GLTFLoader } from './GLTFLoader.js?v=mxybn12f';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxybn12f';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxybn12f';
+import * as THREE from './three.module.min.js?v=mxybr468';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxybr468';
+import { GLTFLoader } from './GLTFLoader.js?v=mxybr468';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxybr468';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxybr468';
 
 const DEG = Math.PI / 180;
 
@@ -757,9 +757,10 @@ World3D.prototype.buildEffects = function () {
   this.zoneWall = null;
   // a thin boundary line on the ground, not a wide sky-coloured band that reads as a
   // misplaced quad when you stand next to it
+  // boundary marker: a warm hazard line, so nothing on the ground ever reads as sky
   this.zoneRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.992, 1, 128),
-    new THREE.MeshBasicMaterial({ color: 0x66c2ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.RingGeometry(0.994, 1, 128),
+    new THREE.MeshBasicMaterial({ color: 0xff6a3d, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })
   );
   this.zoneRing.rotation.x = -Math.PI / 2;
   this.zoneRing.position.y = 0.14;

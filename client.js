@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxy8azdu';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy8azdu';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy8azdu';
-import * as THREE from './three.module.min.js?v=mxy8azdu';
-import { SERVER_WS } from './config.js?v=mxy8azdu';
-import { SFX } from './audio.js?v=mxy8azdu';
+import { World3D } from './render3d.js?v=mxy8ct5z';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy8ct5z';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy8ct5z';
+import * as THREE from './three.module.min.js?v=mxy8ct5z';
+import { SERVER_WS } from './config.js?v=mxy8ct5z';
+import { SFX } from './audio.js?v=mxy8ct5z';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['ظل', 'صقر', 'نمر', 'فهد', 'ذئب', 'عقرب', 'بركان', 'عاصفة', 'سهم', 'خنجر', 'صخرة', 'ريح', 'شبح', 'رعد'];
@@ -192,6 +192,8 @@ function handleMsg(msg) {
 }
 
 function beginRound() {
+  if (S.world.zoneWall) { S.world.zoneWall.visible = true; S.world.zoneRing.visible = true; }
+  if (S.world.lootMed) { S.world.lootMed.visible = true; S.world.lootGun.visible = true; }
   S.endShown = false;
   S.kills = 0; S.dmgDone = 0;
   S.viewP.clear();
@@ -486,11 +488,15 @@ function updateCamera(dt) {
 }
 
 function attractCamera(dt) {
-  S.attract += dt * 0.06;
+  S.attract += dt * 0.05;
   const cam = S.world.camera;
-  const r = 62;
-  cam.position.set(Math.cos(S.attract) * r, 26 + Math.sin(S.attract * 0.7) * 5, Math.sin(S.attract) * r);
-  cam.lookAt(0, 8, 0);
+  const r = 30;
+  const a = S.attract;
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  cam.position.set(x, 13 + Math.sin(a * 1.3) * 2.5, z);
+  cam.lookAt(0, 4.5, 0);
+  if (S.world.zoneWall) { S.world.zoneWall.visible = false; S.world.zoneRing.visible = false; }
+  if (S.world.lootMed) { S.world.lootMed.visible = false; S.world.lootGun.visible = false; }
 }
 
 // ---------------------------------------------------------------- world update

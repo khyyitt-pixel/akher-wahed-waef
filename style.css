@@ -155,3 +155,17 @@ button{font-family:inherit;cursor:pointer;border:0;color:#fff}
 .logo{font-size:26px}
 .screen .big{padding:11px 18px;font-size:15px}
 #joyZone{width:46%;height:72%}
+
+/* the kill feed lives on the left under the exit button: it used to sit on the right
+   and print straight over the swap-weapon button */
+#feed{top:calc(78px + env(safe-area-inset-top));right:auto;left:10px;align-items:flex-start;max-width:44%}
+#feed div{border-right:0;border-left:2px solid #e05656}
+
+/* a 360 px tall landscape phone cannot fit the full home stack, so it tightens */
+body.short .screen{gap:5px;padding:6px 12px}
+body.short .logo{font-size:20px}
+body.short .tag,body.short .hint{display:none}
+body.short .screen .big{padding:8px 14px;font-size:14px}
+body.short input{padding:9px;font-size:15px}
+body.short .teamPick{margin:0}
+body.short .online{padding:3px 8px;font-size:11px}

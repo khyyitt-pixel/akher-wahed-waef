@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzagtlv';
-import { World3D, LITE } from './render3d.js?v=mxzagtlv';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzagtlv';
-import { SFX } from './audio.js?v=mxzagtlv';
-import { Recite } from './recite.js?v=mxzagtlv';
+import * as THREE from './three.module.min.js?v=mxzaio4y';
+import { World3D, LITE } from './render3d.js?v=mxzaio4y';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzaio4y';
+import { SFX } from './audio.js?v=mxzaio4y';
+import { Recite } from './recite.js?v=mxzaio4y';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -448,7 +448,7 @@ function spawnGroup(startIdx, cluster, n) {
 }
 
 const CLUSTERS = [
-  [-34, 6], [6, 10], [34, 8], [-16, 22], [26, 26], [-46, 30], [48, 34], [0, 38], [-26, 44], [22, 46],
+  [-14, 3], [7, 5], [15, 12], [-8, 14], [-19, 20], [10, 24], [-3, 28], [18, 30], [-23, 33], [4, 38],
 ];
 
 function buildCrowd() {

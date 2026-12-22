@@ -224,3 +224,6 @@ body.short #screenEnd .sub{font-size:11px}
 body.short #screenEnd h2{margin:0 0 4px;line-height:1.15}
 body.short #screenEnd .ghost{background:rgba(10,14,20,.82)}
 body.short #screenEnd .share{background:rgba(18,60,36,.9)}
+body.short #screenEnd{justify-content:flex-start;padding-top:12px}
+body.short #screenEnd .stats{max-width:420px}
+body.short #screenEnd .big,body.short #screenEnd .share,body.short #screenEnd .ghost{max-width:420px}

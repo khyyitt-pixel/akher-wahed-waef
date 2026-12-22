@@ -1,11 +1,11 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxyty91y';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyty91y';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyty91y';
-import * as THREE from './three.module.min.js?v=mxyty91y';
-import { SERVER_WS } from './config.js?v=mxyty91y';
-import { SFX } from './audio.js?v=mxyty91y';
-import { Recite } from './recite.js?v=mxyty91y';
+import { World3D } from './render3d.js?v=mxyu00oj';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyu00oj';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyu00oj';
+import * as THREE from './three.module.min.js?v=mxyu00oj';
+import { SERVER_WS } from './config.js?v=mxyu00oj';
+import { SFX } from './audio.js?v=mxyu00oj';
+import { Recite } from './recite.js?v=mxyu00oj';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -1175,6 +1175,7 @@ async function boot() {
   S.world = new World3D(gl);
   S.camSpot = camHook();
   const endParam = new URLSearchParams(location.search).get('end');
+  if (endParam) setTimeout(() => { try { endMatch({ youWon: endParam === 'win', winner: '', placement: endParam === 'win' ? 1 : 0, kills: 7, dmg: 640, survived: 412 }); } catch (e) {} }, 900);
   if (endParam) setTimeout(() => endMatch({ youWon: endParam === 'win', winner: '', placement: endParam === 'win' ? 1 : 0, kills: 7, dmg: 640, survived: 412 }), 900);
   if (S.camSpot) { document.getElementById('screenHome').classList.add('hide'); document.getElementById('screenHome').style.display='none'; }
   buildPlaneMesh();

@@ -1,11 +1,11 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxydecnx';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxydecnx';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxydecnx';
-import * as THREE from './three.module.min.js?v=mxydecnx';
-import { SERVER_WS } from './config.js?v=mxydecnx';
-import { SFX } from './audio.js?v=mxydecnx';
-import { Recite } from './recite.js?v=mxydecnx';
+import { World3D } from './render3d.js?v=mxys7859';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxys7859';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxys7859';
+import * as THREE from './three.module.min.js?v=mxys7859';
+import { SERVER_WS } from './config.js?v=mxys7859';
+import { SFX } from './audio.js?v=mxys7859';
+import { Recite } from './recite.js?v=mxys7859';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -254,7 +254,7 @@ function startSolo() {
   const m = newMatch();
   S.m = m; S.mode = 'solo'; S.meId = 'me';
   addPlayer(m, { id: 'me', name, team: 0 });
-  for (let i = 0; i < 11; i++) addPlayer(m, { id: 'b' + i, name: BOT_NAMES[i % BOT_NAMES.length], bot: true, team: i + 1 });
+  for (let i = 0; i < 20; i++) addPlayer(m, { id: 'b' + i, name: BOT_NAMES[i % BOT_NAMES.length], bot: true, team: i + 1 });
   beginRound();
   const me = m.players.get('me');
   S.me.x = me.x; S.me.z = me.z; S.me.y = me.y; S.me.state = me.state;
@@ -410,11 +410,14 @@ function updateInput(dt) {
   else wsSend({ t: 'input', mx: wx, mz: wz, fire: pack.fire, aim: a, jump: false, pick: pack.pick, reload: pack.reload, swap: pack.swap });
 }
 
+// the solo match runs on its own fixed 60 Hz clock, independent of the network
+// tick rate, so the player's own movement is simulated locally every frame
+const SOLO_TICK = 1 / 60;
 function stepSolo(dt) {
   S.stepAcc += dt;
-  const tick = CFG.tickMs / 1000;
+  const tick = SOLO_TICK;
   let guard = 0;
-  while (S.stepAcc >= tick && guard++ < 6) {
+  while (S.stepAcc >= tick && guard++ < 8) {
     updateInput(tick);
     step(S.m, tick);
     for (const e of drainEvents(S.m)) handleEvent(e);

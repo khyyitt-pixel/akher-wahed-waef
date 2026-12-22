@@ -89,16 +89,6 @@ button{font-family:inherit;cursor:pointer;border:0;color:#fff}
 #bigmap{width:min(78vh,86vw);height:min(78vh,86vw);border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(20,26,34,.9)}
 #mapClose{padding:10px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-weight:800}
 @keyframes rot{0%,40%{transform:rotate(0)}70%,100%{transform:rotate(90deg)}}
-@media (orientation:landscape){
-  #hpWrap{left:16px;bottom:calc(128px + env(safe-area-inset-bottom));width:132px;height:13px}
-  #weaponBox{bottom:calc(128px + env(safe-area-inset-bottom))}
-  #minimap{width:92px;height:92px;top:calc(40px + env(safe-area-inset-top))}
-  #fireBtn{width:86px;height:86px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom))}
-  #joyZone{width:46%;height:72%}
-  .screen{padding:10px 16px;gap:7px}
-  .logo{font-size:26px}
-  .screen .big{padding:11px 18px;font-size:15px}
-}
 
 #reloadBtn{position:absolute;right:calc(20px + 108px);bottom:calc(20px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;
   border:2px solid rgba(255,255,255,.45);background:rgba(30,40,54,.82);color:#f3ead7;font-weight:800;font-size:13px;z-index:6}
@@ -129,3 +119,31 @@ button{font-family:inherit;cursor:pointer;border:0;color:#fff}
   font-size:12px;font-family:inherit;font-weight:700}
 #reciteBtn.off{color:#8b93a1;border-color:rgba(255,255,255,.14)}
 #reciteBtn:before{content:'♪ ';opacity:.9}
+
+/* ---- HUD layout pass: one slot per control, sized for a thumb in landscape --
+   Everything here is measured against a 360 px tall landscape view and checked at
+   1280x720 as well. Right thumb column (bottom up): fire, reload, swap. Left thumb
+   owns the joystick corner and nothing else. Centre bottom carries the weapon and
+   health readouts. Top right is the two counters, with the minimap under them. */
+#topbar{top:calc(8px + env(safe-area-inset-top));right:10px;gap:5px}
+.pill{padding:4px 10px;font-size:11px}
+.pill b{font-size:13px}
+#minimap{top:calc(40px + env(safe-area-inset-top));right:10px;width:84px;height:84px}
+#feed{top:calc(132px + env(safe-area-inset-top));right:10px;max-width:46%;font-size:11px}
+#quitBtn{top:calc(8px + env(safe-area-inset-top));left:10px;padding:5px 10px;font-size:11px}
+
+#fireBtn{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:84px;height:84px;font-size:13px}
+#reloadBtn{right:14px;bottom:calc(106px + env(safe-area-inset-bottom));width:62px;height:44px;border-radius:14px;font-size:12px}
+#swapBtn{right:14px;bottom:calc(158px + env(safe-area-inset-bottom));padding:8px 12px;font-size:12px}
+#pickBtn{right:calc(14px + 92px);bottom:calc(14px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:12px}
+
+#weaponBox{right:auto;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));padding:4px 12px}
+#hpWrap{right:auto;left:50%;transform:translateX(-50%);bottom:calc(50px + env(safe-area-inset-bottom));width:140px;height:13px}
+#altBox{left:50%;bottom:calc(72px + env(safe-area-inset-bottom))}
+#jumpBtn{left:50%;right:auto;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:12px 26px;font-size:15px}
+
+/* recitation pill sits under the exit button, capped so it never reaches the
+   joystick, and the player panel is capped to the same width */
+#recite{top:calc(40px + env(safe-area-inset-top));left:10px;max-width:190px}
+#reciteBody{width:190px;max-width:190px;height:112px}
+#reciteBtn{padding:5px 10px;font-size:11px}

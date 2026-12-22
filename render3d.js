@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxydecnx';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxydecnx';
-import { GLTFLoader } from './GLTFLoader.js?v=mxydecnx';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxydecnx';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxydecnx';
+import * as THREE from './three.module.min.js?v=mxys7859';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxys7859';
+import { GLTFLoader } from './GLTFLoader.js?v=mxys7859';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxys7859';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxys7859';
 
 const DEG = Math.PI / 180;
 
@@ -1069,10 +1069,23 @@ function hash(s) {
   return h;
 }
 
+// the soldier model's own forward axis, so the body faces the direction it travels
+const HEAD_YAW = Math.PI * 1.5;
+
 World3D.prototype.updateCharacter = function (g, d, dt) {
   const u = g.userData;
   g.position.set(d.x, d.y, d.z);
-  g.rotation.y = Math.PI / 2 - d.ang;
+
+  // face the way he moves; aiming only decides it when he is standing still.
+  // the turn is eased, so the body swings round instead of snapping.
+  const spd = Math.hypot(d.vx || 0, d.vz || 0);
+  const want = spd > 0.7 ? Math.atan2(d.vz, d.vx) : d.ang;
+  if (u.heading === undefined || !isFinite(u.heading)) u.heading = want;
+  let dh = want - u.heading;
+  while (dh > Math.PI) dh -= Math.PI * 2;
+  while (dh < -Math.PI) dh += Math.PI * 2;
+  u.heading += dh * (1 - Math.exp(-dt * 16));
+  g.rotation.y = HEAD_YAW - u.heading;
 
   const moving = Math.hypot(d.vx || 0, d.vz || 0);
   u.walk += moving * dt * 2.4;

@@ -1,6 +1,6 @@
 // sim3d.mjs — third-person battle royale simulation (x/z ground plane, y = altitude).
 // Shared by the browser (solo) and the Durable Object (rooms).
-import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxydbzli';
+import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxydecnx';
 
 export const CFG = {
   tickMs: 50,
@@ -28,13 +28,17 @@ export const WEAPONS = {
 };
 export const RARITY = { common: '#cfd6dd', uncommon: '#5fd08a', rare: '#59a9ff', epic: '#c07bff' };
 
+// wait = seconds the zone holds that radius before the next shrink starts.
+// Nothing moves for the first five minutes, then every stage is slow: a whole
+// match can run past fifteen minutes without the circle ever hurrying anyone.
+// Kills never touch these numbers.
 export const ZONE_PHASES = [
-  { r: 150, wait: 40, shrink: 20 },
-  { r: 110, wait: 26, shrink: 18 },
-  { r: 78, wait: 20, shrink: 16 },
-  { r: 50, wait: 16, shrink: 14 },
-  { r: 28, wait: 12, shrink: 12 },
-  { r: 12, wait: 10, shrink: 10 },
+  { r: 150, wait: 300, shrink: 75 },
+  { r: 108, wait: 120, shrink: 60 },
+  { r: 74, wait: 100, shrink: 50 },
+  { r: 48, wait: 85, shrink: 42 },
+  { r: 26, wait: 70, shrink: 34 },
+  { r: 11, wait: 60, shrink: 28 },
 ];
 
 let seq = 1;

@@ -38,7 +38,7 @@ function trackUrl(track) {
 export const Recite = (() => {
   let box = null, body = null, btn = null, frame = null, widget = null;
   let apiState = 0;   // 0 not asked, 1 loading, 2 ready, 3 failed
-  let idx = 0, wantPlay = false, ready = false, on = true;
+  let idx = 0, wantPlay = false, ready = false, on = false;
 
   function remember() {
     try { localStorage.setItem(STORE_KEY, on ? '1' : '0'); } catch (e) {}
@@ -126,16 +126,18 @@ export const Recite = (() => {
     body = document.getElementById('reciteBody');
     btn = document.getElementById('reciteBtn');
     if (!box || !body || !btn) return;
-    try { on = localStorage.getItem(STORE_KEY) !== '0'; } catch (e) { on = true; }
+    // the panel starts collapsed to its pill; only an explicit open is remembered
+    try { on = localStorage.getItem(STORE_KEY) === '1'; } catch (e) { on = false; }
     paint();
     mount();
+    // the pill shows or hides the player itself; the recitation keeps playing either
+    // way, and the real pause button lives on the SoundCloud player inside the panel
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       on = !on;
-      wantPlay = on;
       paint();
       remember();
-      if (on) { mount(); if (ready) tryPlay(); } else if (widget) { try { widget.pause(); } catch (err) {} }
+      if (on) { mount(); wantPlay = true; if (ready) tryPlay(); }
     });
     // keep taps on the player from reaching the game's canvas/joystick
     ['pointerdown', 'touchstart', 'mousedown'].forEach((ev) =>
@@ -144,7 +146,6 @@ export const Recite = (() => {
 
   // called from the first tap into the game: audio must be audible from that gesture
   function start() {
-    if (!on) return;
     wantPlay = true;
     mount();
     if (ready) tryPlay();

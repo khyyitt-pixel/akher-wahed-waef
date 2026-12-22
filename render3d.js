@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyc4kq9';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyc4kq9';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyc4kq9';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyc4kq9';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyc4kq9';
+import * as THREE from './three.module.min.js?v=mxyc8hjt';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyc8hjt';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyc8hjt';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyc8hjt';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyc8hjt';
 
 const DEG = Math.PI / 180;
 
@@ -697,7 +697,7 @@ World3D.prototype.buildLandmarks = function () {
     sky.push({ x: Math.cos(a) * rr2, y: h / 2, z: Math.sin(a) * rr2, sx, sy: h, sz, ry, color: skyCols[i % skyCols.length] });
     skyRoof.push({ x: Math.cos(a) * rr2, y: h + 0.3, z: Math.sin(a) * rr2, sx: sx + 0.5, sy: 0.6, sz: sz + 0.5, ry, color: '#6f6049' });
   }
-  this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), sky));
+  this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ map: facadeTex(), flatShading: true }), sky));
   this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), skyRoof));
 
   // overhead laundry lines between the alley buildings
@@ -952,6 +952,34 @@ World3D.prototype.createCharacter = function (id, opts = {}) {
     const start = u.acts.Idle || u.acts.Walk;
     if (start) { start.reset().play(); u.cur = start.getClip().name; }
   }
+
+function facadeTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 256, 256);
+  const cols = 5, rows = 6;
+  const cw = 256 / cols, ch = 256 / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let k = 0; k < cols; k++) {
+      const x = k * cw + cw * 0.26, y = r * ch + ch * 0.22;
+      const w = cw * 0.46, h = ch * 0.42;
+      g.fillStyle = 'rgba(46,52,60,' + (0.55 + Math.random() * 0.3).toFixed(2) + ')';
+      g.fillRect(x, y, w, h);
+      g.fillStyle = 'rgba(255,255,255,0.55)';
+      g.fillRect(x - 2, y + h, w + 4, 3);
+    }
+  }
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = 'rgba(96,84,64,' + (0.03 + Math.random() * 0.07).toFixed(3) + ')';
+    g.fillRect(Math.random() * 256, Math.random() * 120, 1 + Math.random() * 3, 50 + Math.random() * 120);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
 
 function chuteCanopyGeo() {
   // panelled dome: alternate fabric colours per panel, shaded darker toward the rim,

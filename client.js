@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxyyoi0o';
-import { World3D } from './render3d.js?v=mxyyoi0o';
-import { GOVS, govByKey, districtSpec, CAIRO } from './gov.mjs?v=mxyyoi0o';
-import { SFX } from './audio.js?v=mxyyoi0o';
-import { Recite } from './recite.js?v=mxyyoi0o';
+import * as THREE from './three.module.min.js?v=mxyyr30g';
+import { World3D } from './render3d.js?v=mxyyr30g';
+import { GOVS, govByKey, districtSpec, CAIRO } from './gov.mjs?v=mxyyr30g';
+import { SFX } from './audio.js?v=mxyyr30g';
+import { Recite } from './recite.js?v=mxyyr30g';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -712,7 +712,6 @@ function errBox(msg) {
 }
 window.addEventListener('error', (e) => { (window.__errors = window.__errors || []).push(String(e.message || e)); errBox(e.message || e); });
 window.addEventListener('unhandledrejection', (e) => { (window.__errors = window.__errors || []).push('promise: ' + String(e.reason)); errBox('promise: ' + String(e.reason)); });
-boot();
 
 // ---------------------------------------------------------------- vehicles
 const VEH = {
@@ -771,7 +770,7 @@ function enterVehicle(v) {
   v.occupied = true;
   S.me.x = v.x; S.me.z = v.z;
   if (S.mate) { S.mate.x = v.x; S.mate.z = v.z; }
-  objective(S.target ? 'روح على ' + S.target.name : 'اتمشى بالمركبة', VEH[v.kind].label + ' · ' + Math.round(VEH[v.kind].speed * 2) + ' كم/س');
+  objective(S.target ? 'روح على ' + S.target.name : 'اتمشى بالمركبة', VEH[v.kind].label);
   banner('ركبت ' + VEH[v.kind].label, 1500, 'rgba(30,90,120,.92)');
 }
 
@@ -831,3 +830,5 @@ function spawnArrival(gov) {
   S.kosharyAt = { x: o.x + (k.x1 + k.x2) / 2, z: o.z + (k.z1 + k.z2) / 2 };
   objective('لفّه على ' + gov.name, 'خده على ' + (gov.landmark ? gov.landmark.name : 'أشهر مكان') + ' وبعدها كشري');
 }
+
+boot();

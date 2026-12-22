@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzc31uc';
-import { World3D, LITE } from './render3d.js?v=mxzc31uc';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzc31uc';
-import { SFX } from './audio.js?v=mxzc31uc';
-import { Recite } from './recite.js?v=mxzc31uc';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzc31uc';
+import * as THREE from './three.module.min.js?v=mxzc5j5e';
+import { World3D, LITE } from './render3d.js?v=mxzc5j5e';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzc5j5e';
+import { SFX } from './audio.js?v=mxzc5j5e';
+import { Recite } from './recite.js?v=mxzc5j5e';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzc5j5e';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -1121,9 +1121,12 @@ function makeVehicle(kind) {
     vmat('tukGlass', 0x9fc6d8, { transparent: true, opacity: 0.45 });
     const plateMat = new THREE.MeshLambertMaterial({ map: plateTexture('٢٩٤٧'), transparent: false });
     rig = buildRig([
-      [B(1.28, 0.52, 2.05), 'tukBody', 0, 0.74, 0],
-      [B(0.1, 0.95, 1.55), 'tukBody', 0.62, 1.18, -0.3],
-      [B(0.1, 0.95, 1.55), 'tukBody', -0.62, 1.18, -0.3],
+      [B(1.3, 0.5, 2.05), 'tukBody', 0, 0.62, 0],
+      [B(0.08, 0.42, 1.6), 'tukBody', 0.63, 0.98, -0.3],
+      [B(0.08, 0.42, 1.6), 'tukBody', -0.63, 0.98, -0.3],
+      [B(0.06, 0.5, 0.06), 'tukChrome', 0.63, 1.28, 0.42],
+      [B(0.06, 0.5, 0.06), 'tukChrome', -0.63, 1.28, 0.42],
+      [B(1.24, 0.06, 0.34), 'tukDark', 0, 0.42, -1.0],
       [B(1.42, 0.16, 2.0), 'tukBody', 0, 1.74, -0.2],
       [B(1.34, 0.34, 1.9), 'tukCloth', 0, 1.6, -0.22],
       [B(0.92, 0.72, 0.62), 'tukBody', 0, 0.98, 1.16],

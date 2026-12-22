@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxysihv8';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxysihv8';
-import { GLTFLoader } from './GLTFLoader.js?v=mxysihv8';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxysihv8';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxysihv8';
+import * as THREE from './three.module.min.js?v=mxysip8g';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxysip8g';
+import { GLTFLoader } from './GLTFLoader.js?v=mxysip8g';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxysip8g';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxysip8g';
 
 const DEG = Math.PI / 180;
 
@@ -1007,6 +1007,7 @@ World3D.prototype.createCharacter = function (id, opts = {}) {
     const s = this.charScale * (0.96 + (Math.abs(hash(id + 'h')) % 9) / 100);
     model.scale.setScalar(s);
     model.position.y = this.charFoot;
+    u.foot = this.charFoot;
     model.traverse((o) => {
       if (o.isMesh && o.geometry && o.geometry.index && o.geometry.index.count < 600) {
         // tiny second primitive on the soldier model (a visor detail): dropping it
@@ -1089,6 +1090,7 @@ World3D.prototype.updateCharacter = function (g, d, dt) {
 
   const moving = Math.hypot(d.vx || 0, d.vz || 0);
   u.walk += moving * dt * 2.4;
+  u.turn = dh / Math.max(dt, 0.001);
 
   const play = (name, speed) => {
     const a = u.acts && u.acts[name];
@@ -1148,9 +1150,17 @@ World3D.prototype.updateCharacter = function (g, d, dt) {
   if (u.chute) u.chute.visible = false;
   if (u.mixer) {
     u.mixer.timeScale = 1;
-    if (moving > 3.2) play('Run', Math.min(1.5, 0.7 + moving * 0.06));
-    else if (moving > 0.25) play('Walk', Math.min(1.6, 0.8 + moving * 0.12));
+    if (moving > 3.4) play('Run', Math.max(0.85, Math.min(1.9, moving / 5.2)));
+    else if (moving > 0.25) play('Walk', Math.max(0.7, Math.min(1.7, 0.75 + moving * 0.14)));
     else play('Idle', 1);
+  }
+  if (u.model && u.foot !== undefined) {
+    const amp = Math.min(1, moving / 6.4);
+    const bob = Math.abs(Math.sin(u.walk * 0.95)) * 0.05 * amp;
+    u.model.position.y = u.foot + bob;
+    const lean = Math.max(-0.26, Math.min(0.26, -u.turn * 0.035)) * Math.min(1, moving / 5);
+    u.model.rotation.z += (lean - u.model.rotation.z) * (1 - Math.exp(-dt * 9));
+    u.model.rotation.x += (amp * 0.1 - u.model.rotation.x) * (1 - Math.exp(-dt * 6));
   }
   pose();
   const rec = d.recoil || 0;

@@ -201,3 +201,7 @@ body.short .share{padding:8px 12px;font-size:12.5px}
 #sprintBtn.on{background:rgba(72,150,240,.92);color:#04121f;box-shadow:0 0 0 5px rgba(72,150,240,.22)}
 #pickBtn{right:calc(14px + 92px);bottom:calc(96px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:12px}
 #jumpBtn{bottom:calc(196px + env(safe-area-inset-bottom))}
+
+/* build stamp: small, in the corner of the home screen, so the phone can be told apart */
+#buildStamp{position:absolute;bottom:4px;left:6px;font-size:10px;color:rgba(220,228,238,.5);
+  font-family:ui-monospace,Menlo,monospace;letter-spacing:.5px;pointer-events:none;z-index:2}

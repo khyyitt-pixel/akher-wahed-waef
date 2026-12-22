@@ -20,6 +20,7 @@ for (const f of root) {
 let html = fs.readFileSync('index.html', 'utf8');
 html = html.replace(/(src="client\.js)(\?v=[a-z0-9]+)?"/g, `$1?v=${V}"`);
 html = html.replace(/(href="style\.css)(\?v=[a-z0-9]+)?"/g, `$1?v=${V}"`);
+html = html.replace(/(<div id="buildStamp">)[^<]*(<)/, `$1${V}$2`);
 fs.writeFileSync('index.html', html);
 
 let sw = fs.readFileSync('sw.js', 'utf8');

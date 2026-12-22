@@ -1,4 +1,4 @@
-const CACHE = 'a5er3d-mxy90ixx';
+const CACHE = 'a5er3d-mxy9e07b';
 const FILES = [
   './', './index.html', './style.css', './client.js', './render3d.js', './sim3d.mjs',
   './map3d.mjs', './audio.js', './config.js', './three.module.min.js',

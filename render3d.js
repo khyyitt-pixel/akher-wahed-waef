@@ -1,6 +1,6 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxy90ixx';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs?v=mxy90ixx';
+import * as THREE from './three.module.min.js?v=mxy9e07b';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxy9e07b';
 
 const DEG = Math.PI / 180;
 
@@ -37,6 +37,38 @@ function texMat(base, dots, count, size, repeat) {
   return new THREE.MeshLambertMaterial({ map: t });
 }
 
+function groundTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#cdb58c';
+  g.fillRect(0, 0, 512, 512);
+  const cols = ['#c3aa80', '#d7c39b', '#bfa77c', '#dbcaa6', '#b89e73', '#cdb894', '#c9ae83'];
+  // soft blended blobs, no hard edges
+  for (let i = 0; i < 240; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512, r = 18 + Math.random() * 95;
+    const col = cols[(Math.random() * cols.length) | 0];
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, col + 'b0');
+    gr.addColorStop(0.55, col + '58');
+    gr.addColorStop(1, col + '00');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  // gravel / grit speckle
+  for (let i = 0; i < 7000; i++) {
+    const v = Math.random();
+    g.fillStyle = v < 0.45 ? 'rgba(150,132,102,.35)' : v < 0.8 ? 'rgba(224,211,182,.4)' : 'rgba(108,94,72,.25)';
+    const r = 0.7 + Math.random() * 2.1;
+    g.fillRect(Math.random() * 512, Math.random() * 512, r, r);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(14, 14);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function instanced(geo, material, transforms) {
   const im = new THREE.InstancedMesh(geo, material, Math.max(1, transforms.length));
   const m4 = new THREE.Matrix4();
@@ -62,9 +94,9 @@ export class World3D {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setClearColor(0xc9b58e);
+    this.renderer.setClearColor(0xd8c49c);
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0xd9cdb4, 85, 310);
+    this.scene.fog = new THREE.Fog(0xe8d9b8, 110, 340);
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 400);
     this.camera.position.set(0, 12, 12);
     this.buildLights();
@@ -88,12 +120,12 @@ export class World3D {
   }
 
   buildLights() {
-    this.scene.add(new THREE.HemisphereLight(0xdceaf8, 0xa08a68, 0.92));
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.18));
-    const sun = new THREE.DirectionalLight(0xfff0cf, 0.78);
+    this.scene.add(new THREE.HemisphereLight(0xe4f0fb, 0xbb9f74, 1.12));
+    this.scene.add(new THREE.AmbientLight(0xfff4e0, 0.3));
+    const sun = new THREE.DirectionalLight(0xffeccb, 1.08);
     sun.position.set(85, 140, 55);
     this.scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xa9c2e0, 0.26);
+    const fill = new THREE.DirectionalLight(0xc4d6ea, 0.2);
     fill.position.set(-70, 50, -80);
     this.scene.add(fill);
   }
@@ -122,22 +154,34 @@ export class World3D {
 
   buildGround() {
     const base = new THREE.Mesh(new THREE.PlaneGeometry(MAP.size + 40, MAP.size + 40),
-      texMat('#cdb58c', ['#c4ab80', '#d6c199', '#bfa87e', '#dccba6', '#b59f78'], 1400, 2.2, 42));
+      new THREE.MeshLambertMaterial({ map: groundTexture() }));
     base.rotation.x = -Math.PI / 2;
     base.position.y = 0;
     this.scene.add(base);
 
-    // sand/dirt variation patches
-    const patches = [];
-    for (let i = 0; i < 70; i++) {
-      const x = (Math.random() - 0.5) * MAP.size, z = (Math.random() - 0.5) * MAP.size;
-      patches.push({ x, y: 0.006, z, rx: -Math.PI / 2, sx: 4 + Math.random() * 9, sy: 4 + Math.random() * 9, ry: Math.random() * 3 });
+    // large, very soft colour drifts so the ground never reads as one flat sheet
+    const drifts = [];
+    for (let i = 0; i < 26; i++) {
+      drifts.push({
+        x: (Math.random() - 0.5) * MAP.size, y: 0.004, z: (Math.random() - 0.5) * MAP.size,
+        rx: -Math.PI / 2, ry: Math.random() * 3,
+        sx: 18 + Math.random() * 26, sy: 18 + Math.random() * 26,
+      });
     }
-    const patch = new THREE.Mesh(new THREE.CircleGeometry(1, 8), matC('#c9b087'));
-    const pm = instanced(new THREE.CircleGeometry(1, 8), matC('#c9b087'), patches.map((p) => ({ ...p, rx: -Math.PI / 2 })));
-    this.scene.add(pm);
-    const pm2 = instanced(new THREE.CircleGeometry(1, 7), matC('#d8c49c'), patches.map((p) => ({ x: p.x + 2, y: 0.005, z: p.z + 2, rx: -Math.PI / 2, sx: p.sx * 0.6, sy: p.sy * 0.6 })));
-    this.scene.add(pm2);
+    this.scene.add(instanced(new THREE.CircleGeometry(1, 20), matC('#c6ad82', { transparent: true, opacity: 0.3, depthWrite: false }), drifts));
+    this.scene.add(instanced(new THREE.CircleGeometry(1, 20), matC('#d8c6a2', { transparent: true, opacity: 0.26, depthWrite: false }),
+      drifts.map((d) => ({ ...d, x: d.x + 9, z: d.z + 7, sx: d.sx * 0.55, sy: d.sy * 0.55 }))));
+
+    // low scrub and gravel spits away from the streets
+    const scrub = [], gravel = [];
+    for (let i = 0; i < 220; i++) {
+      const x = (Math.random() - 0.5) * (MAP.size + 20), z = (Math.random() - 0.5) * (MAP.size + 20);
+      if (blockedAt(x, z, 0.2)) continue;
+      if (Math.random() < 0.62) scrub.push({ x, y: 0.12, z, sx: 0.5 + Math.random() * 0.6, sy: 0.3 + Math.random() * 0.4, sz: 0.5 + Math.random() * 0.6, ry: Math.random() * 3 });
+      else gravel.push({ x, y: 0.03, z, rx: -Math.PI / 2, ry: Math.random() * 3, sx: 1.2 + Math.random() * 3.4, sy: 1 + Math.random() * 2.8 });
+    }
+    this.scene.add(instanced(new THREE.DodecahedronGeometry(1, 0), matC('#6f7a45'), scrub));
+    this.scene.add(instanced(new THREE.CircleGeometry(1, 14), matC('#b6a482', { transparent: true, opacity: 0.42, depthWrite: false }), gravel));
 
     // streets
     const roadT = [], alleyT = [], walkT = [];

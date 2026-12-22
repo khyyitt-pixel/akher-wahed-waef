@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxz6jkxk';
-import { World3D, LITE } from './render3d.js?v=mxz6jkxk';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz6jkxk';
-import { SFX } from './audio.js?v=mxz6jkxk';
-import { Recite } from './recite.js?v=mxz6jkxk';
+import * as THREE from './three.module.min.js?v=mxz6o9o1';
+import { World3D, LITE } from './render3d.js?v=mxz6o9o1';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz6o9o1';
+import { SFX } from './audio.js?v=mxz6o9o1';
+import { Recite } from './recite.js?v=mxz6o9o1';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -343,11 +343,30 @@ function buildGenericGate(gov) {
 }
 
 // ---------------------------------------------------------------- people
+let blobGeo = null, blobMat = null;
+function addBlobShadow(ch) {
+  if (!LITE) return;
+  if (!blobGeo) {
+    blobGeo = new THREE.CircleGeometry(0.55, 12);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const c2 = cv.getContext('2d');
+    const g = c2.createRadialGradient(32, 32, 2, 32, 32, 31);
+    g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.65, 'rgba(0,0,0,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c2.fillStyle = g; c2.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(cv);
+    blobMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+  }
+  const b = new THREE.Mesh(blobGeo, blobMat);
+  b.rotation.x = -Math.PI / 2; b.position.y = 0.03; b.renderOrder = 1;
+  ch.add(b);
+}
+
 function makePerson(id, opts = {}) {
   const key = opts.model || PEOPLE[Math.floor(Math.random() * PEOPLE.length)];
   let ch = S.world.makePerson(key, opts);
   if (!ch) ch = S.world.makeCivilian(opts);
   S.world.scene.add(ch);
+  addBlobShadow(ch);
   S.chars.set(id, ch);
   return ch;
 }

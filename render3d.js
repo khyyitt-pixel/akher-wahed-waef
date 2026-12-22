@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxz6jkxk';
-import { GLTFLoader } from './GLTFLoader.js?v=mxz6jkxk';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz6jkxk';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz6jkxk';
+import * as THREE from './three.module.min.js?v=mxz6o9o1';
+import { GLTFLoader } from './GLTFLoader.js?v=mxz6o9o1';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz6o9o1';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz6o9o1';
 
 const DEG = Math.PI / 180;
 
@@ -364,7 +364,7 @@ export class World3D {
     this.scene.add(new THREE.AmbientLight(0xfff2da, 0.16));
     const sun = new THREE.DirectionalLight(0xffe9c2, 1.25);
     sun.position.set(85, 140, 55);
-    sun.castShadow = true;
+    sun.castShadow = !LITE;   // the phone profile uses a cheap blob shadow instead
     sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
     const sc = sun.shadow.camera;
     const ext = LITE ? 34 : 70;

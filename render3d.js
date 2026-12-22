@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyarno7';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyarno7';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyarno7';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyarno7';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyarno7';
+import * as THREE from './three.module.min.js?v=mxyau3uf';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyau3uf';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyau3uf';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyau3uf';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyau3uf';
 
 const DEG = Math.PI / 180;
 
@@ -862,6 +862,12 @@ World3D.prototype.createCharacter = function (id, opts = {}) {
     model.scale.setScalar(s);
     model.position.y = this.charFoot;
     model.traverse((o) => {
+      if (o.isMesh && o.geometry && o.geometry.index && o.geometry.index.count < 600) {
+        // tiny second primitive on the soldier model (a visor detail): dropping it
+        // saves one draw call per fighter and is invisible at gameplay distance
+        o.visible = false;
+        return;
+      }
       if (o.isMesh) {
         o.frustumCulled = false;
         o.material = o.material.clone();

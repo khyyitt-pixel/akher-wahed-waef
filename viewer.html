@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#dcd6c8}#c{width:100%;height:100%;display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from './three.module.min.js';
+import { GLTFLoader } from './GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const file = q.get('m') || './models/humans/man_base_rigged.glb';
+const r = new THREE.WebGLRenderer({canvas: document.getElementById('c'), antialias:true});
+r.setSize(innerWidth, innerHeight);
+r.outputColorSpace = THREE.SRGBColorSpace;
+r.toneMapping = THREE.ACESFilmicToneMapping;
+r.toneMappingExposure = 1.0;
+const sc = new THREE.Scene();
+sc.background = new THREE.Color(0xcfd8e0);
+const cam = new THREE.PerspectiveCamera(38, innerWidth/innerHeight, 0.05, 100);
+cam.position.set(0.9, 1.35, 2.6); cam.lookAt(0, 0.95, 0);
+const sun = new THREE.DirectionalLight(0xfff3e0, 2.6); sun.position.set(2, 4, 3); sc.add(sun);
+sc.add(new THREE.HemisphereLight(0xbfd4e8, 0.35)); sc.add(new THREE.AmbientLight(0xffffff, 0.35));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(20,20), new THREE.MeshStandardMaterial({color:0xb9a887}));
+ground.rotation.x = -Math.PI/2; sc.add(ground);
+new GLTFLoader().load(file, (g) => {
+  sc.add(g.scene);
+  const clip = (g.animations||[]).find(a=>/walk/i.test(a.name)) || (g.animations||[])[0];
+  if (clip) { const mx = new THREE.AnimationMixer(g.scene); const ac = mx.clipAction(clip); ac.play(); ac.time = 0.6; mx.update(0.6); }
+  window.__ok = true;
+  r.render(sc, cam);
+}, undefined, (e) => { window.__err = String(e); });
+function loop(){ r.render(sc, cam); requestAnimationFrame(loop); }
+loop();
+</script></body></html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>آخر واحد واقف — 3D</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud2d"></canvas>
+
+<div id="hud" class="hide">
+  <div id="topbar">
+    <div class="pill"><b id="aliveCount">0</b> حي</div>
+    <div class="pill"><b id="killCount">0</b> قتل</div>
+  </div>
+  <canvas id="minimap" width="220" height="220"></canvas>
+  <div id="zonebar"><span id="zoneText">المنطقة</span></div>
+  <div id="feed"></div>
+  <div id="banner" class="hide"></div>
+  <div id="crosshair"><i></i></div>
+  <div id="dmgArcs"></div>
+
+  <div id="hpWrap">
+    <div id="hpBar"></div>
+    <span id="hpText">100</span>
+  </div>
+  <div id="weaponBox"><span id="wpnName">مسدس</span><span id="ammoText">∞</span></div>
+  <div id="altBox" class="hide"><span id="altText">130</span><small>متر</small></div>
+
+  <div id="joyZone"><div id="joyBase" class="hide"><div id="joyKnob"></div></div></div>
+  <button id="fireBtn" aria-label="اطلق"><span>اطلق</span></button>
+  <button id="jumpBtn" class="hide">اقفز</button>
+  <button id="quitBtn">خروج</button>
+</div>
+
+<div id="screenHome" class="screen">
+  <div class="logo">آخر واحد واقف</div>
+  <div class="tag">باتل رويال 3D في شوارع مصر</div>
+  <div class="online"><span id="onlineDot"></span><span id="onlineText">بيتحميل…</span></div>
+  <label class="field"><span>اسمك</span><input id="nameInput" maxlength="14" placeholder="اكتب اسمك" autocomplete="off"></label>
+  <button class="big" id="btnPublic">العب مع الناس <small>غرفة عامة</small></button>
+  <button class="big alt" id="btnSolo">العب لوحدك ضد البوتات</button>
+  <div class="row">
+    <button class="mid" id="btnRooms">غرفة مع أصحابك</button>
+    <button class="mid" id="btnBoard">أعلى النتائج</button>
+  </div>
+  <button class="share" id="btnShareHome">شارك اللعبة على واتساب</button>
+  <p class="hint">اسحب شمال للحركة، ويمين للتصويب. دوس اطلق.</p>
+</div>
+
+<div id="screenRooms" class="screen hide">
+  <h2>غرفة مع أصحابك</h2>
+  <button class="big" id="btnCreate">إنشاء غرفة</button>
+  <div class="or">أو</div>
+  <label class="field"><span>كود الغرفة</span><input id="codeInput" maxlength="4" placeholder="K7QF" autocapitalize="characters" autocomplete="off"></label>
+  <button class="big alt" id="btnJoin">دخول بكود</button>
+  <p id="roomErr" class="err"></p>
+  <button class="ghost" id="btnBackHome">رجوع</button>
+</div>
+
+<div id="screenLobby" class="screen hide">
+  <h2>غرفة <span id="lobbyCode" class="code"></span></h2>
+  <p class="sub" id="lobbyHint">ابعت الكود لأصحابك</p>
+  <div id="lobbyCount" class="count">0</div>
+  <ul id="lobbyList"></ul>
+  <button class="big" id="btnStart">ابدأ المباراة</button>
+  <button class="share" id="btnShareLobby">شارك على واتساب</button>
+  <button class="ghost" id="btnLeaveLobby">اخرج من الغرفة</button>
+</div>
+
+<div id="screenEnd" class="screen hide">
+  <h2 id="endTitle">خلصت</h2>
+  <div id="endStats" class="stats"></div>
+  <p id="endNext" class="sub"></p>
+  <button class="big" id="btnAgain">العب تاني</button>
+  <button class="share" id="btnShareEnd">شارك على واتساب</button>
+  <button class="ghost" id="btnEndHome">القائمة الرئيسية</button>
+</div>
+
+<div id="screenBoard" class="screen hide">
+  <h2>أعلى النتائج</h2>
+  <ul id="boardList"></ul>
+  <p id="boardNote" class="hint"></p>
+  <button class="ghost" id="btnBoardBack">رجوع</button>
+</div>
+
+<div id="loading" class="screen hide">
+  <div class="spinner"></div>
+  <p id="loadingText">بيتحمّل…</p>
+</div>
+
+<script type="module" src="client.js"></script>
+</body>
+</html>

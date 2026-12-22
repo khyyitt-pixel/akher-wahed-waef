@@ -1,0 +1,10 @@
+{
+  "name": "akher-wahed-waef",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-11-01",
+  "durable_objects": {
+    "bindings": [{ "name": "ARENA", "class_name": "Arena" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Arena"] }],
+  "observability": { "enabled": true }
+}

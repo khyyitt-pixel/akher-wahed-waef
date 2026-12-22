@@ -248,6 +248,25 @@ for (let i = 0; i < 8; i++) {
   if (!blockedAt(x, z, 0.8) && roomFor(x, z, 1.6)) { addProp(rng() < 0.5 ? 'crate' : 'cart', x, z, rng() * 3); placed.push({ x, z, r: 1.0 }); }
 }
 
+// ---- Cairo street furniture: tuk-tuks, vendor stalls, mosque loudspeaker ---
+const TUK_COLORS = ['#2f6b4f', '#8a3a2f', '#2f4f7a', '#7a6a2f', '#3f3f46'];
+const tukSpots = [[0, 9.6], [0, -9.6], [30, 9.6], [-30, -9.6], [62, 9.6], [-62, 9.6],
+  [9.6, 34], [-9.6, -34], [9.6, 72], [-9.6, 72], [96, -9.6], [-96, 9.6], [30, 44], [-30, 44]];
+for (const [x, z] of tukSpots) {
+  if (blockedAt(x, z, 1.2)) continue;
+  addProp('tuk', x + rr(-1.2, 1.2), z + rr(-1.2, 1.2), (x === 0 ? 0 : Math.PI / 2) + rr(-0.25, 0.25), { color: pick(TUK_COLORS) });
+}
+const stallSpots = [[-22, -12], [-40, -12], [-26, 12], [24, -12], [44, 12], [66, 12],
+  [-8, 24], [8, -24], [-64, 12], [12, 64], [-12, 64], [88, 12]];
+for (const [x, z] of stallSpots) {
+  if (blockedAt(x, z, 1.2)) continue;
+  addProp('stall', x + rr(-1, 1), z + rr(-1, 1), rr(-0.2, 0.2), { color: pick(['#b8432f', '#2f6b8f', '#c9a13a', '#3f7d5a']) });
+}
+// mosque loudspeakers on the minaret and the roof corners
+for (const [x, z] of [[MOSQUE.x1 + 3, MOSQUE.z1 + 3], [MOSQUE.x2 - 3, MOSQUE.z1 + 3], [MOSQUE.x1 + 3, MOSQUE.z2 - 3], [MOSQUE.x2 - 3, MOSQUE.z2 - 3]]) {
+  addProp('speaker', x, z, 0);
+}
+
 // solid props block movement
 for (const p of PROPS) {
   if (p.type === 'car') solid(p.x - 1.1, p.z - 2.3, p.x + 1.1, p.z + 2.3);
@@ -255,6 +274,8 @@ for (const p of PROPS) {
   else if (p.type === 'barrel') solid(p.x - 0.35, p.z - 0.35, p.x + 0.35, p.z + 0.35);
   else if (p.type === 'cart') solid(p.x - 1, p.z - 0.6, p.x + 1, p.z + 0.6);
   else if (p.type === 'palm' || p.type === 'tree') solid(p.x - 0.35, p.z - 0.35, p.x + 0.35, p.z + 0.35);
+  else if (p.type === 'tuk') solid(p.x - 1.0, p.z - 1.5, p.x + 1.0, p.z + 1.5);
+  else if (p.type === 'stall') solid(p.x - 1.1, p.z - 0.8, p.x + 1.1, p.z + 0.8);
 }
 
 // ---- signage (canvas-drawn, free) -----------------------------------------
@@ -273,6 +294,12 @@ export const SIGNS = [
   { text: 'الخط الأول · حلوان ← المرج', x: 34, y: 5.4, z: -35.4, rot: 0, w: 13, h: 1.2, bg: '#1d4f8f', fg: '#ffffff' },
   { text: 'السيدة زينب', x: 20, y: 4.6, z: -20.4, rot: Math.PI / 2, w: 6, h: 1.1, bg: '#f2f2f2', fg: '#1d4f8f' },
   { text: 'اتجاه القطار ←', x: 30, y: 2.9, z: -33.2, rot: 0, w: 6, h: 0.9, bg: '#e0b23c', fg: '#2a1b06' },
+  { text: 'قهوة الأمانة', x: -50, y: 4.0, z: 12.2, rot: 0, w: 8, h: 1.7, bg: '#4a2c1a', fg: '#f6e3b8' },
+  { text: 'عصير مانجو · فطير', x: 44, y: 3.8, z: -12.2, rot: 0, w: 8, h: 1.6, bg: '#d4691f', fg: '#fff6e0' },
+  { text: 'ساندوتش فلافل', x: 66, y: 3.6, z: 12.2, rot: Math.PI, w: 7, h: 1.5, bg: '#2f7d32', fg: '#f7f3df' },
+  { text: 'مطعم كشري', x: -26, y: 3.7, z: -12.2, rot: 0, w: 7.5, h: 1.6, bg: '#c0392b', fg: '#fff8e7' },
+  { text: 'بوفيه · Buffet', x: 24, y: 3.5, z: 12.2, rot: Math.PI, w: 7, h: 1.4, bg: '#1d4f8f', fg: '#ffffff' },
+  { text: 'مخبز الفطير', x: -64, y: 3.6, z: 12.2, rot: Math.PI, w: 7, h: 1.5, bg: '#e0b23c', fg: '#3a2a10' },
 ];
 
 // ---- loot ------------------------------------------------------------------

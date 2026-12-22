@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyte0pz';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyte0pz';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyte0pz';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyte0pz';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyte0pz';
+import * as THREE from './three.module.min.js?v=mxyth0na';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyth0na';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyth0na';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyth0na';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyth0na';
 
 const DEG = Math.PI / 180;
 
@@ -268,6 +268,7 @@ export class World3D {
     this.buildBuildings();
     this.buildProps();
     this.buildSigns();
+    this.buildPeds();
     this.buildLandmarks();
     this.buildEffects();
     this.resize();
@@ -642,6 +643,7 @@ export class World3D {
 
   buildProps() {
     const cars = [], cabins = [], wheels = [], crates = [], barrels = [], tires = [], trash = [], carts = [], trunks = [], fronds = [], benches = [];
+    const tuks = [], tukTops = [], stalls = [], stallTops = [], speakers = [];
     for (const p of PROPS) {
       const ry = p.rot || 0;
       if (p.type === 'car') {
@@ -650,6 +652,20 @@ export class World3D {
         const c = Math.cos(ry), s = Math.sin(ry);
         for (const [ox, oz] of [[-0.95, -1.4], [0.95, -1.4], [-0.95, 1.4], [0.95, 1.4]]) {
           wheels.push({ x: p.x + ox * c - oz * s, y: 0.34, z: p.z + ox * s + oz * c, ry, rz: Math.PI / 2, sx: 0.34, sy: 0.34, sz: 0.24 });
+        }
+      } else if (p.type === 'tuk') {
+        tuks.push({ x: p.x, y: 0.75, z: p.z, ry, sx: 1.5, sy: 1.1, sz: 2.6, color: p.color || '#2f6b4f' });
+        tukTops.push({ x: p.x, y: 1.62, z: p.z, ry, sx: 1.6, sy: 0.14, sz: 2.7 });
+        const c = Math.cos(ry), sn = Math.sin(ry);
+        for (const [ox, oz] of [[-0.8, -1.0], [0.8, -1.0], [0, 1.05]]) {
+          wheels.push({ x: p.x + ox * c - oz * sn, y: 0.3, z: p.z + ox * sn + oz * c, ry, rz: Math.PI / 2, sx: 0.3, sy: 0.3, sz: 0.18 });
+        }
+      } else if (p.type === 'stall') {
+        stalls.push({ x: p.x, y: 0.55, z: p.z, ry, sx: 2.0, sy: 0.8, sz: 1.0 });
+        stallTops.push({ x: p.x, y: 2.05, z: p.z, ry, rz: 0.16, sx: 2.4, sy: 0.08, sz: 1.5, color: p.color || '#b8432f' });
+      } else if (p.type === 'speaker') {
+        for (const [dx, dz, r] of [[0, 0, 0], [0.9, 0, Math.PI / 2], [-0.9, 0, -Math.PI / 2]]) {
+          speakers.push({ x: p.x + dx, y: 7.6, z: p.z + dz, ry: r, rz: Math.PI / 2, sx: 0.5, sy: 0.7, sz: 0.5 });
         }
       } else if (p.type === 'crate') {
         crates.push({ x: p.x, y: 0.45, z: p.z, ry, sx: 0.9, sy: 0.9, sz: 0.9 });
@@ -686,6 +702,11 @@ export class World3D {
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8a7052'), benches));
     this.scene.add(instanced(new THREE.CylinderGeometry(0.5, 0.7, 1, 6), matC('#6b5136'), trunks));
     this.scene.add(instanced(new THREE.ConeGeometry(1, 1, 6), matC('#5c7a45'), fronds));
+    this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), tuks));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#23262b'), tukTops));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8a6a44'), stalls));
+    this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), stallTops));
+    this.scene.add(instanced(new THREE.ConeGeometry(0.6, 1, 8), matC('#3a3f45'), speakers));
   }
 }
 
@@ -1191,6 +1212,69 @@ World3D.prototype.updateCharacter = function (g, d, dt) {
   }
 };
 
+World3D.prototype.buildPeds = function () {
+  const cols = ['#2f3b4a', '#5a3a2c', '#3a5a44', '#6b4a5a', '#4a4a52', '#7a5a3a', '#2f4a5a', '#5a5246'];
+  const peds = [];
+  for (let i = 0; i < 54; i++) {
+    const horiz = Math.random() < 0.6;
+    const lane = (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random() * 4.4);
+    const along = -108 + Math.random() * 216;
+    peds.push({
+      horiz, lane, along,
+      dir: Math.random() < 0.5 ? -1 : 1,
+      speed: 1.1 + Math.random() * 0.8,
+      ph: Math.random() * 6.28,
+      h: 0.92 + Math.random() * 0.18,
+      color: cols[i % cols.length],
+    });
+  }
+  this.peds = peds;
+  const bodyGeo = new THREE.BoxGeometry(0.42, 1.0, 0.3);
+  const headGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
+  const bodyMat = new THREE.MeshLambertMaterial({ flatShading: true });
+  const headMat = new THREE.MeshLambertMaterial({ color: 0x8a6a52, flatShading: true });
+  this.pedBodies = new THREE.InstancedMesh(bodyGeo, bodyMat, peds.length);
+  this.pedHeads = new THREE.InstancedMesh(headGeo, headMat, peds.length);
+  this.pedBodies.frustumCulled = false;
+  this.pedHeads.frustumCulled = false;
+  const col = new THREE.Color();
+  peds.forEach((p, i) => { col.set(p.color); this.pedBodies.setColorAt(i, col); });
+  this.scene.add(this.pedBodies);
+  this.scene.add(this.pedHeads);
+  this._pedT = 0;
+  this.updatePeds(0);
+};
+
+World3D.prototype.updatePeds = function (dt) {
+  if (!this.peds) return;
+  this._pedT += dt;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
+  this.peds.forEach((p, i) => {
+    p.along += p.dir * p.speed * dt;
+    if (p.along > 108) { p.along = 108; p.dir = -1; }
+    if (p.along < -108) { p.along = -108; p.dir = 1; }
+    const x = p.horiz ? p.along : p.lane;
+    const z = p.horiz ? p.lane : p.along;
+    const bob = Math.sin(this._pedT * 6 * p.speed + p.ph) * 0.035;
+    const ry = p.horiz ? (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (p.dir > 0 ? 0 : Math.PI);
+    e.set(0, ry, 0); q.setFromEuler(e);
+    v.set(x, p.h * 0.5 + 0.05 + bob, z);
+    sc.set(1, p.h, 1);
+    m4.compose(v, q, sc);
+    this.pedBodies.setMatrixAt(i, m4);
+    v.set(x, p.h + 0.2 + bob, z);
+    sc.set(1, 1, 1);
+    m4.compose(v, q, sc);
+    this.pedHeads.setMatrixAt(i, m4);
+  });
+  this.pedBodies.instanceMatrix.needsUpdate = true;
+  this.pedHeads.instanceMatrix.needsUpdate = true;
+};
+
 World3D.prototype.render = function () {
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - (this._lastRender || now)) / 1000);
+  this._lastRender = now;
+  this.updatePeds(dt);
   this.renderer.render(this.scene, this.camera);
 };

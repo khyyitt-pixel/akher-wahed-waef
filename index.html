@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=mxyv5a90">
+<link rel="stylesheet" href="style.css?v=mxyy17xd">
 </head>
 <body>
 <div id="stage">
@@ -52,7 +52,7 @@
 </div>
 
 <div id="screenHome" class="screen">
-  <div id="buildStamp">mxyv5a90</div>
+  <div id="buildStamp">mxyy17xd</div>
   <div class="logo">آخر واحد واقف</div>
   <div class="tag">باتل رويال 3D في شوارع مصر</div>
   <div class="online"><span id="onlineDot"></span><span id="onlineText">بيتحميل…</span></div>
@@ -117,13 +117,25 @@
 </div>
 
 <div id="recite">
+  <div id="reciteRow">
+    <button id="reciteBtn" aria-pressed="true" aria-label="الإلقاء">الإلقاء</button>
+    <button id="poemsBtn" aria-expanded="false" aria-label="القصايد">القصايد</button>
+  </div>
+  <div id="poemPanel" class="hide">
+    <div id="poemHead"><b>قصايد أسامة الواعظ</b><button id="poemClose" aria-label="اقفل">×</button></div>
+    <div id="poemNow"></div>
+    <div id="poemNav">
+      <button id="poemPrev">اللي قبلها</button>
+      <button id="poemNext">اللي بعدها</button>
+    </div>
+    <ol id="poemList"></ol>
+  </div>
   <div id="reciteBody"></div>
-  <button id="reciteBtn" aria-pressed="true" aria-label="الإلقاء">الإلقاء</button>
 </div>
 
 
 </div>
 
-<script type="module" src="client.js?v=mxyv5a90"></script>
+<script type="module" src="client.js?v=mxyy17xd"></script>
 </body>
 </html>

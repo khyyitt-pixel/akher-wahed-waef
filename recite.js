@@ -37,6 +37,7 @@ function trackUrl(track) {
 
 export const Recite = (() => {
   let box = null, body = null, btn = null, frame = null, widget = null;
+  let panel = null, listEl = null, nowEl = null, poemsBtn = null;
   let apiState = 0;   // 0 not asked, 1 loading, 2 ready, 3 failed
   let idx = 0, wantPlay = false, ready = false, on = false;
 
@@ -73,10 +74,46 @@ export const Recite = (() => {
 
   // advance by pointing the frame at the next track (a plain iframe load; no API call
   // that can stall) — the frame's load event re-binds the widget and READY restarts it
-  function next() {
-    idx = (idx + 1) % RECITE_PLAYLIST.length;
+  function load(i) {
+    idx = ((i % RECITE_PLAYLIST.length) + RECITE_PLAYLIST.length) % RECITE_PLAYLIST.length;
+    paintList();
     if (!frame) return;
     try { frame.src = trackUrl(RECITE_PLAYLIST[idx].track); } catch (e) {}
+  }
+
+  function next() { load(idx + 1); }
+  function prev() { load(idx - 1); }
+
+  function jumpTo(i) {
+    wantPlay = true;
+    if (!on) { on = true; paint(); remember(); mount(); }
+    load(i);
+    if (ready) tryPlay();
+  }
+
+  function paintList() {
+    if (nowEl) nowEl.textContent = RECITE_PLAYLIST[idx].title;
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    RECITE_PLAYLIST.forEach((p, i) => {
+      const li = document.createElement('li');
+      if (i === idx) li.className = 'on';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = (i === idx ? '▸ ' : '') + p.title;
+      b.addEventListener('click', (e) => { e.stopPropagation(); jumpTo(i); });
+      li.appendChild(b);
+      listEl.appendChild(li);
+    });
+    const cur = listEl.querySelector('li.on');
+    if (cur && cur.scrollIntoView) { try { cur.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+  }
+
+  function openPanel(open) {
+    if (!panel) return;
+    panel.classList.toggle('hide', !open);
+    if (poemsBtn) poemsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) paintList();
   }
 
   function bind() {
@@ -125,11 +162,16 @@ export const Recite = (() => {
     box = document.getElementById('recite');
     body = document.getElementById('reciteBody');
     btn = document.getElementById('reciteBtn');
+    panel = document.getElementById('poemPanel');
+    listEl = document.getElementById('poemList');
+    nowEl = document.getElementById('poemNow');
+    poemsBtn = document.getElementById('poemsBtn');
     if (!box || !body || !btn) return;
     // always starts collapsed to its pill, whatever an earlier session chose
     on = false;
     paint();
     mount();
+    paintList();
     // the pill shows or hides the player itself; the recitation keeps playing either
     // way, and the real pause button lives on the SoundCloud player inside the panel
     btn.addEventListener('click', (e) => {
@@ -139,6 +181,18 @@ export const Recite = (() => {
       remember();
       if (on) { mount(); wantPlay = true; if (ready) tryPlay(); }
     });
+    if (poemsBtn) {
+      poemsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openPanel(panel.classList.contains('hide'));
+      });
+    }
+    const close = document.getElementById('poemClose');
+    if (close) close.addEventListener('click', (e) => { e.stopPropagation(); openPanel(false); });
+    const nx = document.getElementById('poemNext');
+    const pv = document.getElementById('poemPrev');
+    if (nx) nx.addEventListener('click', (e) => { e.stopPropagation(); next(); });
+    if (pv) pv.addEventListener('click', (e) => { e.stopPropagation(); prev(); });
     // keep taps on the player from reaching the game's canvas/joystick
     ['pointerdown', 'touchstart', 'mousedown'].forEach((ev) =>
       box.addEventListener(ev, (e) => e.stopPropagation()));
@@ -151,5 +205,5 @@ export const Recite = (() => {
     if (ready) tryPlay();
   }
 
-  return { init, start };
+  return { init, start, list: () => RECITE_PLAYLIST, currentIndex: () => idx, jumpTo, next, prev };
 })();

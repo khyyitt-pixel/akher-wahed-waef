@@ -227,3 +227,25 @@ body.short #screenEnd .share{background:rgba(18,60,36,.9)}
 body.short #screenEnd{justify-content:flex-start;padding-top:12px}
 body.short #screenEnd .stats{max-width:420px}
 body.short #screenEnd .big,body.short #screenEnd .share,body.short #screenEnd .ghost{max-width:420px}
+
+/* ---- poem picker: flip to any recitation he wants ---------------------- */
+#reciteRow{display:flex;gap:6px;pointer-events:auto}
+#reciteBtn,#poemsBtn{border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;
+  background:rgba(12,17,24,.78);border:1px solid rgba(255,255,255,.18);color:#f3ead7;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#reciteBtn.off{color:#8d97a4}
+#poemsBtn{border-color:rgba(224,178,60,.55);color:#ffd479}
+#poemPanel{pointer-events:auto;width:min(78vw,262px);max-height:min(52vh,300px);display:flex;flex-direction:column;gap:6px;
+  background:rgba(8,12,18,.9);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:9px 10px 8px;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#poemHead{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#ffd479}
+#poemHead button{background:transparent;color:#9aa3b0;font-size:18px;line-height:1;padding:0 4px}
+#poemNow{font-size:11.5px;color:#cfd8e4;line-height:1.5;min-height:17px}
+#poemNav{display:flex;gap:6px}
+#poemNav button{flex:1;padding:7px 6px;border-radius:10px;font-size:12px;font-weight:800;
+  background:rgba(224,178,60,.16);border:1px solid rgba(224,178,60,.5);color:#ffe1a3}
+#poemList{list-style:none;margin:0;padding:0;overflow:auto;display:flex;flex-direction:column;gap:3px;-webkit-overflow-scrolling:touch}
+#poemList li{margin:0}
+#poemList button{width:100%;text-align:right;padding:7px 8px;border-radius:9px;font-size:11.5px;line-height:1.45;
+  background:rgba(255,255,255,.05);border:1px solid transparent;color:#dfe6ef}
+#poemList li.on button{background:rgba(224,178,60,.22);border-color:rgba(224,178,60,.7);color:#ffeec2;font-weight:800}

@@ -1,6 +1,6 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxy8xi2s';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs?v=mxy8xi2s';
+import * as THREE from './three.module.min.js?v=mxy90ixx';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs?v=mxy90ixx';
 
 const DEG = Math.PI / 180;
 
@@ -527,11 +527,23 @@ World3D.prototype.buildEffects = function () {
   }
 
   // zone wall + ground ring
+  // zone wall: a low haze that fades out with height, so standing inside the zone
+  // does not paint a blue band across the sky
+  const zwTex = (() => {
+    const c = document.createElement('canvas'); c.width = 4; c.height = 64;
+    const g = c.getContext('2d');
+    const lg = g.createLinearGradient(0, 64, 0, 0);
+    lg.addColorStop(0, 'rgba(150,215,255,1)');
+    lg.addColorStop(0.5, 'rgba(110,185,255,0.45)');
+    lg.addColorStop(1, 'rgba(90,165,255,0)');
+    g.fillStyle = lg; g.fillRect(0, 0, 4, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
   this.zoneWall = new THREE.Mesh(
-    new THREE.CylinderGeometry(1, 1, 70, 64, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    new THREE.CylinderGeometry(1, 1, 22, 64, 1, true),
+    new THREE.MeshBasicMaterial({ map: zwTex, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })
   );
-  this.zoneWall.position.y = 35;
+  this.zoneWall.position.y = 11;
   this.scene.add(this.zoneWall);
   this.zoneRing = new THREE.Mesh(
     new THREE.RingGeometry(0.97, 1, 64),
@@ -552,11 +564,11 @@ World3D.prototype.buildEffects = function () {
 };
 
 World3D.prototype.setZone = function (x, z, r) {
-  this.zoneWall.position.set(x, 35, z);
+  this.zoneWall.position.set(x, 11, z);
   this.zoneWall.scale.set(r, 1, r);
   this.zoneRing.position.set(x, 0.12, z);
   this.zoneRing.scale.set(r, r, r);
-  const pulse = 0.12 + 0.06 * Math.sin(performance.now() / 420);
+  const pulse = 0.44 + 0.14 * Math.sin(performance.now() / 420);
   this.zoneWall.material.opacity = pulse;
 };
 

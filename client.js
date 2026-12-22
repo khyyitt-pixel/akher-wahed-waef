@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxy8xi2s';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy8xi2s';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy8xi2s';
-import * as THREE from './three.module.min.js?v=mxy8xi2s';
-import { SERVER_WS } from './config.js?v=mxy8xi2s';
-import { SFX } from './audio.js?v=mxy8xi2s';
+import { World3D } from './render3d.js?v=mxy90ixx';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy90ixx';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy90ixx';
+import * as THREE from './three.module.min.js?v=mxy90ixx';
+import { SERVER_WS } from './config.js?v=mxy90ixx';
+import { SFX } from './audio.js?v=mxy90ixx';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['ظل', 'صقر', 'نمر', 'فهد', 'ذئب', 'عقرب', 'بركان', 'عاصفة', 'سهم', 'خنجر', 'صخرة', 'ريح', 'شبح', 'رعد'];

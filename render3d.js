@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyappev';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyappev';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyappev';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyappev';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyappev';
+import * as THREE from './three.module.min.js?v=mxyarno7';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyarno7';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyarno7';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyarno7';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyarno7';
 
 const DEG = Math.PI / 180;
 
@@ -38,6 +38,21 @@ function texMat(base, dots, count, size, repeat) {
   const t = speckleTex(base, dots, count, size);
   t.repeat.set(repeat, repeat);
   return new THREE.MeshLambertMaterial({ map: t });
+}
+
+function softDiscTex(color) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, color + 'e0');
+  gr.addColorStop(0.55, color + '70');
+  gr.addColorStop(1, color + '00');
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(64, 64, 64, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 function stuccoTex() {
@@ -237,8 +252,10 @@ export class World3D {
         sx: 18 + Math.random() * 26, sy: 18 + Math.random() * 26,
       });
     }
-    this.scene.add(instanced(new THREE.CircleGeometry(1, 20), matC('#c6ad82', { transparent: true, opacity: 0.3, depthWrite: false }), drifts));
-    this.scene.add(instanced(new THREE.CircleGeometry(1, 20), matC('#d8c6a2', { transparent: true, opacity: 0.26, depthWrite: false }),
+    this.scene.add(instanced(new THREE.CircleGeometry(1, 20),
+      new THREE.MeshBasicMaterial({ map: softDiscTex('#c0a67a'), transparent: true, opacity: 0.55, depthWrite: false }), drifts));
+    this.scene.add(instanced(new THREE.CircleGeometry(1, 20),
+      new THREE.MeshBasicMaterial({ map: softDiscTex('#e0cfa8'), transparent: true, opacity: 0.5, depthWrite: false }),
       drifts.map((d) => ({ ...d, x: d.x + 9, z: d.z + 7, sx: d.sx * 0.55, sy: d.sy * 0.55 }))));
 
     // low scrub and gravel spits away from the streets

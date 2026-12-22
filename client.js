@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzakly7';
-import { World3D, LITE } from './render3d.js?v=mxzakly7';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzakly7';
-import { SFX } from './audio.js?v=mxzakly7';
-import { Recite } from './recite.js?v=mxzakly7';
+import * as THREE from './three.module.min.js?v=mxzamh5w';
+import { World3D, LITE } from './render3d.js?v=mxzamh5w';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzamh5w';
+import { SFX } from './audio.js?v=mxzamh5w';
+import { Recite } from './recite.js?v=mxzamh5w';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -468,7 +468,11 @@ function buildCrowd() {
     spawnTourist(i++, false, null, 'vendor', { x: o.x - 12.4, z: o.z + GATE_Z - 31 });
     spawnTourist(i++, false, null, 'buyer', { x: o.x - 10.1, z: o.z + GATE_Z - 31 });
   }
-  const groups = LITE ? [[-34, 6], [6, 10], [34, 8], [-16, 22], [26, 26]] : CLUSTERS;
+  // a trio right at the gate, so the first thing he sees walking in is people
+  spawnGroup(i, [-3, -6], 3); i += 3;
+  spawnTourist(i++, true, [-9, -2], 'walk');
+  spawnTourist(i++, true, [8, 0], 'walk');
+  const groups = LITE ? [[-14, 3], [7, 5], [15, 12], [-8, 14], [-19, 20]] : CLUSTERS;
   groups.forEach((c, gi) => {
     const kind = gi % 4;
     if (kind === 0) { spawnGroup(i, c, 2); i += 2; }

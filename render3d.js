@@ -1,6 +1,6 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxy8gg84';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs?v=mxy8gg84';
+import * as THREE from './three.module.min.js?v=mxy8hsi6';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs?v=mxy8hsi6';
 
 const DEG = Math.PI / 180;
 
@@ -109,12 +109,12 @@ export class World3D {
     const patches = [];
     for (let i = 0; i < 70; i++) {
       const x = (Math.random() - 0.5) * MAP.size, z = (Math.random() - 0.5) * MAP.size;
-      patches.push({ x, y: 0.012, z, rx: -Math.PI / 2, sx: 6 + Math.random() * 16, sy: 6 + Math.random() * 16, ry: Math.random() * 3 });
+      patches.push({ x, y: 0.006, z, rx: -Math.PI / 2, sx: 4 + Math.random() * 9, sy: 4 + Math.random() * 9, ry: Math.random() * 3 });
     }
-    const patch = new THREE.Mesh(new THREE.CircleGeometry(1, 8), matC('#c2a87c'));
-    const pm = instanced(new THREE.CircleGeometry(1, 8), matC('#c2a87c'), patches.map((p) => ({ ...p, rx: -Math.PI / 2 })));
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(1, 8), matC('#c9b087'));
+    const pm = instanced(new THREE.CircleGeometry(1, 8), matC('#c9b087'), patches.map((p) => ({ ...p, rx: -Math.PI / 2 })));
     this.scene.add(pm);
-    const pm2 = instanced(new THREE.CircleGeometry(1, 7), matC('#d8c49c'), patches.map((p) => ({ x: p.x + 3, y: 0.011, z: p.z + 3, rx: -Math.PI / 2, sx: p.sx * 0.7, sy: p.sy * 0.7 })));
+    const pm2 = instanced(new THREE.CircleGeometry(1, 7), matC('#d8c49c'), patches.map((p) => ({ x: p.x + 2, y: 0.005, z: p.z + 2, rx: -Math.PI / 2, sx: p.sx * 0.6, sy: p.sy * 0.6 })));
     this.scene.add(pm2);
 
     // streets

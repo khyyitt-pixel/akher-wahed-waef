@@ -1,11 +1,11 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxysc1rn';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxysc1rn';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxysc1rn';
-import * as THREE from './three.module.min.js?v=mxysc1rn';
-import { SERVER_WS } from './config.js?v=mxysc1rn';
-import { SFX } from './audio.js?v=mxysc1rn';
-import { Recite } from './recite.js?v=mxysc1rn';
+import { World3D } from './render3d.js?v=mxysdaxr';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxysdaxr';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxysdaxr';
+import * as THREE from './three.module.min.js?v=mxysdaxr';
+import { SERVER_WS } from './config.js?v=mxysdaxr';
+import { SFX } from './audio.js?v=mxysdaxr';
+import { Recite } from './recite.js?v=mxysdaxr';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -487,6 +487,21 @@ function cameraDistance(px, pz, a, maxD, minD = 0.9) {
   return maxD;
 }
 
+function boomClamp(hx, hy, hz, tx, ty, tz) {
+  const dx = tx - hx, dy = ty - hy, dz = tz - hz;
+  const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  if (len < 1e-4) return { x: tx, y: ty, z: tz, t: 0 };
+  const steps = Math.max(2, Math.ceil(len / 0.16));
+  let ok = 0;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    if (pointInBuilding(hx + dx * t, hy + dy * t, hz + dz * t)) break;
+    ok = t;
+  }
+  const t = Math.max(0, ok - 0.03);
+  return { x: hx + dx * t, y: hy + dy * t, z: hz + dz * t, t };
+}
+
 function updateCamera(dt) {
   const cam = S.world.camera;
   const me = S.me;
@@ -547,6 +562,15 @@ function updateCamera(dt) {
     cam.position.x += (Math.random() - 0.5) * sh;
     cam.position.y += (Math.random() - 0.5) * sh;
   }
+  // the smoothed camera can cut a corner into a wall on its way to the target, so the
+  // boom is clamped every frame from the head outwards: the camera stops at the last
+  // point outside geometry, and if that leaves no room the player model is hidden
+  // rather than the inside of a wall being drawn.
+  const hx = me.x, hy = me.y + 1.5, hz = me.z;
+  const cl = boomClamp(hx, hy, hz, cam.position.x, cam.position.y, cam.position.z);
+  cam.position.set(cl.x, cl.y, cl.z);
+  const camRoom = Math.hypot(cam.position.x - hx, cam.position.z - hz);
+  if (own) own.visible = !firstPerson && camRoom > 1.15;
   cam.lookAt(me.x + fx * ahead + rx * shoulder * 0.6, lookY, me.z + fz * ahead + rz * shoulder * 0.6);
 }
 
@@ -871,7 +895,7 @@ function updateHud(list, dt) {
   if (air) $('altText').textContent = String(Math.max(0, Math.round(me.y)));
   $('crosshair').classList.toggle('hide', air);
   $('jumpBtn').classList.toggle('hide', me.state !== 'plane');
-  $('fireBtn').classList.toggle('hide', air);
+  $('fireBtn').classList.toggle('off', air);
 
   SFX.heart(me.state === 'ground' && hp < 32);
 

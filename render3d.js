@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxysc1rn';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxysc1rn';
-import { GLTFLoader } from './GLTFLoader.js?v=mxysc1rn';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxysc1rn';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxysc1rn';
+import * as THREE from './three.module.min.js?v=mxysdaxr';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxysdaxr';
+import { GLTFLoader } from './GLTFLoader.js?v=mxysdaxr';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxysdaxr';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxysdaxr';
 
 const DEG = Math.PI / 180;
 

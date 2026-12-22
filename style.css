@@ -169,3 +169,10 @@ body.short .screen .big{padding:8px 14px;font-size:14px}
 body.short input{padding:9px;font-size:15px}
 body.short .teamPick{margin:0}
 body.short .online{padding:3px 8px;font-size:11px}
+
+/* fire keeps its slot in every state - it dims while the player is in the air instead of
+   disappearing, so the right thumb always finds it in the same place */
+#fireBtn.off{opacity:.4}
+/* the jump button leaves the centre stack entirely: it lives at the top of the right
+   column, clear of swap, the minimap and the health/ammo cluster */
+#jumpBtn{left:auto;right:14px;bottom:calc(196px + env(safe-area-inset-bottom));transform:none;padding:8px 16px;font-size:13px}

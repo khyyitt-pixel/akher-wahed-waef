@@ -1,6 +1,6 @@
 // sim3d.mjs — third-person battle royale simulation (x/z ground plane, y = altitude).
 // Shared by the browser (solo) and the Durable Object (rooms).
-import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxyv3y1e';
+import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxyv5a90';
 
 export const CFG = {
   tickMs: 50,

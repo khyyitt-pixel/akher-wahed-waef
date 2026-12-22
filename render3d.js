@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyv3y1e';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyv3y1e';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyv3y1e';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyv3y1e';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyv3y1e';
+import * as THREE from './three.module.min.js?v=mxyv5a90';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyv5a90';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyv5a90';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyv5a90';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyv5a90';
 
 const DEG = Math.PI / 180;
 
@@ -380,6 +380,7 @@ export class World3D {
     const peb = [], peb2 = [];
     for (let i = 0; i < 620; i++) {
       const x = (Math.random() - 0.5) * (MAP.size + 10), z = (Math.random() - 0.5) * (MAP.size + 10);
+      if (BUILDINGS.some((b) => b.enterable && x > b.x1 - 0.4 && x < b.x2 + 0.4 && z > b.z1 - 0.4 && z < b.z2 + 0.4)) continue;
       const sc = 0.07 + Math.random() * 0.16;
       (Math.random() < 0.5 ? peb : peb2).push({ x, y: sc * 0.45, z, sx: sc * 1.6, sy: sc, sz: sc * 1.3, ry: Math.random() * 3 });
     }
@@ -1249,7 +1250,18 @@ World3D.prototype.updateCharacter = function (g, d, dt) {
 };
 
 World3D.prototype.buildShopInteriors = function () {
-  const boxes = [], cyls = [];
+  const boxes = [], cyls = [], dust = [];
+  const dustTex = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = 64; cv.height = 64;
+    const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(255,252,242,0.75)');
+    gr.addColorStop(0.55, 'rgba(250,244,228,0.34)');
+    gr.addColorStop(1, 'rgba(250,244,228,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 31, 0, Math.PI * 2); g.fill();
+    const t = new THREE.CanvasTexture(cv); return t;
+  })();
   const menuTex = (title, rows) => {
     const cv = document.createElement('canvas');
     cv.width = 512; cv.height = 256;
@@ -1290,7 +1302,12 @@ World3D.prototype.buildShopInteriors = function () {
       for (let i = -3; i <= 3; i++) box(i * 1.5, d / 2, 0.13, 0.06, d - 0.8, 0.02, '#a79b83');
       for (let j = 1; j <= 4; j++) box(0, j * (d / 5), 0.13, span - 0.9, 0.06, 0.02, '#a79b83');
     } else if (shop.indexOf('مخبز') >= 0) {
-      for (let i = 0; i < 6; i++) box(-span / 2 + 1 + i * (span - 2) / 5, 1.6 + (i % 3) * 2.2, 0.13, 1.5, 1.1, 0.015, '#e8ddc4');
+      for (let i = 0; i < 9; i++) {
+        const u = -span / 2 + 1.2 + Math.random() * (span - 2.4);
+        const v = 1.4 + Math.random() * (d - 2.4);
+        const q = P(u, v);
+        dust.push({ x: q.x, z: q.z, s: 0.9 + Math.random() * 1.5, ry: Math.random() * 3.14 });
+      }
     } else if (shop.indexOf('قهوة') >= 0) {
       for (let i = -2; i <= 2; i++) box(i * 1.8, d / 2, 0.13, 0.05, d - 0.9, 0.02, '#3a3129');
     }
@@ -1334,6 +1351,15 @@ World3D.prototype.buildShopInteriors = function () {
     if (lit < 8) { this.scene.add(pl); lit++; }
   }
   if (boxes.length) this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), boxes));
+  if (dust.length) {
+    const dg = new THREE.PlaneGeometry(1, 1); dg.rotateX(-Math.PI / 2);
+    const dm = new THREE.MeshBasicMaterial({ map: dustTex, transparent: true, opacity: 0.34, depthWrite: false });
+    const im = new THREE.InstancedMesh(dg, dm, dust.length);
+    const d = new THREE.Object3D();
+    dust.forEach((p, i) => { d.position.set(p.x, 0.14, p.z); d.rotation.set(0, p.ry, 0); d.scale.set(p.s, 1, p.s * 0.8); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+    im.instanceMatrix.needsUpdate = true;
+    this.scene.add(im);
+  }
   if (cyls.length) this.scene.add(instancedColored(new THREE.CylinderGeometry(0.5, 0.5, 1, 10), new THREE.MeshLambertMaterial({ flatShading: true }), cyls));
 };
 

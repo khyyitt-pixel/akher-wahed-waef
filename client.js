@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxz2z1h4';
-import { World3D } from './render3d.js?v=mxz2z1h4';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz2z1h4';
-import { SFX } from './audio.js?v=mxz2z1h4';
-import { Recite } from './recite.js?v=mxz2z1h4';
+import * as THREE from './three.module.min.js?v=mxz32y53';
+import { World3D } from './render3d.js?v=mxz32y53';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz32y53';
+import { SFX } from './audio.js?v=mxz32y53';
+import { Recite } from './recite.js?v=mxz32y53';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -176,21 +176,21 @@ function buildGizaSite() {
   g.add(yard);
 
   const asSet = texSet('aerial_asphalt_01', 3, 20);
-  const roadMat = new THREE.MeshStandardMaterial({ ...asSet, color: 0x8f8d88, roughness: 0.95, metalness: 0 });
+  const roadMat = new THREE.MeshStandardMaterial({ ...asSet, color: 0x8f8d88, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12 });
   const road = new THREE.Mesh(new THREE.PlaneGeometry(22, 150), roadMat);
   road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.30, GATE_Z - 78);
+  road.position.set(0, 0.10, GATE_Z - 78);
   g.add(road);
   // kerbs both sides, so the road reads as a road and not a grey field
   const kerbMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c0, roughness: 0.9, metalness: 0 });
   for (const sx of [-11.6, 11.6]) {
     const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.32, 150), kerbMat);
-    kerb.position.set(sx, 0.46, GATE_Z - 78);
+    kerb.position.set(sx, 0.26, GATE_Z - 78);
     g.add(kerb);
   }
   const dash = [];
-  for (let i = 0; i < 12; i++) dash.push({ x: 0, y: 0.32, z: GATE_Z - 14 - i * 12, sx: 0.5, sy: 1, sz: 4 });
-  const dashes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xe8e2d0 }), dash.length);
+  for (let i = 0; i < 12; i++) dash.push({ x: 0, y: 0.12, z: GATE_Z - 14 - i * 12, sx: 0.5, sy: 1, sz: 4 });
+  const dashes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xe8e2d0, polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -20 }), dash.length);
   const dm = new THREE.Matrix4(), dq = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), dv = new THREE.Vector3(), ds = new THREE.Vector3();
   dash.forEach((d, i) => { dv.set(d.x, d.y, d.z); ds.set(d.sx, d.sz, 1); dm.compose(dv, dq, ds); dashes.setMatrixAt(i, dm); });
   g.add(dashes);
@@ -294,7 +294,7 @@ function buildGizaSite() {
   }
   // gate arch
   const arch = new THREE.Group();
-  const gateStone = new THREE.MeshStandardMaterial({ ...texSet('rock_face_03', 2, 2), color: 0xe6d8bc, roughness: 0.95, metalness: 0 });
+  const gateStone = stone;  // same stone as the pyramids
   addBox(-9.5, GATE_Z, 2.6, 2.6, 8.6, gateStone, arch);
   addBox(9.5, GATE_Z, 2.6, 2.6, 8.6, gateStone, arch);
   addBox(0, GATE_Z, 21.6, 3.0, 1.6, gateStone, arch, 8.6);

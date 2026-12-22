@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxyyljrm';
-import { World3D } from './render3d.js?v=mxyyljrm';
-import { GOVS, govByKey, districtSpec, CAIRO } from './gov.mjs?v=mxyyljrm';
-import { SFX } from './audio.js?v=mxyyljrm';
-import { Recite } from './recite.js?v=mxyyljrm';
+import * as THREE from './three.module.min.js?v=mxyyoi0o';
+import { World3D } from './render3d.js?v=mxyyoi0o';
+import { GOVS, govByKey, districtSpec, CAIRO } from './gov.mjs?v=mxyyoi0o';
+import { SFX } from './audio.js?v=mxyyoi0o';
+import { Recite } from './recite.js?v=mxyyoi0o';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -28,7 +28,7 @@ const S = {
   specs: new Map(),
   blockers: [],
   me: { x: 0, z: 0, y: 0, ang: Math.PI, vx: 0, vz: 0, speed: 3.4 },
-  cam: { yaw: Math.PI, pitch: 0.12, dist: 5.6 },
+  cam: { yaw: Math.PI, pitch: 0.1, dist: 3.5 },
   chars: new Map(),
   npcs: [],
   mate: null,
@@ -146,7 +146,7 @@ function buildGizaSite() {
 
   const road = new THREE.Mesh(new THREE.PlaneGeometry(22, 150), new THREE.MeshLambertMaterial({ color: 0x6b6a68 }));
   road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.02, GATE_Z - 78);
+  road.position.set(0, 0.06, GATE_Z - 78);
   g.add(road);
   const dash = [];
   for (let i = 0; i < 12; i++) dash.push({ x: 0, y: 0.03, z: GATE_Z - 14 - i * 12, sx: 0.5, sy: 1, sz: 4 });
@@ -156,9 +156,9 @@ function buildGizaSite() {
   g.add(dashes);
 
   // a stone walk from the gate to the pyramids, so the crowd has a path to stand on
-  const path = new THREE.Mesh(new THREE.PlaneGeometry(7, 250), new THREE.MeshLambertMaterial({ color: 0xcbbd9c }));
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(9, 250), new THREE.MeshLambertMaterial({ color: 0xcbbd9c }));
   path.rotation.x = -Math.PI / 2;
-  path.position.set(0, 0.025, GATE_Z + 118);
+  path.position.set(0, 0.07, GATE_Z + 118);
   g.add(path);
 
   // rocks and rubble across the sand
@@ -186,9 +186,9 @@ function buildGizaSite() {
     g.add(c);
     block(cx, cz, 2.2, 3.4);
   };
-  camel(-52, GATE_Z + 66, 0.6);
-  camel(-58, GATE_Z + 74, 0.9);
-  camel(58, GATE_Z + 96, -0.5);
+  camel(-52, GATE_Z + 26, 0.6);
+  camel(-58, GATE_Z + 34, 0.9);
+  camel(58, GATE_Z + 40, -0.5);
 
   const stallMat = new THREE.MeshLambertMaterial({ color: 0x8a6a44, flatShading: true });
   const cloth = [0xc0392b, 0x2e7d5b, 0x1d4f8f, 0xe0b23c];
@@ -222,19 +222,19 @@ function buildGizaSite() {
     }
     block(x, z, r * 1.5, r * 1.5);
   };
-  pyr(-58, 400, 62, 92, false);
-  pyr(44, 424, 50, 74, true);
-  pyr(122, 392, 26, 38, false);
+  pyr(-58, 318, 64, 96, false);
+  pyr(46, 342, 52, 78, true);
+  pyr(124, 312, 26, 38, false);
 
   // sphinx: body + head, facing the gate
   const sph = new THREE.Group();
-  sph.position.set(-22, 0, 286);
+  sph.position.set(-24, 0, 246);
   const body = new THREE.Mesh(new THREE.BoxGeometry(22, 7, 9), stone); body.position.y = 3.5; sph.add(body);
   const head = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 8), stone); head.position.set(9, 8, 0); sph.add(head);
   const paws = new THREE.Mesh(new THREE.BoxGeometry(12, 2.4, 9.6), stone); paws.position.set(10, 1.2, 0); sph.add(paws);
   const nemes = new THREE.Mesh(new THREE.BoxGeometry(9.4, 3.2, 9.4), dark); nemes.position.set(9, 11.6, 0); sph.add(nemes);
   g.add(sph);
-  block(-22, 286, 26, 12);
+  block(-24, 246, 26, 12);
 
   // fence with the gate opening in the middle
   for (const side of [-1, 1]) {
@@ -300,7 +300,7 @@ function makePerson(id, opts = {}) {
   return ch;
 }
 
-function spawnTourist(i, inside) {
+function spawnTourist(i, inside, cluster) {
   const [name, country, sex] = NAMES[i % NAMES.length];
   const id = 't' + i;
   const ch = makePerson(id, {
@@ -311,8 +311,12 @@ function spawnTourist(i, inside) {
     rnd: mulberry(i * 97 + 13),
   });
   const o = S.dist.origin;
-  const z = o.z + (inside ? SITE_Z0 + 10 + Math.random() * 52 : GATE_Z - 34 + Math.random() * 22);
-  const x = o.x + (Math.random() - 0.5) * 84;
+  const z = o.z + (inside
+    ? (cluster ? SITE_Z0 + 8 + cluster[1] + (Math.random() - 0.5) * 10 : SITE_Z0 + 10 + Math.random() * 52)
+    : GATE_Z - 34 + Math.random() * 22);
+  const x = o.x + (inside
+    ? (cluster ? cluster[0] + (Math.random() - 0.5) * 11 : (Math.random() - 0.5) * 84)
+    : (Math.random() - 0.5) * 84);
   const mode = inside ? (i % 5 === 0 ? 'photo' : i % 7 === 0 ? 'sit' : 'walk') : 'walk';
   const npc = {
     id, name, country, sex, ch, mode, pose: mode === 'photo' ? 'photo' : mode === 'sit' ? 'sit' : '',
@@ -326,11 +330,19 @@ function spawnTourist(i, inside) {
   return npc;
 }
 
+const CLUSTERS = [
+  [-34, 6], [6, 10], [34, 8], [-16, 22], [26, 26], [-46, 30], [48, 34], [0, 38], [-26, 44], [22, 46],
+];
+
 function buildCrowd() {
   for (const n of S.npcs) { S.world.scene.remove(n.ch); S.chars.delete(n.id); }
   S.npcs = [];
-  for (let i = 0; i < 7; i++) spawnTourist(i, false);
-  for (let i = 7; i < 28; i++) spawnTourist(i, true);
+  for (let i = 0; i < 7; i++) spawnTourist(i, false, null);
+  let i = 7;
+  for (const c of CLUSTERS) {
+    const n = 3 + Math.floor(Math.random() * 4);
+    for (let k = 0; k < n; k++) spawnTourist(i++, true, c);
+  }
 }
 
 function npcStep(n, dt) {
@@ -413,7 +425,7 @@ function updateCamera(dt) {
   const me = S.me;
   const a = S.cam.yaw;
   const dist = S.cam.dist;
-  const ty = me.y + 1.9 + S.cam.pitch * 5;
+  const ty = me.y + 1.75 + S.cam.pitch * 3.2;
   let tx = me.x - Math.cos(a) * dist, tz = me.z - Math.sin(a) * dist;
   for (let t = 0.6; t <= dist; t += 0.3) {
     if (blocked(me.x - Math.cos(a) * t, me.z - Math.sin(a) * t)) { tx = me.x - Math.cos(a) * Math.max(0.8, t - 0.4); tz = me.z - Math.sin(a) * Math.max(0.8, t - 0.4); break; }
@@ -422,7 +434,7 @@ function updateCamera(dt) {
   cam.position.x = lerp(cam.position.x, tx, k);
   cam.position.y = lerp(cam.position.y, ty, k);
   cam.position.z = lerp(cam.position.z, tz, k);
-  cam.lookAt(me.x + Math.cos(a) * 3, me.y + 1.5, me.z + Math.sin(a) * 3);
+  cam.lookAt(me.x + Math.cos(a) * 4, me.y + 1.45, me.z + Math.sin(a) * 4);
 }
 
 // ---------------------------------------------------------------- interaction
@@ -667,6 +679,8 @@ async function boot() {
     if (q.get('yaw')) { S.cam.yaw = Number(q.get('yaw')); }
     if (q.get('pitch')) S.cam.pitch = Number(q.get('pitch'));
     S.world.camera.position.set(S.me.x - Math.cos(S.cam.yaw) * 6, 3.4, S.me.z - Math.sin(S.cam.yaw) * 6);
+    if (q.get('ride') && S.vehicles && S.vehicles[0]) enterVehicle(S.vehicles[Number(q.get('ride')) || 0]);
+    if (q.get('go')) { input.my = -1; }
   }
 }
 

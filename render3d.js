@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyyhxrx';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyyhxrx';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyyhxrx';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyyhxrx';
+import * as THREE from './three.module.min.js?v=mxyyljrm';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyyljrm';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyyljrm';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyyljrm';
 
 const DEG = Math.PI / 180;
 
@@ -1715,4 +1715,158 @@ World3D.prototype.buildLandmark = function () {
   g.add(board);
   this.scene.add(g);
   this.landmarkGroup = g;
+};
+
+// ---------------------------------------------------------------- civilians
+// People, not soldiers: a procedural body in a t-shirt and trousers, with a cap, a
+// backpack and a camera for tourists, and a real walk cycle. Cheap (one group of boxes),
+// so a whole crowd fits the same budget the fighters did.
+const SKINS = ['#e8c39e', '#d9a878', '#b9825a', '#8d5a3b', '#f0d3b4', '#6b452c'];
+const SHIRTS = ['#e0574f', '#4f7fe0', '#3fa86b', '#e0a83f', '#9a5fd0', '#e07fb0', '#48b0b8', '#f2efe6', '#2f3b4a', '#c0392b'];
+const PANTS = ['#2f3b4a', '#4a5a6b', '#8a7a5a', '#c8c2b4', '#3a3f4a', '#5a4a3a'];
+const HAIRS = ['#2b2119', '#4a3524', '#7a5a3a', '#c9a86a', '#1c1c1c', '#8a6a4a'];
+
+World3D.prototype.makeCivilian = function (opts = {}) {
+  const g = new THREE.Group();
+  const rnd = opts.rnd || Math.random;
+  const skin = opts.skin || SKINS[Math.floor(rnd() * SKINS.length)];
+  const shirt = opts.shirt || SHIRTS[Math.floor(rnd() * SHIRTS.length)];
+  const pant = opts.pants || PANTS[Math.floor(rnd() * PANTS.length)];
+  const hair = opts.hair || HAIRS[Math.floor(rnd() * HAIRS.length)];
+  const female = !!opts.female;
+  const h = (female ? 1.62 : 1.78) * (0.94 + rnd() * 0.12);
+  const s = h / 1.78;
+
+  const mSkin = new THREE.MeshLambertMaterial({ color: skin, flatShading: true });
+  const mShirt = new THREE.MeshLambertMaterial({ color: shirt, flatShading: true });
+  const mPant = new THREE.MeshLambertMaterial({ color: pant, flatShading: true });
+  const mHair = new THREE.MeshLambertMaterial({ color: hair, flatShading: true });
+  const mShoe = new THREE.MeshLambertMaterial({ color: 0x22252a, flatShading: true });
+
+  const box = (w, hh, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w * s, hh * s, d * s), mat);
+
+  const hips = new THREE.Group();
+  hips.position.y = 0.92 * s;
+  g.add(hips);
+
+  const legL = new THREE.Group(); legL.position.set(-0.11 * s, 0, 0);
+  const legR = new THREE.Group(); legR.position.set(0.11 * s, 0, 0);
+  for (const [leg, side] of [[legL, -1], [legR, 1]]) {
+    const thigh = box(0.17, 0.52, 0.19, female ? mSkin : mPant);
+    thigh.position.y = -0.26 * s;
+    leg.add(thigh);
+    const shin = box(0.15, 0.46, 0.17, female ? mSkin : mPant);
+    shin.position.y = -0.72 * s;
+    leg.add(shin);
+    const shoe = box(0.17, 0.1, 0.28, mShoe);
+    shoe.position.set(0, -0.95 * s, 0.04 * s);
+    leg.add(shoe);
+    hips.add(leg);
+  }
+
+  const torso = new THREE.Group();
+  torso.position.y = 0.02 * s;
+  hips.add(torso);
+  const chest = box(female ? 0.34 : 0.4, 0.56, 0.24, mShirt);
+  chest.position.y = 0.3 * s;
+  torso.add(chest);
+  const waist = box(female ? 0.3 : 0.36, 0.16, 0.22, mPant);
+  waist.position.y = 0.02 * s;
+  torso.add(waist);
+
+  const armL = new THREE.Group(); armL.position.set((female ? -0.2 : -0.24) * s, 0.52 * s, 0);
+  const armR = new THREE.Group(); armR.position.set((female ? 0.2 : 0.24) * s, 0.52 * s, 0);
+  for (const arm of [armL, armR]) {
+    const upper = box(0.12, 0.32, 0.13, female ? mSkin : mShirt);
+    upper.position.y = -0.16 * s;
+    arm.add(upper);
+    const fore = box(0.11, 0.3, 0.12, mSkin);
+    fore.position.y = -0.45 * s;
+    arm.add(fore);
+    const hand = box(0.1, 0.12, 0.1, mSkin);
+    hand.position.y = -0.62 * s;
+    arm.add(hand);
+    torso.add(arm);
+  }
+
+  const neck = box(0.11, 0.08, 0.11, mSkin);
+  neck.position.y = 0.6 * s;
+  torso.add(neck);
+  const head = new THREE.Group();
+  head.position.y = 0.72 * s;
+  torso.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.13 * s, 10, 8), mSkin);
+  skull.scale.set(1, 1.15, 1.05);
+  head.add(skull);
+  const face = box(0.14, 0.1, 0.04, new THREE.MeshLambertMaterial({ color: 0x3a2a20 }));
+  face.position.set(0, -0.01 * s, 0.11 * s);
+  head.add(face);
+  if (female) {
+    const hairBack = box(0.24, 0.3, 0.16, mHair);
+    hairBack.position.set(0, -0.02 * s, -0.03 * s);
+    head.add(hairBack);
+  } else {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.135 * s, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mHair);
+    cap.position.y = 0.02 * s;
+    head.add(cap);
+  }
+  let capBrim = null;
+  if (opts.sunhat) {
+    capBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.26 * s, 0.26 * s, 0.03 * s, 12), new THREE.MeshLambertMaterial({ color: 0xe8d9a8 }));
+    capBrim.position.y = 0.12 * s;
+    head.add(capBrim);
+  }
+  let pack = null;
+  if (opts.backpack) {
+    pack = box(0.3, 0.38, 0.16, new THREE.MeshLambertMaterial({ color: 0x2f4a6b }));
+    pack.position.set(0, 0.34 * s, -0.19 * s);
+    torso.add(pack);
+  }
+  let camera = null;
+  if (opts.camera) {
+    camera = new THREE.Group();
+    const body = box(0.12, 0.09, 0.07, new THREE.MeshLambertMaterial({ color: 0x1c1c1f }));
+    camera.add(body);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * s, 0.04 * s, 0.07 * s, 8), new THREE.MeshLambertMaterial({ color: 0x33383f }));
+    lens.rotation.x = Math.PI / 2;
+    lens.position.z = 0.06 * s;
+    camera.add(lens);
+    camera.position.set(0, -0.62 * s, 0.06 * s);
+    armR.add(camera);
+  }
+  g.userData = { legs: [legL, legR], arms: [armL, armR], torso, head, walk: Math.random() * 6.28, camera, female, h };
+  g.scale.setScalar(1);
+  return g;
+};
+
+World3D.prototype.animCivilian = function (g, d, dt) {
+  const u = g.userData;
+  g.position.set(d.x, d.y || 0, d.z);
+  const moving = Math.hypot(d.vx || 0, d.vz || 0);
+  const want = moving > 0.25 ? Math.atan2(d.vz, d.vx) : (d.ang || 0);
+  if (u.heading === undefined) u.heading = want;
+  let dh = want - u.heading;
+  while (dh > Math.PI) dh -= Math.PI * 2;
+  while (dh < -Math.PI) dh += Math.PI * 2;
+  u.heading += dh * (1 - Math.exp(-dt * 10));
+  g.rotation.y = Math.PI / 2 - u.heading;
+  u.walk += moving * dt * 3.4;
+  const swing = Math.sin(u.walk) * Math.min(1, moving / 2.4) * 0.7;
+  u.legs[0].rotation.x = swing;
+  u.legs[1].rotation.x = -swing;
+  u.arms[0].rotation.x = -swing * 0.8;
+  if (d.pose === 'photo') {
+    u.arms[1].rotation.x = -2.3;
+    u.arms[0].rotation.x = -2.1;
+    u.head.rotation.x = -0.12;
+  } else if (d.pose === 'sit') {
+    u.legs[0].rotation.x = -1.4; u.legs[1].rotation.x = -1.4;
+    u.arms[0].rotation.x = -0.3; u.arms[1].rotation.x = -0.3;
+    g.position.y = (d.y || 0) - 0.45;
+  } else {
+    u.arms[1].rotation.x = swing * 0.8;
+    u.head.rotation.x = 0;
+  }
+  const bob = Math.abs(Math.sin(u.walk)) * 0.03 * Math.min(1, moving / 2.4);
+  u.torso.position.y = 0.02 + bob;
 };

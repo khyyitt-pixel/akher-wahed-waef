@@ -1,11 +1,19 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxyyhxrx';
-import { World3D } from './render3d.js?v=mxyyhxrx';
-import { GOVS, govByKey, districtSpec, CAIRO } from './gov.mjs?v=mxyyhxrx';
-import { SFX } from './audio.js?v=mxyyhxrx';
-import { Recite } from './recite.js?v=mxyyhxrx';
+import * as THREE from './three.module.min.js?v=mxyyljrm';
+import { World3D } from './render3d.js?v=mxyyljrm';
+import { GOVS, govByKey, districtSpec, CAIRO } from './gov.mjs?v=mxyyljrm';
+import { SFX } from './audio.js?v=mxyyljrm';
+import { Recite } from './recite.js?v=mxyyljrm';
 
 const $ = (id) => document.getElementById(id);
+function mulberry(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, k) => a + (b - a) * k;
 
@@ -136,10 +144,67 @@ function buildGizaSite() {
   yard.position.set(0, 0.03, GATE_Z + 24);
   g.add(yard);
 
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(16, 90), new THREE.MeshLambertMaterial({ color: 0x4b4b4d }));
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(22, 150), new THREE.MeshLambertMaterial({ color: 0x6b6a68 }));
   road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.04, GATE_Z - 46);
+  road.position.set(0, 0.02, GATE_Z - 78);
   g.add(road);
+  const dash = [];
+  for (let i = 0; i < 12; i++) dash.push({ x: 0, y: 0.03, z: GATE_Z - 14 - i * 12, sx: 0.5, sy: 1, sz: 4 });
+  const dashes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xe8e2d0 }), dash.length);
+  const dm = new THREE.Matrix4(), dq = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), dv = new THREE.Vector3(), ds = new THREE.Vector3();
+  dash.forEach((d, i) => { dv.set(d.x, d.y, d.z); ds.set(d.sx, d.sz, 1); dm.compose(dv, dq, ds); dashes.setMatrixAt(i, dm); });
+  g.add(dashes);
+
+  // a stone walk from the gate to the pyramids, so the crowd has a path to stand on
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(7, 250), new THREE.MeshLambertMaterial({ color: 0xcbbd9c }));
+  path.rotation.x = -Math.PI / 2;
+  path.position.set(0, 0.025, GATE_Z + 118);
+  g.add(path);
+
+  // rocks and rubble across the sand
+  const rocks = [];
+  for (let i = 0; i < 90; i++) {
+    const rx = (Math.random() - 0.5) * 300, rz = GATE_Z - 20 + Math.random() * 240;
+    rocks.push({ x: rx, y: 0.12, z: rz, sx: 0.5 + Math.random() * 1.6, sy: 0.3 + Math.random() * 0.9, sz: 0.5 + Math.random() * 1.5, ry: Math.random() * 3 });
+  }
+  const rockMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xb9a683, flatShading: true }), rocks.length);
+  const rm = new THREE.Matrix4(), rq = new THREE.Quaternion(), re = new THREE.Euler(), rv = new THREE.Vector3(), rs = new THREE.Vector3();
+  rocks.forEach((r, i) => { re.set(0, r.ry, 0); rq.setFromEuler(re); rv.set(r.x, r.y, r.z); rs.set(r.sx, r.sy, r.sz); rm.compose(rv, rq, rs); rockMesh.setMatrixAt(i, rm); });
+  g.add(rockMesh);
+
+  // camels and a horse by the pyramids, and stalls outside the gate
+  const hide = new THREE.MeshLambertMaterial({ color: 0xb08a52, flatShading: true });
+  const camel = (cx, cz, ry) => {
+    const c = new THREE.Group();
+    c.position.set(cx, 0, cz); c.rotation.y = ry;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 2.6), hide); body.position.y = 1.55; c.add(body);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.3, 0.4), hide); neck.position.set(0, 2.2, 1.2); neck.rotation.x = 0.35; c.add(neck);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.4, 0.8), hide); head.position.set(0, 2.85, 1.6); c.add(head);
+    for (const dz of [-0.9, 0.9]) for (const dx of [-0.5, 0.5]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.5, 0.22), hide); leg.position.set(dx, 0.75, dz); c.add(leg);
+    }
+    g.add(c);
+    block(cx, cz, 2.2, 3.4);
+  };
+  camel(-52, GATE_Z + 66, 0.6);
+  camel(-58, GATE_Z + 74, 0.9);
+  camel(58, GATE_Z + 96, -0.5);
+
+  const stallMat = new THREE.MeshLambertMaterial({ color: 0x8a6a44, flatShading: true });
+  const cloth = [0xc0392b, 0x2e7d5b, 0x1d4f8f, 0xe0b23c];
+  for (let i = 0; i < 4; i++) {
+    const sx = i % 2 ? 20 + i * 3 : -20 - i * 3, sz = GATE_Z - 24 - (i % 2) * 6;
+    const st = new THREE.Group();
+    st.position.set(sx, 0, sz);
+    const t = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 1.4), stallMat); t.position.y = 0.55; st.add(t);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.14, 1.8), new THREE.MeshLambertMaterial({ color: cloth[i] }));
+    top.position.y = 2.0; st.add(top);
+    for (const dx of [-1.3, 1.3]) for (const dz of [-0.6, 0.6]) {
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.0, 0.08), stallMat); pole.position.set(dx, 1.0, dz); st.add(pole);
+    }
+    g.add(st);
+    block(sx, sz, 3.2, 2.2);
+  }
 
   // the three pyramids, real silhouette: Khufu biggest, then Khafre with its cap, Menkaure
   const pyr = (x, z, r, h, cap) => {
@@ -196,9 +261,9 @@ function buildGizaSite() {
   const boothMat = new THREE.MeshLambertMaterial({ color: 0xd8cdb2 });
   const glass = new THREE.MeshLambertMaterial({ color: 0x7fa8c0, transparent: true, opacity: 0.55 });
   S.booths = [];
-  for (const bx of [-15, 15]) {
+  for (const bx of [-27, 27]) {
     const b = new THREE.Group();
-    b.position.set(bx, 0, GATE_Z - 9);
+    b.position.set(bx, 0, GATE_Z - 15);
     addBox(0, 0, 4.4, 3.4, 3.2, boothMat, b);
     const win = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.5), glass);
     win.position.set(0, 2.0, 1.75);
@@ -208,8 +273,8 @@ function buildGizaSite() {
     s.position.set(0, 4.0, 1.9);
     b.add(s);
     g.add(b);
-    block(bx, GATE_Z - 9, 5.0, 4.0);
-    S.booths.push({ x: S.dist.origin.x + bx, z: S.dist.origin.z + GATE_Z - 9 });
+    block(bx, GATE_Z - 15, 5.0, 4.0);
+    S.booths.push({ x: S.dist.origin.x + bx, z: S.dist.origin.z + GATE_Z - 15 });
   }
   // a tour bus and a couple of parked cars outside
   const bus = new THREE.Group();
@@ -228,10 +293,8 @@ function buildGenericGate(gov) {
 }
 
 // ---------------------------------------------------------------- people
-function makePerson(id, opts) {
-  const ch = S.world.createCharacter(id, { color: opts.color, gun: false });
-  ch.userData.scale = opts.scale || 1;
-  ch.scale.setScalar(opts.scale || 1);
+function makePerson(id, opts = {}) {
+  const ch = S.world.makeCivilian(opts);
   S.world.scene.add(ch);
   S.chars.set(id, ch);
   return ch;
@@ -240,13 +303,19 @@ function makePerson(id, opts) {
 function spawnTourist(i, inside) {
   const [name, country, sex] = NAMES[i % NAMES.length];
   const id = 't' + i;
-  const shirts = ['#e0574f', '#4f7fe0', '#3fa86b', '#e0a83f', '#9a5fd0', '#e07fb0', '#48b0b8', '#d8d2c4'];
-  const ch = makePerson(id, { color: shirts[i % shirts.length], scale: sex === 'f' ? 0.93 : 1.0 });
+  const ch = makePerson(id, {
+    female: sex === 'f',
+    backpack: i % 3 === 0,
+    camera: i % 4 === 0,
+    sunhat: sex === 'f' && i % 5 !== 0,
+    rnd: mulberry(i * 97 + 13),
+  });
   const o = S.dist.origin;
   const z = o.z + (inside ? SITE_Z0 + 10 + Math.random() * 52 : GATE_Z - 34 + Math.random() * 22);
   const x = o.x + (Math.random() - 0.5) * 84;
+  const mode = inside ? (i % 5 === 0 ? 'photo' : i % 7 === 0 ? 'sit' : 'walk') : 'walk';
   const npc = {
-    id, name, country, sex, ch,
+    id, name, country, sex, ch, mode, pose: mode === 'photo' ? 'photo' : mode === 'sit' ? 'sit' : '',
     x, z, y: 0, ang: Math.random() * 6.28, vx: 0, vz: 0,
     state: 'ground', homeX: x, homeZ: z,
     wander: inside ? 1 : 0.55, t: Math.random() * 10, inside,
@@ -265,10 +334,21 @@ function buildCrowd() {
 }
 
 function npcStep(n, dt) {
+  if (n.mode === 'photo') {
+    n.pose = 'photo'; n.vx = 0; n.vz = 0;
+    S.world.animCivilian(n.ch, n, dt);
+    return;
+  }
+  if (n.mode === 'sit') {
+    n.pose = 'sit'; n.vx = 0; n.vz = 0;
+    S.world.animCivilian(n.ch, n, dt);
+    return;
+  }
+  n.pose = '';
   n.t -= dt;
   if (n.t <= 0) {
-    n.t = 3 + Math.random() * 5;
-    n.tx = n.homeX + (Math.random() - 0.5) * (n.wander > 0.7 ? 60 : 26);
+    n.t = 4 + Math.random() * 6;
+    n.tx = n.homeX + (Math.random() - 0.5) * (n.wander > 0.7 ? 64 : 26);
     n.tz = n.homeZ + (Math.random() - 0.5) * (n.wander > 0.7 ? 70 : 20);
   }
   let dx = 0, dz = 0;
@@ -280,7 +360,7 @@ function npcStep(n, dt) {
     n.ang = Math.atan2(n.vz, n.vx);
   } else { n.vx = 0; n.vz = 0; }
   n.x += n.vx * dt; n.z += n.vz * dt;
-  if (S.world.updateCharacter) S.world.updateCharacter(n.ch, n, dt);
+  S.world.animCivilian(n.ch, n, dt);
 }
 
 // ---------------------------------------------------------------- movement
@@ -318,11 +398,11 @@ function movePlayer(dt) {
       m.ang = Math.atan2(m.vz, m.vx);
       m.x += m.vx * dt; m.z += m.vz * dt;
     } else { m.vx = 0; m.vz = 0; m.ang = me.ang; }
-    S.world.updateCharacter(m.ch, m, dt);
+    S.world.animCivilian(m.ch, m, dt);
   }
-  const p = { x: me.x, z: me.z, y: me.y, vx: me.vx, vz: me.vz, ang: me.ang, state: 'ground' };
-  if (!S.meCh) { S.meCh = makePerson('me', { color: '#c9a13a' }); }
-  S.world.updateCharacter(S.meCh, p, dt);
+  const p = { x: me.x, z: me.z, y: me.y, vx: me.vx, vz: me.vz, ang: me.ang };
+  if (!S.meCh) { S.meCh = makePerson('me', { shirt: '#3f7fbf', pants: '#2f3b4a', skin: '#c9a17a', hair: '#2b2119', rnd: mulberry(7) }); }
+  S.world.animCivilian(S.meCh, p, dt);
 }
 
 const input = { mx: 0, my: 0 };
@@ -355,6 +435,10 @@ function nearest() {
   }
   const gz = GATE_Z + S.dist.origin.z;
   if (!S.tickets && Math.hypot(me.x - S.dist.origin.x, me.z - gz) < 9) best = best || { kind: 'needTicket', x: 0, z: gz };
+  for (const v of S.vehicles || []) {
+    const d = Math.hypot(v.x - me.x, v.z - me.z);
+    if (d < 5.0) { bd = Math.min(bd, d); best = { kind: 'ride', v }; }
+  }
   for (const n of S.npcs) {
     if (n.taken) continue;
     const d = Math.hypot(n.x - me.x, n.z - me.z);
@@ -364,6 +448,7 @@ function nearest() {
 }
 
 function act() {
+  if (S.ride) { exitVehicle(); paintPrompt(null); return; }
   const n = S.prompt;
   if (!n) return;
   if (n.kind === 'ticket') {
@@ -380,6 +465,8 @@ function act() {
     banner('لازم تذكرة الأول — شباك التذاكر جنب البوابة', 2000, 'rgba(150,40,40,.92)');
   } else if (n.kind === 'tourist') {
     openTalk(n.npc);
+  } else if (n.kind === 'ride') {
+    enterVehicle(n.v);
   }
 }
 
@@ -510,7 +597,9 @@ function paintPrompt(n) {
   const btn = $('actBtn'), txt = $('actText');
   if (!n) { btn.classList.add('hide'); S.prompt = null; return; }
   S.prompt = n;
+  if (S.ride) { txt.textContent = 'انزل'; btn.classList.remove('hide'); S.prompt = { kind: 'exit' }; return; }
   if (n.kind === 'ticket') txt.textContent = 'اشتري تذكرة · ٥٠';
+  else if (n.kind === 'ride') txt.textContent = 'اركب ' + VEH[n.v.kind].label;
   else if (n.kind === 'needTicket') txt.textContent = 'محتاج تذكرة';
   else if (n.kind === 'tourist') txt.textContent = 'كلّم ' + n.npc.name;
   btn.classList.remove('hide');
@@ -520,7 +609,7 @@ function loop(ts) {
   const dt = Math.min(0.05, (ts - S.lastT) / 1000 || 0.016);
   S.lastT = ts;
   if (S.screen === 'play') {
-    movePlayer(dt);
+    if (S.ride) driveStep(dt); else movePlayer(dt);
     for (const n of S.npcs) if (!n.taken || n === S.mate) npcStep(n, dt);
     updateCamera(dt);
     const gz = GATE_Z + S.dist.origin.z;
@@ -563,7 +652,6 @@ async function boot() {
 
   applyView();
   show('loading');
-  try { await S.world.loadCharacters(); } catch (e) { (window.__errors = window.__errors || []).push('glb ' + e); }
   show('screenHome');
   window.__ready = true;
   window.__S = S;
@@ -589,6 +677,7 @@ function startGame() {
   S.cam.yaw = Math.PI / 2;
   S.world.camera.position.set(o.x, 3.4, o.z + GATE_Z - 32);
   buildCrowd();
+  spawnVehicles();
   S.phase = 0;
   S.tickets = 0;
   objective('قف عند شباك التذاكر', 'التذكرة بـ ٥٠ جنيه من الشباك جنب البوابة');
@@ -610,3 +699,121 @@ function errBox(msg) {
 window.addEventListener('error', (e) => { (window.__errors = window.__errors || []).push(String(e.message || e)); errBox(e.message || e); });
 window.addEventListener('unhandledrejection', (e) => { (window.__errors = window.__errors || []).push('promise: ' + String(e.reason)); errBox('promise: ' + String(e.reason)); });
 boot();
+
+// ---------------------------------------------------------------- vehicles
+const VEH = {
+  tuk: { label: 'توك توك', speed: 6, accel: 5, turn: 1.9, seat: 0.9 },
+  hantour: { label: 'حنطور', speed: 2.4, accel: 2, turn: 1.1, seat: 1.2 },
+  car: { label: 'عربية', speed: 15, accel: 8, turn: 1.5, seat: 1.1 },
+};
+
+function makeVehicle(kind) {
+  const g = new THREE.Group();
+  const body = new THREE.MeshLambertMaterial({ color: kind === 'tuk' ? 0x2f6b4f : kind === 'car' ? 0xc9c2b4 : 0x7a4f2a, flatShading: true });
+  const dark = new THREE.MeshLambertMaterial({ color: 0x2b2b30, flatShading: true });
+  const wheel = new THREE.MeshLambertMaterial({ color: 0x1c1c1f });
+  const add = (geo, mat, x, y, z, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rz) m.rotation.z = rz; g.add(m); return m; };
+  if (kind === 'tuk') {
+    add(new THREE.BoxGeometry(1.5, 1.1, 2.6), body, 0, 0.85, 0);
+    add(new THREE.BoxGeometry(1.6, 0.14, 2.7), dark, 0, 1.5, 0);
+    add(new THREE.BoxGeometry(1.3, 0.9, 1.2), body, 0, 1.35, 0.5);
+    add(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 10), wheel, -0.8, 0.32, -1.0, Math.PI / 2);
+    add(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 10), wheel, 0.8, 0.32, -1.0, Math.PI / 2);
+    add(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 10), wheel, 0, 0.32, 1.05, Math.PI / 2);
+  } else if (kind === 'hantour') {
+    add(new THREE.BoxGeometry(1.8, 1.0, 2.4), body, 0, 1.0, -0.4);
+    add(new THREE.BoxGeometry(2.0, 0.12, 2.6), dark, 0, 1.62, -0.4);
+    add(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 12), wheel, -1.0, 0.55, -0.4, Math.PI / 2);
+    add(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 12), wheel, 1.0, 0.55, -0.4, Math.PI / 2);
+    // horse: simple silhouette in front of the carriage
+    const horse = new THREE.MeshLambertMaterial({ color: 0x6b4a2f, flatShading: true });
+    add(new THREE.BoxGeometry(0.7, 1.0, 1.8), horse, 0, 1.1, 2.1);
+    add(new THREE.BoxGeometry(0.5, 0.5, 0.8), horse, 0, 1.8, 2.9);
+    for (const dz of [1.5, 2.7]) for (const dx of [-0.28, 0.28]) add(new THREE.BoxGeometry(0.16, 1.0, 0.16), horse, dx, 0.5, dz);
+  } else {
+    add(new THREE.BoxGeometry(2.0, 0.8, 4.4), body, 0, 0.62, 0);
+    add(new THREE.BoxGeometry(1.8, 0.62, 2.2), new THREE.MeshLambertMaterial({ color: 0x9fb6c4, flatShading: true }), 0, 1.3, -0.1);
+    for (const dz of [-1.4, 1.4]) for (const dx of [-0.95, 0.95]) add(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 10), wheel, dx, 0.36, dz, Math.PI / 2);
+  }
+  S.world.scene.add(g);
+  return g;
+}
+
+function spawnVehicles() {
+  const o = S.dist.origin;
+  const spots = [['tuk', -22, GATE_Z - 24], ['hantour', 24, GATE_Z - 26], ['car', -34, GATE_Z - 18]];
+  S.vehicles = spots.map(([kind, lx, lz], i) => {
+    const g = makeVehicle(kind);
+    const v = { kind, group: g, x: o.x + lx, z: o.z + lz, ang: Math.PI / 2, speed: 0, occupied: false };
+    g.position.set(v.x, 0, v.z);
+    g.rotation.y = -v.ang + Math.PI / 2;
+    block(lx, lz, 2.6, 4.6);
+    return v;
+  });
+}
+
+function enterVehicle(v) {
+  S.ride = v;
+  v.occupied = true;
+  S.me.x = v.x; S.me.z = v.z;
+  if (S.mate) { S.mate.x = v.x; S.mate.z = v.z; }
+  objective(S.target ? 'روح على ' + S.target.name : 'اتمشى بالمركبة', VEH[v.kind].label + ' · ' + Math.round(VEH[v.kind].speed * 2) + ' كم/س');
+  banner('ركبت ' + VEH[v.kind].label, 1500, 'rgba(30,90,120,.92)');
+}
+
+function exitVehicle() {
+  const v = S.ride;
+  if (!v) return;
+  v.occupied = false;
+  S.me.x = v.x + 2.4; S.me.z = v.z;
+  S.ride = null;
+}
+
+function driveStep(dt) {
+  const v = S.ride;
+  if (!v) return;
+  const cfg = VEH[v.kind];
+  const throttle = -input.my;
+  v.speed += throttle * cfg.accel * dt;
+  v.speed = clamp(v.speed, -cfg.speed * 0.3, cfg.speed);
+  v.speed *= (1 - 1.2 * dt);
+  if (Math.abs(v.speed) < 0.05) v.speed = 0;
+  v.ang += input.mx * cfg.turn * dt * clamp(Math.abs(v.speed) / 6, 0.15, 1);
+  const nx = v.x + Math.cos(v.ang) * v.speed * dt;
+  const nz = v.z + Math.sin(v.ang) * v.speed * dt;
+  if (!blocked(nx, nz)) { v.x = nx; v.z = nz; } else v.speed *= 0.3;
+  v.group.position.set(v.x, 0, v.z);
+  v.group.rotation.y = -v.ang + Math.PI / 2;
+  S.me.x = v.x; S.me.z = v.z; S.me.ang = v.ang;
+  if (S.mate) { S.mate.x = v.x - Math.cos(v.ang) * 1.1; S.mate.z = v.z - Math.sin(v.ang) * 1.1; S.mate.ang = v.ang; S.mate.vx = 0; S.mate.vz = 0; S.world.animCivilian(S.mate.ch, S.mate, dt); }
+  if (S.meCh) S.meCh.visible = false;
+  travelStep(dt);
+}
+
+// ---------------------------------------------------------------- travel + streaming
+function travelStep(dt) {
+  if (!S.target) return;
+  const t = S.target;
+  const d = Math.hypot(t.pos.x - S.me.x, t.pos.z - S.me.z);
+  const km = Math.max(0, d * 0.1);
+  const spd = VEH[S.ride ? S.ride.kind : 'tuk'].speed;
+  const eta = Math.max(1, Math.round(km / (spd * 0.1 * 60)));
+  $('objSub').textContent = km > 0.4
+    ? 'فاضل ' + km.toFixed(1) + ' كم · حوالي ' + eta + ' دقيقة'
+    : 'وصلت ' + t.name;
+  if (d < 300 && S.distId !== t.key) {
+    const prev = S.distId;
+    ensureDistrict(t);
+    spawnArrival(t);
+    banner('وصلت ' + t.name, 2200, 'rgba(30,90,120,.92)');
+    if (S.ride) { S.ride.x = S.me.x; S.ride.z = S.me.z; }
+  }
+}
+
+function spawnArrival(gov) {
+  const o = S.dist.origin;
+  S.arrival = { gov, at: { x: o.x + 0, z: o.z - 100 } };
+  const k = S.dist.KOSHARY;
+  S.kosharyAt = { x: o.x + (k.x1 + k.x2) / 2, z: o.z + (k.z1 + k.z2) / 2 };
+  objective('لفّه على ' + gov.name, 'خده على ' + (gov.landmark ? gov.landmark.name : 'أشهر مكان') + ' وبعدها كشري');
+}

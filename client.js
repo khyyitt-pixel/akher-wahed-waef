@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxya3xf6';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxya3xf6';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxya3xf6';
-import * as THREE from './three.module.min.js?v=mxya3xf6';
-import { SERVER_WS } from './config.js?v=mxya3xf6';
-import { SFX } from './audio.js?v=mxya3xf6';
+import { World3D } from './render3d.js?v=mxya6m01';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxya6m01';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxya6m01';
+import * as THREE from './three.module.min.js?v=mxya6m01';
+import { SERVER_WS } from './config.js?v=mxya6m01';
+import { SFX } from './audio.js?v=mxya6m01';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -549,7 +549,7 @@ function updateWorld(dt, list) {
     }
     // hide very distant fighters (keeps draw calls low)
     const d2v = (p.x - S.me.x) ** 2 + (p.z - S.me.z) ** 2;
-    const far = d2v > 150 * 150;
+    const far = d2v > 70 * 70;
     ch.visible = !far || p.state === 'dead';
     if (p.me && ch.visible) {
       const dc = Math.hypot(S.world.camera.position.x - p.x, S.world.camera.position.z - p.z);

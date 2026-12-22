@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxya3xf6';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxya3xf6';
-import { GLTFLoader } from './GLTFLoader.js?v=mxya3xf6';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxya3xf6';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxya3xf6';
+import * as THREE from './three.module.min.js?v=mxya6m01';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxya6m01';
+import { GLTFLoader } from './GLTFLoader.js?v=mxya6m01';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxya6m01';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxya6m01';
 
 const DEG = Math.PI / 180;
 
@@ -72,6 +72,10 @@ function groundTexture() {
   return t;
 }
 
+// static scene geometry is baked into a few merged meshes at the end of the build:
+// a phone pays per draw call, so hundreds of instanced groups collapse into a handful.
+const BAKE = [];
+
 function instanced(geo, material, transforms) {
   const im = new THREE.InstancedMesh(geo, material, Math.max(1, transforms.length));
   const m4 = new THREE.Matrix4();
@@ -89,7 +93,59 @@ function instanced(geo, material, transforms) {
   });
   im.instanceMatrix.needsUpdate = true;
   im.frustumCulled = false;
-  return im;
+  if (material.map || material.vertexColors) return im;   // textured / special: keep as is
+  BAKE.push({ geo, color: material.color.clone(), opacity: material.transparent ? material.opacity : 1, transparent: !!material.transparent, transforms });
+  return new THREE.Object3D();                            // nothing drawn here; the bake draws it
+}
+
+function bakeStatic(scene) {
+  if (!BAKE.length) return 0;
+  const buckets = new Map();
+  for (const job of BAKE) {
+    const key = job.transparent ? 't' + job.opacity.toFixed(2) : 'o';
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(job);
+  }
+  const v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), m4 = new THREE.Matrix4();
+  const c = new THREE.Color();
+  for (const [key, jobs] of buckets) {
+    const geos = [];
+    for (const job of jobs) {
+      for (const t of job.transforms) {
+        const g = job.geo.clone();
+        v.set(t.x || 0, t.y || 0, t.z || 0);
+        e.set(t.rx || 0, t.ry || 0, t.rz || 0);
+        q.setFromEuler(e);
+        sc.set(t.sx || 1, t.sy || 1, t.sz || 1);
+        m4.compose(v, q, sc);
+        g.applyMatrix4(m4);
+        const n = g.attributes.position.count;
+        const col = new Float32Array(n * 3);
+        c.set(t.color || job.color);
+        for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color' && k !== 'uv') g.deleteAttribute(k);
+        geos.push(g);
+      }
+    }
+    if (!geos.length) continue;
+    const merged = mergeGeometries(geos, false);
+    if (!merged) continue;
+    const transparent = key[0] === 't';
+    const mat = new THREE.MeshLambertMaterial({
+      vertexColors: true,
+      transparent,
+      opacity: transparent ? parseFloat(key.slice(1)) : 1,
+      depthWrite: !transparent,
+    });
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    geos.length = 0;
+  }
+  const n = buckets.size;
+  BAKE.length = 0;
+  return n;
 }
 
 export class World3D {
@@ -110,6 +166,7 @@ export class World3D {
     this.buildSigns();
     this.buildLandmarks();
     this.buildEffects();
+    this.staticBatches = bakeStatic(this.scene);
     this.resize();
   }
 

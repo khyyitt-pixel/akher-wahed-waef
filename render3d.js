@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyulwvb';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyulwvb';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyulwvb';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyulwvb';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyulwvb';
+import * as THREE from './three.module.min.js?v=mxyuotx8';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyuotx8';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyuotx8';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyuotx8';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyuotx8';
 
 const DEG = Math.PI / 180;
 
@@ -1248,42 +1248,85 @@ World3D.prototype.updateCharacter = function (g, d, dt) {
 };
 
 World3D.prototype.buildShopInteriors = function () {
-  const floors = [], ceilings = [], counters = [], shelves = [], lamps = [];
+  const floors = [], ceilings = [], lamps = [], boxes = [], cyls = [];
+  const menuTex = (title, rows) => {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 256;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#1d242a'; g.fillRect(0, 0, 512, 256);
+    g.strokeStyle = '#c9a06a'; g.lineWidth = 10; g.strokeRect(8, 8, 496, 240);
+    g.textAlign = 'center'; g.textBaseline = 'top'; g.direction = 'rtl';
+    g.fillStyle = '#ffe6a8'; g.font = 'bold 42px Tahoma, Arial, sans-serif';
+    g.fillText(title, 256, 20);
+    g.font = 'bold 27px Tahoma, Arial, sans-serif'; g.fillStyle = '#e8e2d2';
+    rows.forEach((r, i) => g.fillText(r, 256, 92 + i * 48));
+    const t = new THREE.CanvasTexture(cv); t.anisotropy = 2; return t;
+  };
+  const texK = menuTex('قائمة الكشري', ['كشري  ·  15 ج', 'طعمية  ·  5 ج', 'مكرونة  ·  12 ج']);
+  const texC = menuTex('قهوة الأمانة', ['قهوة تركي  ·  10 ج', 'شاي  ·  5 ج', 'حلويات  ·  20 ج']);
+  const texB = menuTex('مخبز الفطير', ['فطير مشلتت  ·  30 ج', 'خبز بلدي  ·  5 ج', 'كرواسون  ·  12 ج']);
+  let lit = 0;
   for (const b of BUILDINGS) {
     if (!b.enterable) continue;
     const cx = (b.x1 + b.x2) / 2, cz = (b.z1 + b.z2) / 2;
     const w = b.x2 - b.x1, d = b.z2 - b.z1;
+    const side = (b.door && b.door.side) || 'south';
+    const ns = side === 'south' || side === 'north';
+    const sgn = side === 'south' || side === 'east' ? 1 : -1;
+    const back = ns ? (side === 'south' ? b.z1 : b.z2) : (side === 'east' ? b.x1 : b.x2);
+    const span = ns ? w : d;
+    const P = (u, v) => (ns ? { x: cx + u, z: back + sgn * v } : { x: back + sgn * v, z: cz + u });
+    const box = (u, v, y, su, sv, sy, color) => { const p = P(u, v); boxes.push({ x: p.x, y, z: p.z, sx: ns ? su : sv, sy, sz: ns ? sv : su, color }); };
+    const cyl = (u, v, y, r, h, color) => { const p = P(u, v); cyls.push({ x: p.x, y, z: p.z, sx: r * 2, sy: h, sz: r * 2, color }); };
+    const shop = b.shop || '';
     floors.push({ x: cx, y: 0.06, z: cz, sx: w - 0.6, sy: 0.12, sz: d - 0.6 });
     ceilings.push({ x: cx, y: b.h - 0.18, z: cz, sx: w - 0.2, sy: 0.2, sz: d - 0.2 });
-    // counter across the back wall, with two shelf runs behind it
-    const side = (b.door && b.door.side) || 'south';
-    const backZ = side === 'south' ? b.z1 + 1.1 : b.z2 - 1.1;
-    const backX = side === 'east' ? b.x1 + 1.1 : b.x2 - 1.1;
-    if (side === 'south' || side === 'north') {
-      counters.push({ x: cx, y: 0.55, z: backZ, sx: Math.min(w - 3, 9), sy: 1.1, sz: 0.9 });
+    lamps.push({ x: cx, y: b.h - 0.5, z: cz, sx: Math.min(w - 3, 6), sy: 0.12, sz: 0.9 });
+    if (!shop) continue;
+    const cW = Math.min(span - 4, 8);
+    box(0, 1.2, 0.55, cW, 0.95, 1.1, '#b8874f');
+    box(0, 1.2, 1.14, cW + 0.24, 1.15, 0.1, '#e8d6b4');
+    if (shop.indexOf('كشري') >= 0) {
+      for (const u of [-1.4, 0, 1.4]) cyl(u, 1.2, 1.45, 0.3, 0.52, '#b9c0c4');
+      for (const u of [-3.1, 3.1]) box(u, 1.2, 1.24, 0.75, 0.5, 0.14, '#d9b96a');
+      cyl(span / 2 - 1.5, 3.1, 0.45, 0.42, 0.9, '#cbb894');
+    } else if (shop.indexOf('قهوة') >= 0) {
+      box(0, 1.2, 1.42, 1.3, 0.6, 0.56, '#3a3f44');
+      for (const u of [-1.9, -1.5, 1.5, 1.9]) cyl(u, 1.2, 1.3, 0.09, 0.2, '#f2efe6');
+      box(span / 2 - 1.5, 2.1, 0.95, 0.8, 0.75, 1.9, '#dfe8ee');
+    } else if (shop.indexOf('مخبز') >= 0) {
+      for (const u of [-1.7, -0.6, 0.5, 1.6]) box(u, 1.2, 1.27, 0.85, 0.55, 0.16, '#c98f4a');
+      box(-cW / 2 - 1.7, 1.7, 0.78, 1.9, 1.2, 1.56, '#7a5a3a');
+      box(-cW / 2 - 1.7, 1.12, 0.7, 1.3, 0.16, 0.95, '#241a12');
+      for (const u of [span / 2 - 1.2, span / 2 - 2.2]) cyl(u, 3.0, 0.45, 0.4, 0.9, '#cbb894');
     } else {
-      counters.push({ x: backX, y: 0.55, z: cz, sx: 0.9, sy: 1.1, sz: Math.min(d - 3, 9) });
+      box(0, 1.2, 1.3, 0.9, 0.6, 0.2, '#c9a06a');
     }
-    shelves.push({ x: b.x1 + 0.85, y: 1.5, z: cz, sx: 0.6, sy: 2.0, sz: Math.min(d - 4, 6) });
-    shelves.push({ x: b.x2 - 0.85, y: 1.5, z: cz, sx: 0.6, sy: 2.0, sz: Math.min(d - 4, 6) });
-    lamps.push({ x: cx, y: b.h - 0.55, z: cz, sx: Math.min(w - 3, 6), sy: 0.1, sz: 0.8 });
-  }
-  if (!floors.length) return;
-  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#c9bb9c'), floors));
-  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8f8578'), ceilings));
-  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b08a55'), counters));
-  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#9c7c58'), shelves));
-  // one warm bulb per room so interiors do not read as unlit caves
-  let lit = 0;
-  for (const b of BUILDINGS) {
-    if (!b.enterable || lit >= 8) continue;
-    const cx = (b.x1 + b.x2) / 2, cz = (b.z1 + b.z2) / 2;
-    const pl = new THREE.PointLight(0xffe2b0, 2.4, Math.max(b.x2 - b.x1, b.z2 - b.z1) * 1.1, 2);
+    const bp = P(0, 0.14);
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(cW * 0.85, 5.2), 1.0),
+      new THREE.MeshBasicMaterial({ map: shop.indexOf('كشري') >= 0 ? texK : shop.indexOf('قهوة') >= 0 ? texC : texB }));
+    board.position.set(bp.x, 3.05, bp.z);
+    board.rotation.y = side === 'south' ? 0 : side === 'north' ? Math.PI : side === 'east' ? Math.PI / 2 : -Math.PI / 2;
+    this.scene.add(board);
+    for (const u of [-span / 4, span / 4]) {
+      box(u, 3.5, 0.74, 0.9, 0.9, 0.1, '#a87b4a');
+      box(u, 3.5, 0.35, 0.16, 0.16, 0.7, '#7a5a3a');
+      for (const du of [-0.8, 0.8]) {
+        box(u + du, 3.5, 0.24, 0.48, 0.48, 0.48, '#8a6a44');
+        box(u + du, 3.85, 0.62, 0.48, 0.1, 0.52, '#8a6a44');
+      }
+    }
+    const pl = new THREE.PointLight(0xffd7a4, 2.6, Math.max(w, d) * 1.15, 2);
     pl.position.set(cx, b.h - 0.9, cz);
-    this.scene.add(pl);
-    lit++;
+    if (lit < 8) { this.scene.add(pl); lit++; }
   }
-  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xfff2cf }), lamps));
+  if (floors.length) {
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#c9b18c'), floors));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8f8578'), ceilings));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xfff2cf }), lamps));
+  }
+  if (boxes.length) this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), boxes));
+  if (cyls.length) this.scene.add(instancedColored(new THREE.CylinderGeometry(0.5, 0.5, 1, 10), new THREE.MeshLambertMaterial({ flatShading: true }), cyls));
 };
 
 World3D.prototype.buildPavements = function () {

@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxzaep1g';
-import { GLTFLoader } from './GLTFLoader.js?v=mxzaep1g';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxzaep1g';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzaep1g';
+import * as THREE from './three.module.min.js?v=mxzagtlv';
+import { GLTFLoader } from './GLTFLoader.js?v=mxzagtlv';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxzagtlv';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzagtlv';
 
 const DEG = Math.PI / 180;
 
@@ -310,7 +310,10 @@ export class World3D {
       this.envRT = pm.fromEquirectangular(hdr);
       this.scene.environment = this.envRT.texture;
       this.scene.background = hdr;
-      this.scene.backgroundBlurriness = 0.0;
+      this.scene.backgroundBlurriness = 0.12;
+      // the photographed sky is bright enough to tone-map to plain white, so it is
+      // pulled down until the blue and the cloud shapes survive the exposure
+      if ('backgroundIntensity' in this.scene) this.scene.backgroundIntensity = 0.55;
       if (this.skyDome) this.skyDome.visible = false;
       this.scene.fog.color.set(0xcfc4ae);
       this.renderer.setClearColor(0xcfc4ae);

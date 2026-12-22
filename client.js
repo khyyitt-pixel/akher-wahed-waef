@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxz6o9o1';
-import { World3D, LITE } from './render3d.js?v=mxz6o9o1';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz6o9o1';
-import { SFX } from './audio.js?v=mxz6o9o1';
-import { Recite } from './recite.js?v=mxz6o9o1';
+import * as THREE from './three.module.min.js?v=mxz6sm87';
+import { World3D, LITE } from './render3d.js?v=mxz6sm87';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz6sm87';
+import { SFX } from './audio.js?v=mxz6sm87';
+import { Recite } from './recite.js?v=mxz6sm87';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -311,9 +311,9 @@ function buildGizaSite() {
   const boothMat = new THREE.MeshLambertMaterial({ color: 0xd8cdb2 });
   const glass = new THREE.MeshLambertMaterial({ color: 0x7fa8c0, transparent: true, opacity: 0.55 });
   S.booths = [];
-  for (const bx of [-6.5, 6.5]) {
+  for (const bx of [-8.5, 8.5]) {
     const b = new THREE.Group();
-    b.position.set(bx, 0, GATE_Z - 16);
+    b.position.set(bx, 0, GATE_Z - 12);
     addBox(0, 0, 4.4, 3.4, 3.2, boothMat, b);
     const win = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.5), glass);
     win.position.set(0, 2.0, 1.75);
@@ -323,8 +323,8 @@ function buildGizaSite() {
     s.position.set(0, 4.0, 1.9);
     b.add(s);
     g.add(b);
-    block(bx, GATE_Z - 16, 5.0, 4.0);
-    S.booths.push({ x: S.dist.origin.x + bx, z: S.dist.origin.z + GATE_Z - 16 });
+    block(bx, GATE_Z - 12, 5.0, 4.0);
+    S.booths.push({ x: S.dist.origin.x + bx, z: S.dist.origin.z + GATE_Z - 12 });
   }
   // a tour bus and a couple of parked cars outside
   const bus = new THREE.Group();
@@ -800,9 +800,9 @@ function startGame() {
     banner('كفر الحصة · مركز نبروه', 2600, 'rgba(40,90,60,.94)');
     return;
   }
-  S.me.x = o.x; S.me.z = o.z + GATE_Z - 26; S.me.ang = Math.PI / 2;
+  S.me.x = o.x; S.me.z = o.z + GATE_Z - 30; S.me.ang = Math.PI / 2;
   S.cam.yaw = Math.PI / 2;
-  S.cam.pitch = 0.30; S.cam.dist = 4.4;
+  S.cam.pitch = 0.25; S.cam.dist = 4.6;
   S.world.camera.position.set(o.x, 3.9, o.z + GATE_Z - 32);
   buildCrowd();
   spawnVehicles();
@@ -893,7 +893,7 @@ function makeVehicle(kind) {
 
 function spawnVehicles() {
   const o = S.dist.origin;
-  const spots = [['tuk', -8.5, GATE_Z - 22], ['hantour', 9, GATE_Z - 21], ['car', -13, GATE_Z - 30]];
+  const spots = [['tuk', -8, GATE_Z - 22], ['hantour', 8.5, GATE_Z - 21], ['car', -14, GATE_Z - 26]];
   S.vehicles = spots.map(([kind, lx, lz], i) => {
     const g = makeVehicle(kind);
     const v = { kind, group: g, x: o.x + lx, z: o.z + lz, ang: Math.PI / 2, speed: 0, occupied: false };

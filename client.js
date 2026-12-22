@@ -1,11 +1,11 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxysdaxr';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxysdaxr';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxysdaxr';
-import * as THREE from './three.module.min.js?v=mxysdaxr';
-import { SERVER_WS } from './config.js?v=mxysdaxr';
-import { SFX } from './audio.js?v=mxysdaxr';
-import { Recite } from './recite.js?v=mxysdaxr';
+import { World3D } from './render3d.js?v=mxysdhb9';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxysdhb9';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxysdhb9';
+import * as THREE from './three.module.min.js?v=mxysdhb9';
+import { SERVER_WS } from './config.js?v=mxysdhb9';
+import { SFX } from './audio.js?v=mxysdhb9';
+import { Recite } from './recite.js?v=mxysdhb9';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -569,7 +569,7 @@ function updateCamera(dt) {
   const hx = me.x, hy = me.y + 1.5, hz = me.z;
   const cl = boomClamp(hx, hy, hz, cam.position.x, cam.position.y, cam.position.z);
   cam.position.set(cl.x, cl.y, cl.z);
-  const camRoom = Math.hypot(cam.position.x - hx, cam.position.z - hz);
+  const camRoom = Math.sqrt((cam.position.x - hx) ** 2 + (cam.position.y - hy) ** 2 + (cam.position.z - hz) ** 2);
   if (own) own.visible = !firstPerson && camRoom > 1.15;
   cam.lookAt(me.x + fx * ahead + rx * shoulder * 0.6, lookY, me.z + fz * ahead + rz * shoulder * 0.6);
 }

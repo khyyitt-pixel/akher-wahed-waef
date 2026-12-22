@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzamh5w';
-import { World3D, LITE } from './render3d.js?v=mxzamh5w';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzamh5w';
-import { SFX } from './audio.js?v=mxzamh5w';
-import { Recite } from './recite.js?v=mxzamh5w';
+import * as THREE from './three.module.min.js?v=mxzbv65a';
+import { World3D, LITE } from './render3d.js?v=mxzbv65a';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzbv65a';
+import { SFX } from './audio.js?v=mxzbv65a';
+import { Recite } from './recite.js?v=mxzbv65a';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -28,7 +28,7 @@ const S = {
   specs: new Map(),
   blockers: [],
   me: { x: 0, z: 0, y: 0, ang: Math.PI, vx: 0, vz: 0, speed: 5.0, cur: 0 },
-  cam: { yaw: Math.PI, pitch: 0.1, dist: 3.5 },
+  cam: { yaw: Math.PI, yawT: Math.PI, pitch: 0.1, dist: 3.5 },
   chars: new Map(),
   npcs: [],
   mate: null,
@@ -581,6 +581,11 @@ function blocked(x, z) {
 
 function movePlayer(dt) {
   const me = S.me;
+  const ki = 1 - Math.exp(-dt * 22);
+  input.mx += (input.tx - input.mx) * ki;
+  input.my += (input.ty - input.my) * ki;
+  if (Math.abs(input.mx) < 0.002) input.mx = 0;
+  if (Math.abs(input.my) < 0.002) input.my = 0;
   const f = -input.my, r = input.mx;
   const a = S.cam.yaw;
   let wx = Math.cos(a) * f + Math.sin(a) * r;
@@ -618,7 +623,7 @@ function movePlayer(dt) {
   animPerson(S.meCh, p, dt);
 }
 
-const input = { mx: 0, my: 0 };
+const input = { mx: 0, my: 0, tx: 0, ty: 0 };
 const keys = new Set();
 
 function updateCamera(dt) {
@@ -630,6 +635,7 @@ function updateCamera(dt) {
     return;
   }
   const me = S.me;
+  S.cam.yaw += (S.cam.yawT - S.cam.yaw) * (1 - Math.exp(-dt * 24));
   const a = S.cam.yaw;
   const dist = S.cam.dist;
   const ty = me.y + 1.75 + S.cam.pitch * 3.2;
@@ -723,14 +729,14 @@ function recruit() {
 function bindInput() {
   const zone = $('joyZone'), base = $('joyBase'), knob = $('joyKnob');
   let joyId = null, ox = 0, oy = 0;
-  const R = 58;
+  const R = 58, DZ = 7;
   zone.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     joyId = e.pointerId;
     const r = base.getBoundingClientRect();
     ox = r.left + r.width / 2; oy = r.top + r.height / 2;
     base.classList.remove('hide');
-    zone.setPointerCapture(e.pointerId);
+    try { zone.setPointerCapture(e.pointerId); } catch (_) {}
     SFX.resume();
   });
   zone.addEventListener('pointermove', (e) => {
@@ -740,8 +746,12 @@ function bindInput() {
     if (len > R) { dx = (dx / len) * R; dy = (dy / len) * R; }
     knob.style.left = `calc(50% + ${dx}px)`;
     knob.style.top = `calc(50% + ${dy}px)`;
-    input.mx = dx / R; input.my = dy / R;
-    if (len < 9) { input.mx = 0; input.my = 0; }
+    // the stick only reports a target; the loop eases the real input towards it, so the
+    // body never jumps when the thumb crosses the dead zone or when a touch event is late
+    const l = Math.min(len, R);
+    const mag = l <= DZ ? 0 : Math.min(1, (l - DZ) / (R - DZ));
+    if (mag <= 0 || l < 0.001) { input.tx = 0; input.ty = 0; }
+    else { input.tx = (dx / l) * mag; input.ty = (dy / l) * mag; }
   });
   const rest = () => {
     knob.style.left = '50%'; knob.style.top = '50%';
@@ -751,7 +761,7 @@ function bindInput() {
   window.addEventListener('resize', rest);
   const end = (e) => {
     if (e.pointerId !== joyId) return;
-    joyId = null; input.mx = 0; input.my = 0;
+    joyId = null; input.tx = 0; input.ty = 0;
     knob.style.left = '50%'; knob.style.top = '50%';
     rest();
   };
@@ -763,7 +773,7 @@ function bindInput() {
   gl.addEventListener('pointerdown', (e) => { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; gl.setPointerCapture(e.pointerId); });
   gl.addEventListener('pointermove', (e) => {
     if (e.pointerId !== lookId) return;
-    S.cam.yaw += (e.clientX - lx) * 0.006;
+    S.cam.yawT += (e.clientX - lx) * 0.006;
     S.cam.pitch = clamp(S.cam.pitch - (e.clientY - ly) * 0.004, -0.2, 0.9);
     lx = e.clientX; ly = e.clientY;
   });
@@ -964,7 +974,7 @@ async function boot() {
     if (q.get('lunch')) { try { startLunch(); } catch (err) { errBox('lunch: ' + (err && err.stack || err)); } }
     if (q.get('x')) S.me.x = Number(q.get('x'));
     if (q.get('z')) S.me.z = Number(q.get('z'));
-    if (q.get('yaw')) { S.cam.yaw = Number(q.get('yaw')); }
+    if (q.get('yaw')) { S.cam.yaw = Number(q.get('yaw')); S.cam.yawT = S.cam.yaw; }
     if (q.get('pitch')) S.cam.pitch = Number(q.get('pitch'));
     S.world.camera.position.set(S.me.x - Math.cos(S.cam.yaw) * 6, 3.4, S.me.z - Math.sin(S.cam.yaw) * 6);
     if (q.get('ride') && S.vehicles && S.vehicles[0]) enterVehicle(S.vehicles[Number(q.get('ride')) || 0]);
@@ -982,7 +992,7 @@ function startGame() {
   const o = S.dist.origin;
   if (gv.village) {
     S.me.x = o.x + 2; S.me.z = o.z + 286; S.me.ang = Math.PI;
-    S.cam.yaw = -Math.PI / 2;
+    S.cam.yaw = -Math.PI / 2; S.cam.yawT = S.cam.yaw;
     S.world.camera.position.set(o.x + 2, 3.4, o.z + 292);
     objective('وصلت كفر الحصة', 'الصيدلية وبيت الحاج أنور على الشارع الرئيسي');
     show(null);
@@ -990,7 +1000,7 @@ function startGame() {
     return;
   }
   S.me.x = o.x; S.me.z = o.z + GATE_Z - 30; S.me.ang = Math.PI / 2;
-  S.cam.yaw = Math.PI / 2;
+  S.cam.yaw = Math.PI / 2; S.cam.yawT = S.cam.yaw;
   S.cam.pitch = 0.25; S.cam.dist = 4.6;
   S.world.camera.position.set(o.x, 3.9, o.z + GATE_Z - 32);
   buildCrowd();
@@ -1539,6 +1549,41 @@ if (_pq.get('perf')) {
     document.body.appendChild(d);
   };
   requestAnimationFrame(probe);
+}
+
+// joystick harness: ?joy=1 drags the stick by itself and logs the input per frame,
+// so the feel of the stick is measured instead of eyeballed
+if (_pq.get('joy')) {
+  setTimeout(() => {
+    const zone = $('joyZone'), base = $('joyBase'), knob = $('joyKnob');
+    const r = base.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const rows = [];
+    const fire = (type, x, y) => zone.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: x, clientY: y, bubbles: true, pointerType: 'touch', isPrimary: true }));
+    fire('pointerdown', cx, cy);
+    let f = 0;
+    const step = () => {
+      let t;
+      if (f < 40) t = f / 40;
+      else if (f < 60) t = 1;
+      else if (f < 100) t = 1 - (f - 60) / 40;
+      else t = 0;
+      fire('pointermove', cx + t * 90, cy - t * 30);
+      const kb = knob.style.left.replace(/[^0-9.-]/g, '');
+      rows.push([f, +input.tx.toFixed(3), +input.ty.toFixed(3), +input.mx.toFixed(3), +input.my.toFixed(3),
+        +(S.me.cur || 0).toFixed(2), +S.cam.yaw.toFixed(3), kb]);
+      f++;
+      if (f <= 104) requestAnimationFrame(step);
+      else {
+        const d = document.createElement('div');
+        d.id = 'joyout';
+        d.style.cssText = 'position:fixed;top:0;left:0;z-index:9999;background:#000;color:#0f0;font:11px monospace;padding:4px;white-space:pre';
+        d.textContent = 'JOY f tx ty mx my speed yaw knob\n' + rows.filter((_, i) => i % 4 === 0 || i < 3).map((x) => x.join(' ')).join('\n');
+        document.body.appendChild(d);
+      }
+    };
+    requestAnimationFrame(step);
+  }, 3000);
 }
 
 // debug eye for grounding checks: ?feet=N puts a low camera 4 m from crowd member N

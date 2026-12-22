@@ -2,7 +2,7 @@
 // One world: every governorate is a district on the same map, at real relative
 // distance, and each carries its own palette, signage and landmark silhouette.
 
-import { makeDistrict } from './map3d.mjs?v=mxzamh5w';
+import { makeDistrict } from './map3d.mjs?v=mxzbv65a';
 
 const KM = 12;          // world units per real kilometre
 const LAT0 = 30.04, LON0 = 31.24;

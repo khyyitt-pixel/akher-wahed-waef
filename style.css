@@ -2,6 +2,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0f14;color:#f2efe6;font-family:"Tahoma",system-ui,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud2d{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+#stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;transform-origin:0 0;background:#0b0f14}
 .hide{display:none!important}
 
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;padding:22px 18px;text-align:center;z-index:20;
@@ -87,10 +88,6 @@ button{font-family:inherit;cursor:pointer;border:0;color:#fff}
 #mapOverlay{position:fixed;inset:0;z-index:40;background:rgba(6,10,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 #bigmap{width:min(78vh,86vw);height:min(78vh,86vw);border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(20,26,34,.9)}
 #mapClose{padding:10px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-weight:800}
-#rotate{position:fixed;inset:0;z-index:60;background:#0b1016;color:#f3ead7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
-#rotate p{font-size:20px;font-weight:900;margin:0}
-#rotate small{color:#9aa6b2}
-.rotIcon{width:64px;height:104px;border:4px solid #f0b64a;border-radius:12px;animation:rot 1.8s ease-in-out infinite}
 @keyframes rot{0%,40%{transform:rotate(0)}70%,100%{transform:rotate(90deg)}}
 @media (orientation:landscape){
   #hpWrap{left:16px;bottom:calc(128px + env(safe-area-inset-bottom));width:132px;height:13px}

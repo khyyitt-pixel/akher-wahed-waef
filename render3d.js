@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxycawnh';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxycawnh';
-import { GLTFLoader } from './GLTFLoader.js?v=mxycawnh';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxycawnh';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxycawnh';
+import * as THREE from './three.module.min.js?v=mxycia4q';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxycia4q';
+import { GLTFLoader } from './GLTFLoader.js?v=mxycia4q';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxycia4q';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxycia4q';
 
 const DEG = Math.PI / 180;
 
@@ -274,7 +274,7 @@ export class World3D {
   }
 
   resize() {
-    const w = window.innerWidth, h = window.innerHeight;
+    const w = window.VIEW_W || window.innerWidth, h = window.VIEW_H || window.innerHeight;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.fov = w < 520 ? 70 : 62;

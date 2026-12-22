@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxycawnh';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxycawnh';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxycawnh';
-import * as THREE from './three.module.min.js?v=mxycawnh';
-import { SERVER_WS } from './config.js?v=mxycawnh';
-import { SFX } from './audio.js?v=mxycawnh';
+import { World3D } from './render3d.js?v=mxycia4q';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxycia4q';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxycia4q';
+import * as THREE from './three.module.min.js?v=mxycia4q';
+import { SERVER_WS } from './config.js?v=mxycia4q';
+import { SFX } from './audio.js?v=mxycia4q';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -640,12 +640,70 @@ const mmx = mm.getContext('2d');
 const hud2d = $('hud2d');
 const hx = hud2d.getContext('2d');
 
+// ---------------------------------------------------------------- viewport + auto-landscape
+const stageEl = () => document.getElementById('stage');
+const vw = () => window.VIEW_W || window.innerWidth;
+const vh = () => window.VIEW_H || window.innerHeight;
+
+// The whole app lives inside #stage. If the device stays portrait we rotate the stage
+// 90deg and swap its size, so the player always sees landscape without touching anything.
+function applyView() {
+  const iw = window.innerWidth, ih = window.innerHeight;
+  const portrait = ih > iw * 1.05;
+  window.VIEW_ROT = portrait;
+  const st = stageEl();
+  if (portrait) {
+    window.VIEW_W = ih; window.VIEW_H = iw;
+    if (st) {
+      st.style.width = ih + 'px';
+      st.style.height = iw + 'px';
+      st.style.transform = 'translateX(' + iw + 'px) rotate(90deg)';
+    }
+  } else {
+    window.VIEW_W = iw; window.VIEW_H = ih;
+    if (st) { st.style.width = '100%'; st.style.height = '100%'; st.style.transform = 'none'; }
+  }
+  if (S.world) S.world.resize();
+  resizeHud();
+}
+
+// pointer coordinates arrive in screen space; the rotated stage needs them in its own
+// space, so map them before any game handler sees the event
+function mapPointer(e) {
+  if (!window.VIEW_ROT) return;
+  const x = e.clientY, y = window.innerWidth - e.clientX;
+  try {
+    Object.defineProperty(e, 'clientX', { value: x, configurable: true });
+    Object.defineProperty(e, 'clientY', { value: y, configurable: true });
+  } catch (_) {}
+}
+for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) {
+  window.addEventListener(t, mapPointer, true);
+}
+
+// ask the browser for landscape; every failure is swallowed so nothing ever blocks play
+async function goLandscape() {
+  try {
+    if (!document.fullscreenElement) {
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) { try { await req.call(el, { navigationUI: 'hide' }); } catch (_) {} }
+    }
+  } catch (_) {}
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      try { await screen.orientation.lock('landscape'); } catch (_) {}
+    }
+  } catch (_) {}
+  applyView();
+}
+
 function resizeHud() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  hud2d.width = Math.floor(window.innerWidth * dpr);
-  hud2d.height = Math.floor(window.innerHeight * dpr);
-  hud2d.style.width = window.innerWidth + 'px';
-  hud2d.style.height = window.innerHeight + 'px';
+  hud2d.width = Math.floor(vw() * dpr);
+  hud2d.height = Math.floor(vh() * dpr);
+  hud2d.style.width = vw() + 'px';
+  hud2d.style.height = vh() + 'px';
   hx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
@@ -718,7 +776,7 @@ function drawBigMap() {
 }
 
 function drawTags(list) {
-  const W = window.innerWidth, H = window.innerHeight;
+  const W = vw(), H = vh();
   hx.clearRect(0, 0, W, H);
   if (S.me.state === 'plane') return;
   const cam = S.world.camera;
@@ -1021,17 +1079,11 @@ function hitMarker(dmg, fin) {
   const el = document.createElement('div');
   el.className = 'dmgNum' + (fin ? ' fin' : '');
   el.textContent = fin ? 'قتل' : String(dmg);
-  el.style.left = (window.innerWidth / 2 + (Math.random() - 0.5) * 40) + 'px';
-  el.style.top = (window.innerHeight / 2 - 30 + (Math.random() - 0.5) * 20) + 'px';
+  el.style.left = (vw() / 2 + (Math.random() - 0.5) * 40) + 'px';
+  el.style.top = (vh() / 2 - 30 + (Math.random() - 0.5) * 20) + 'px';
   document.getElementById('hud').appendChild(el);
   setTimeout(() => el.remove(), 700);
   if (navigator.vibrate) navigator.vibrate(fin ? 45 : 12);
-}
-
-// ---------------------------------------------------------------- orientation + map
-function checkOrient() {
-  const portrait = window.innerHeight > window.innerWidth * 1.05;
-  $('rotate').classList.toggle('hide', !portrait);
 }
 
 // ---------------------------------------------------------------- boot
@@ -1083,9 +1135,15 @@ async function boot() {
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-  checkOrient();
-  window.addEventListener('resize', checkOrient);
-  window.addEventListener('orientationchange', () => setTimeout(checkOrient, 200));
+  applyView();
+  goLandscape();
+  window.addEventListener('resize', () => { applyView(); });
+  window.addEventListener('orientationchange', () => setTimeout(applyView, 250));
+  const firstTouch = () => {
+    window.removeEventListener('pointerdown', firstTouch, true);
+    goLandscape();
+  };
+  window.addEventListener('pointerdown', firstTouch, true);
 
   const q = new URLSearchParams(location.search);
   const room = q.get('r');

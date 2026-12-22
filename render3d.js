@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxy9i6qs';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxy9i6qs';
-import { GLTFLoader } from './GLTFLoader.js?v=mxy9i6qs';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxy9i6qs';
+import * as THREE from './three.module.min.js?v=mxy9kg5s';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxy9kg5s';
+import { GLTFLoader } from './GLTFLoader.js?v=mxy9kg5s';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxy9kg5s';
 
 const DEG = Math.PI / 180;
 
@@ -723,8 +723,10 @@ World3D.prototype.loadCharacters = async function () {
   const loader = new GLTFLoader();
   const gltf = await loader.loadAsync('./models/soldier.glb');
   const root = gltf.scene;
-  const box = new THREE.Box3().setFromObject(root);
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root, true);
   const h = Math.max(0.001, box.max.y - box.min.y);
+  console.log('soldier height units', h, 'box', box.min.y, box.max.y);
   this.charScale = 1.82 / h;            // real human height, PUBG-like scale
   this.charFoot = -box.min.y * this.charScale;
   this.charProto = root;

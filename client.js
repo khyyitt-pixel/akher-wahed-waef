@@ -1,11 +1,11 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxyu00oj';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyu00oj';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyu00oj';
-import * as THREE from './three.module.min.js?v=mxyu00oj';
-import { SERVER_WS } from './config.js?v=mxyu00oj';
-import { SFX } from './audio.js?v=mxyu00oj';
-import { Recite } from './recite.js?v=mxyu00oj';
+import { World3D } from './render3d.js?v=mxyu394d';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyu394d';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyu394d';
+import * as THREE from './three.module.min.js?v=mxyu394d';
+import { SERVER_WS } from './config.js?v=mxyu394d';
+import { SFX } from './audio.js?v=mxyu394d';
+import { Recite } from './recite.js?v=mxyu394d';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -523,9 +523,18 @@ function camHook() {
 }
 function applyCamHook(spot) {
   for (const el of document.querySelectorAll('.screen')) el.style.display = 'none';
-  const cam = S.world.camera;
+  const w = window.__w3d;
+  if (!w) return;
+  const cam = w.camera;
   cam.position.set(spot.p[0], spot.p[1], spot.p[2]);
   cam.lookAt(spot.t[0], spot.t[1], spot.t[2]);
+  cam.updateMatrixWorld();
+}
+function camHookLoop() {
+  const spot = camHook();
+  if (!spot) return;
+  setInterval(() => { try { applyCamHook(spot); } catch (e) {} }, 200);
+  applyCamHook(spot);
 }
 
 function updateCamera(dt) {
@@ -1174,6 +1183,7 @@ async function boot() {
   const gl = $('gl');
   S.world = new World3D(gl);
   S.camSpot = camHook();
+  camHookLoop();
   const endParam = new URLSearchParams(location.search).get('end');
   if (endParam) setTimeout(() => { try { endMatch({ youWon: endParam === 'win', winner: '', placement: endParam === 'win' ? 1 : 0, kills: 7, dmg: 640, survived: 412 }); } catch (e) {} }, 900);
   if (endParam) setTimeout(() => endMatch({ youWon: endParam === 'win', winner: '', placement: endParam === 'win' ? 1 : 0, kills: 7, dmg: 640, survived: 412 }), 900);

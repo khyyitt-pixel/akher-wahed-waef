@@ -925,4 +925,8 @@ function boot() {
   requestAnimationFrame(loop);
 }
 
+window.addEventListener('error', (e) => { (window.__errors = window.__errors || []).push(String(e.message || e)); });
+window.addEventListener('unhandledrejection', (e) => { (window.__errors = window.__errors || []).push('promise: ' + String(e.reason)); });
+window.__debug = { S, startSolo, startPublic, joinRoom, createRoom, handleEvent, snapshot };
+
 boot();

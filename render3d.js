@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxz39lnu';
-import { GLTFLoader } from './GLTFLoader.js?v=mxz39lnu';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz39lnu';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz39lnu';
+import * as THREE from './three.module.min.js?v=mxz3cw4c';
+import { GLTFLoader } from './GLTFLoader.js?v=mxz3cw4c';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz3cw4c';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz3cw4c';
 
 const DEG = Math.PI / 180;
 
@@ -419,8 +419,10 @@ export class World3D {
     // large, very soft colour drifts so the ground never reads as one flat sheet
     const drifts = [];
     for (let i = 0; i < 26; i++) {
+      const dx = (Math.random() - 0.5) * D.MAP.size;
+      if (Math.abs(dx) < 17) continue;   // never wash colour over the main road
       drifts.push({
-        x: (Math.random() - 0.5) * D.MAP.size, y: 0.004, z: (Math.random() - 0.5) * D.MAP.size,
+        x: dx, y: 0.004, z: (Math.random() - 0.5) * D.MAP.size,
         rx: -Math.PI / 2, rz: Math.random() * 3,
         sx: 18 + Math.random() * 26, sy: 18 + Math.random() * 26,
       });

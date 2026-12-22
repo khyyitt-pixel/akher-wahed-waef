@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyb59wx';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyb59wx';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyb59wx';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyb59wx';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyb59wx';
+import * as THREE from './three.module.min.js?v=mxyb7a5f';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyb7a5f';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyb7a5f';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyb7a5f';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyb7a5f';
 
 const DEG = Math.PI / 180;
 
@@ -687,15 +687,21 @@ World3D.prototype.buildLandmarks = function () {
   minaretTop.position.set(MOSQUE.x1 + 3, 17.5, MOSQUE.z2 - 3);
   this.scene.add(minaretTop);
 
-  // hazy skyline so the horizon reads as a city, not empty sand
-  const sky = [];
+  // hazy skyline so the horizon reads as a city, not empty sand.
+  // Blocks get a body colour band and a dark roof cap, so from the plane they read as
+  // buildings with roofs instead of a wall of pale boxes.
+  const sky = [], skyRoof = [];
+  const skyCols = ['#b6a88c', '#ad9c80', '#c0b192', '#a8977c'];
   for (let i = 0; i < 90; i++) {
     const a = (i / 90) * Math.PI * 2 + Math.random() * 0.05;
-    const r = 150 + Math.random() * 70;
-    const h = 8 + Math.random() * 30;
-    sky.push({ x: Math.cos(a) * r, y: h / 2, z: Math.sin(a) * r, sx: 8 + Math.random() * 14, sy: h, sz: 8 + Math.random() * 14, ry: Math.random() * 0.4 });
+    const rr2 = 150 + Math.random() * 70;
+    const h = 11 + Math.random() * 18 + (i % 7 === 0 ? 12 : 0);
+    const sx = 8 + Math.random() * 14, sz = 8 + Math.random() * 14, ry = Math.random() * 0.4;
+    sky.push({ x: Math.cos(a) * rr2, y: h / 2, z: Math.sin(a) * rr2, sx, sy: h, sz, ry, color: skyCols[i % skyCols.length] });
+    skyRoof.push({ x: Math.cos(a) * rr2, y: h + 0.3, z: Math.sin(a) * rr2, sx: sx + 0.5, sy: 0.6, sz: sz + 0.5, ry, color: '#6f6049' });
   }
-  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b6a88c'), sky));
+  this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), sky));
+  this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), skyRoof));
 
   // overhead laundry lines between the alley buildings
   const lines = [];

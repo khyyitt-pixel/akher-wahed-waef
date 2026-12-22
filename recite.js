@@ -71,15 +71,12 @@ export const Recite = (() => {
     }, 900);
   }
 
+  // advance by pointing the frame at the next track (a plain iframe load; no API call
+  // that can stall) — the frame's load event re-binds the widget and READY restarts it
   function next() {
     idx = (idx + 1) % RECITE_PLAYLIST.length;
-    if (!widget) return;
-    try {
-      widget.load(trackUrl(RECITE_PLAYLIST[idx].track), {
-        auto_play: wantPlay,
-        callback: () => { vol(); if (wantPlay) tryPlay(); },
-      });
-    } catch (e) {}
+    if (!frame) return;
+    try { frame.src = trackUrl(RECITE_PLAYLIST[idx].track); } catch (e) {}
   }
 
   function bind() {
@@ -119,6 +116,7 @@ export const Recite = (() => {
     frame.setAttribute('frameborder', 'no');
     frame.title = 'إلقاء الشيخ أسامة الواعظ';
     frame.src = trackUrl(RECITE_PLAYLIST[idx].track);
+    frame.addEventListener('load', () => bind());
     body.appendChild(frame);
     loadApi();
   }

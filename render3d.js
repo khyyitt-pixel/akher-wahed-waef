@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxya95zs';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxya95zs';
-import { GLTFLoader } from './GLTFLoader.js?v=mxya95zs';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxya95zs';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxya95zs';
+import * as THREE from './three.module.min.js?v=mxyac056';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyac056';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyac056';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyac056';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyac056';
 
 const DEG = Math.PI / 180;
 
@@ -59,15 +59,15 @@ function groundTexture() {
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
   }
   // gravel / grit speckle
-  for (let i = 0; i < 7000; i++) {
+  for (let i = 0; i < 11000; i++) {
     const v = Math.random();
-    g.fillStyle = v < 0.45 ? 'rgba(150,132,102,.35)' : v < 0.8 ? 'rgba(224,211,182,.4)' : 'rgba(108,94,72,.25)';
+    g.fillStyle = v < 0.42 ? 'rgba(132,114,84,.55)' : v < 0.76 ? 'rgba(232,219,190,.6)' : 'rgba(92,78,58,.4)';
     const r = 0.7 + Math.random() * 2.1;
     g.fillRect(Math.random() * 512, Math.random() * 512, r, r);
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(14, 14);
+  t.repeat.set(22, 22);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -98,8 +98,10 @@ export class World3D {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setClearColor(0xd8c49c);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.02;
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0xe8d9b8, 110, 340);
+    this.scene.fog = new THREE.Fog(0xe6d8bb, 170, 430);
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 400);
     this.camera.position.set(0, 12, 12);
     this.buildLights();
@@ -123,36 +125,39 @@ export class World3D {
   }
 
   buildLights() {
-    this.scene.add(new THREE.HemisphereLight(0xe4f0fb, 0xbb9f74, 1.12));
-    this.scene.add(new THREE.AmbientLight(0xfff4e0, 0.3));
-    const sun = new THREE.DirectionalLight(0xffeccb, 1.08);
+    this.scene.add(new THREE.HemisphereLight(0xdfeaf7, 0xa08a68, 0.72));
+    this.scene.add(new THREE.AmbientLight(0xfff2da, 0.16));
+    const sun = new THREE.DirectionalLight(0xffe9c2, 0.95);
     sun.position.set(85, 140, 55);
     this.scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xc4d6ea, 0.26);
+    const fill = new THREE.DirectionalLight(0xbcd0e8, 0.18);
     fill.position.set(-70, 50, -80);
     this.scene.add(fill);
     // rim light from behind so a fighter reads as a silhouette edge against tan walls
-    const rim = new THREE.DirectionalLight(0xdff0ff, 0.5);
+    const rim = new THREE.DirectionalLight(0xdff0ff, 0.34);
     rim.position.set(-40, 26, -120);
     this.scene.add(rim);
   }
 
   buildSky() {
-    // gradient dome drawn once into vertex colours
-    const geo = new THREE.SphereGeometry(300, 16, 12);
-    const pos = geo.attributes.position;
-    const colors = new Float32Array(pos.count * 3);
-    const top = new THREE.Color(0x5d8fc4), mid = new THREE.Color(0xbfd3e6), bot = new THREE.Color(0xe8dcc0);
-    const c = new THREE.Color();
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i) / 300;
-      if (y > 0.15) c.copy(mid).lerp(top, Math.min(1, (y - 0.15) / 0.7));
-      else c.copy(bot).lerp(mid, Math.max(0, (y + 0.2) / 0.35));
-      colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const sky = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }));
-    this.scene.add(sky);
+    // smooth vertical gradient painted into a texture: no facets, no arcs, no band
+    const c = document.createElement('canvas');
+    c.width = 8; c.height = 256;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.0, '#4f86c4');
+    grad.addColorStop(0.45, '#8fb7dc');
+    grad.addColorStop(0.72, '#cfdced');
+    grad.addColorStop(1.0, '#ecdfc6');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 8, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(420, 32, 20),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    this.scene.add(dome);
     const sun = new THREE.Mesh(new THREE.CircleGeometry(9, 20), new THREE.MeshBasicMaterial({ color: 0xfff4d2, fog: false }));
     sun.position.set(150, 175, 95);
     sun.lookAt(0, 0, 0);

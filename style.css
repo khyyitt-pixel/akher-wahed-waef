@@ -147,3 +147,11 @@ button{font-family:inherit;cursor:pointer;border:0;color:#fff}
 #recite{top:calc(40px + env(safe-area-inset-top));left:10px;max-width:190px}
 #reciteBody{width:190px;max-width:190px;height:112px}
 #reciteBtn{padding:5px 10px;font-size:11px}
+
+/* the stage is always landscape now (the stage itself is rotated when the phone is
+   not), so the compact screen sizing applies unconditionally instead of behind an
+   orientation media query that would be false on a portrait phone */
+.screen{padding:10px 16px;gap:7px}
+.logo{font-size:26px}
+.screen .big{padding:11px 18px;font-size:15px}
+#joyZone{width:46%;height:72%}

@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxy8nrsd';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy8nrsd';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy8nrsd';
-import * as THREE from './three.module.min.js?v=mxy8nrsd';
-import { SERVER_WS } from './config.js?v=mxy8nrsd';
-import { SFX } from './audio.js?v=mxy8nrsd';
+import { World3D } from './render3d.js?v=mxy8q0pr';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy8q0pr';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy8q0pr';
+import * as THREE from './three.module.min.js?v=mxy8q0pr';
+import { SERVER_WS } from './config.js?v=mxy8q0pr';
+import { SFX } from './audio.js?v=mxy8q0pr';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['ظل', 'صقر', 'نمر', 'فهد', 'ذئب', 'عقرب', 'بركان', 'عاصفة', 'سهم', 'خنجر', 'صخرة', 'ريح', 'شبح', 'رعد'];
@@ -487,8 +487,8 @@ function updateCamera(dt) {
     cam.position.x += (Math.random() - 0.5) * sh;
     cam.position.y += (Math.random() - 0.5) * sh;
   }
-  const lookY = air ? me.y + 2.2 : me.y + 1.6 + S.cam.pitch * 9;
-  const ahead = air ? 6 : 20;
+  const lookY = air ? me.y + 2.2 : me.y + 1.6 + S.cam.pitch * 9 + squeeze * 3.2;
+  const ahead = air ? 6 : 20 * (1 - 0.62 * squeeze);
   cam.lookAt(me.x + fx * ahead + rx * shoulder * 0.6, lookY, me.z + fz * ahead + rz * shoulder * 0.6);
 }
 

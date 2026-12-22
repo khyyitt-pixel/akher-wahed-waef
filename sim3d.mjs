@@ -13,7 +13,7 @@ export const CFG = {
   maxPlayers: 40,
   pickupR: 1.6,
   planeY: PLANE.y,
-  planeDur: 24,
+  planeDur: 18,
   freefallTime: 2.2,
   chuteFall: 14,
   chuteSteer: 9,

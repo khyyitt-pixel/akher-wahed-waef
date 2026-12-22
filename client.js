@@ -442,9 +442,9 @@ function planePosition() {
   };
 }
 
-function cameraDistance(px, pz, a, maxD) {
-  for (let t = 1.0; t <= maxD; t += 0.5) {
-    if (blockedAt(px - Math.cos(a) * t, pz - Math.sin(a) * t, 0.25)) return Math.max(1.2, t - 0.5);
+function cameraDistance(px, pz, a, maxD, minD = 2.8) {
+  for (let t = minD; t <= maxD; t += 0.4) {
+    if (blockedAt(px - Math.cos(a) * t, pz - Math.sin(a) * t, 0.35)) return Math.max(minD, t - 0.4);
   }
   return maxD;
 }
@@ -458,19 +458,21 @@ function updateCamera(dt) {
   if (me.state === 'plane') {
     const pp = planePosition();
     const fx = Math.cos(pp.a), fz = Math.sin(pp.a);
-    _v.set(pp.x - fx * 30 + 6, CFG.planeY + 14, pp.z - fz * 30 - 6);
+    _v.set(pp.x - fx * 26 + 8, CFG.planeY + 12, pp.z - fz * 26 - 8);
     cam.position.lerp(_v, 1 - Math.exp(-dt * 3));
-    cam.lookAt(pp.x + fx * 24, CFG.planeY - 10, pp.z + fz * 24);
+    cam.lookAt(pp.x + fx * 46, CFG.planeY - 46, pp.z + fz * 46);
     return;
   }
 
   const a = S.cam.yaw;
   const fx = Math.cos(a), fz = Math.sin(a);
   const air = me.state === 'chute' || me.state === 'freefall';
-  const want = air ? 7.5 : 4.8;
-  const dist = air ? want : cameraDistance(me.x, me.z, a, want);
-  const height = air ? 2.4 : 2.05 + S.cam.pitch * 2.4;
-  const tx = me.x - fx * dist, tz = me.z - fz * dist, ty = me.y + height;
+  const want = air ? 7.5 : 4.5;
+  const dist = air ? want : cameraDistance(me.x, me.z, a, want, 3.0);
+  const height = air ? 2.4 : 2.25 + S.cam.pitch * 2.6;
+  const rx = Math.sin(a), rz = -Math.cos(a);
+  const shoulder = air ? 0 : 0.85;
+  const tx = me.x - fx * dist + rx * shoulder, tz = me.z - fz * dist + rz * shoulder, ty = me.y + height;
   const k = 1 - Math.exp(-dt * (air ? 6 : 11));
   cam.position.x += (tx - cam.position.x) * k;
   cam.position.y += (ty - cam.position.y) * k;
@@ -479,8 +481,8 @@ function updateCamera(dt) {
     cam.position.x += (Math.random() - 0.5) * sh;
     cam.position.y += (Math.random() - 0.5) * sh;
   }
-  const lookY = me.y + 1.5 + S.cam.pitch * 7;
-  cam.lookAt(me.x + fx * 14, lookY, me.z + fz * 14);
+  const lookY = me.y + 1.55 + S.cam.pitch * 8;
+  cam.lookAt(me.x + fx * 16 + rx * shoulder * 0.6, lookY, me.z + fz * 16 + rz * shoulder * 0.6);
 }
 
 function attractCamera(dt) {
@@ -529,6 +531,10 @@ function updateWorld(dt, list) {
     const d2v = (p.x - S.me.x) ** 2 + (p.z - S.me.z) ** 2;
     const far = d2v > 150 * 150;
     ch.visible = !far || p.state === 'dead';
+    if (p.me && ch.visible) {
+      const dc = Math.hypot(S.world.camera.position.x - p.x, S.world.camera.position.z - p.z);
+      if (dc < 2.3) ch.visible = false;
+    }
     if (ch.visible) S.world.updateCharacter(ch, p, dt);
 
     // footsteps of nearby fighters

@@ -217,7 +217,7 @@ export const LOOT_SPOTS = [
 export const LOOT_KINDS = ['med', 'smg', 'rifle', 'shotgun', 'med', 'smg', 'rifle', 'med', 'shotgun', 'smg'];
 
 // plane flight path across the map (from the north-east to the south-west)
-export const PLANE = { from: { x: 150, z: -150 }, to: { x: -150, z: 150 }, y: 130, speed: 26 };
+export const PLANE = { from: { x: 132, z: -118 }, to: { x: -132, z: 118 }, y: 110, speed: 26 };
 
 export function blockedAt(x, z, pad = 0) {
   for (const c of COLLIDERS) {

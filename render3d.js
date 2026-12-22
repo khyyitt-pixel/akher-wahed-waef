@@ -43,7 +43,7 @@ export class World3D {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setClearColor(0xc9b58e);
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0xd7c6a4, 70, 230);
+    this.scene.fog = new THREE.Fog(0xd9cdb4, 85, 310);
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 400);
     this.camera.position.set(0, 12, 12);
     this.buildLights();
@@ -67,12 +67,13 @@ export class World3D {
   }
 
   buildLights() {
-    this.scene.add(new THREE.HemisphereLight(0xdfe9f5, 0x8d7a5c, 1.05));
-    const sun = new THREE.DirectionalLight(0xffe6b8, 1.15);
-    sun.position.set(70, 120, 40);
+    this.scene.add(new THREE.HemisphereLight(0xdceaf8, 0xa08a68, 0.92));
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.18));
+    const sun = new THREE.DirectionalLight(0xfff0cf, 0.78);
+    sun.position.set(85, 140, 55);
     this.scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x9fb6d8, 0.35);
-    fill.position.set(-60, 40, -70);
+    const fill = new THREE.DirectionalLight(0xa9c2e0, 0.26);
+    fill.position.set(-70, 50, -80);
     this.scene.add(fill);
   }
 
@@ -142,6 +143,9 @@ export class World3D {
   buildBuildings() {
     const bodyT = [];
     const winT = [];
+    const litT = [];
+    const shadowT = [];
+    const awnT = [];
     const balcT = [];
     const tankT = [];
     const roofBoxT = [];
@@ -163,18 +167,23 @@ export class World3D {
         const colsZ = Math.max(1, Math.floor(d / 2.6));
         for (let i = 0; i < colsX; i++) {
           const x = b.x1 + (i + 0.5) * (w / colsX);
-          winT.push({ x, y, z: b.z1 - 0.06, sx: 1.15, sy: 1.5, sz: 0.12 });
-          winT.push({ x, y, z: b.z2 + 0.06, sx: 1.15, sy: 1.5, sz: 0.12 });
+          const tgt = Math.random() < 0.18 ? litT : winT;
+          tgt.push({ x, y, z: b.z1 - 0.06, sx: 1.15, sy: 1.5, sz: 0.12 });
+          (Math.random() < 0.18 ? litT : winT).push({ x, y, z: b.z2 + 0.06, sx: 1.15, sy: 1.5, sz: 0.12 });
           if (Math.random() < 0.22) balcT.push({ x, y: y - 0.5, z: b.z1 - 0.45, sx: 1.9, sy: 0.12, sz: 0.9 });
           if (Math.random() < 0.22) balcT.push({ x, y: y - 0.5, z: b.z2 + 0.45, sx: 1.9, sy: 0.12, sz: 0.9 });
         }
         for (let i = 0; i < colsZ; i++) {
           const z = b.z1 + (i + 0.5) * (d / colsZ);
-          winT.push({ x: b.x1 - 0.06, y, z, sx: 0.12, sy: 1.5, sz: 1.15 });
-          winT.push({ x: b.x2 + 0.06, y, z, sx: 0.12, sy: 1.5, sz: 1.15 });
+          (Math.random() < 0.18 ? litT : winT).push({ x: b.x1 - 0.06, y, z, sx: 0.12, sy: 1.5, sz: 1.15 });
+          (Math.random() < 0.18 ? litT : winT).push({ x: b.x2 + 0.06, y, z, sx: 0.12, sy: 1.5, sz: 1.15 });
           if (Math.random() < 0.18) balcT.push({ x: b.x1 - 0.45, y: y - 0.5, z, sx: 0.9, sy: 0.12, sz: 1.9 });
           if (Math.random() < 0.18) balcT.push({ x: b.x2 + 0.45, y: y - 0.5, z, sx: 0.9, sy: 0.12, sz: 1.9 });
         }
+      }
+      shadowT.push({ x: cx + 0.5, y: 0.02, z: cz + 0.5, sx: w + 1.6, sy: 0.01, sz: d + 1.6 });
+      if (b.kind === 'shop' || Math.random() < 0.35) {
+        awnT.push({ x: cx, y: 3.3, z: b.z1 - 0.55, sx: Math.min(w - 1, 5), sy: 0.12, sz: 1.1 });
       }
       // roof clutter: water tanks, stair boxes, AC units
       const tanks = Math.random() < 0.7 ? 1 + Math.floor(Math.random() * 2) : 0;
@@ -195,10 +204,16 @@ export class World3D {
       this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC(color), list));
     }
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#7b6650'), roofBoxT));
-    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#2b2f36'), winT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#39414d'), winT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#c8a55e'), litT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b3a894'), balcT));
     this.scene.add(instanced(new THREE.CylinderGeometry(0.62, 0.62, 1.4, 8), matC('#4d5157'), tankT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#9aa0a6'), acT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8f7f66'), shadowT));
+    const awColors = ['#b8432f', '#2f6b8f', '#c9a13a', '#3f7d5a', '#8a4a7a'];
+    const awBy = new Map();
+    for (const a of awnT) { const c = awColors[Math.floor(Math.random() * awColors.length)]; if (!awBy.has(c)) awBy.set(c, []); awBy.get(c).push(a); }
+    for (const [c, list] of awBy) this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC(c), list));
     this.buildingWindows = winT.length;
   }
 
@@ -333,6 +348,16 @@ World3D.prototype.buildLandmarks = function () {
   const minaretTop = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3, 8), matC('#8fae94'));
   minaretTop.position.set(MOSQUE.x1 + 3, 17.5, MOSQUE.z2 - 3);
   this.scene.add(minaretTop);
+
+  // hazy skyline so the horizon reads as a city, not empty sand
+  const sky = [];
+  for (let i = 0; i < 90; i++) {
+    const a = (i / 90) * Math.PI * 2 + Math.random() * 0.05;
+    const r = 150 + Math.random() * 70;
+    const h = 8 + Math.random() * 30;
+    sky.push({ x: Math.cos(a) * r, y: h / 2, z: Math.sin(a) * r, sx: 8 + Math.random() * 14, sy: h, sz: 8 + Math.random() * 14, ry: Math.random() * 0.4 });
+  }
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b6a88c'), sky));
 
   // overhead laundry lines between the alley buildings
   const lines = [];

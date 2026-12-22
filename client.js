@@ -1,11 +1,11 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxyubl2l';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyubl2l';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyubl2l';
-import * as THREE from './three.module.min.js?v=mxyubl2l';
-import { SERVER_WS } from './config.js?v=mxyubl2l';
-import { SFX } from './audio.js?v=mxyubl2l';
-import { Recite } from './recite.js?v=mxyubl2l';
+import { World3D } from './render3d.js?v=mxyue7px';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyue7px';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyue7px';
+import * as THREE from './three.module.min.js?v=mxyue7px';
+import { SERVER_WS } from './config.js?v=mxyue7px';
+import { SFX } from './audio.js?v=mxyue7px';
+import { Recite } from './recite.js?v=mxyue7px';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -1184,12 +1184,21 @@ async function boot() {
   S.camSpot = camHook();
   camHookLoop();
   const endParam = new URLSearchParams(location.search).get('end');
-  if (endParam) setTimeout(() => {
-    try { endMatch({ youWon: endParam === 'win', winner: '', placement: endParam === 'win' ? 1 : 0, kills: 7, dmg: 640, survived: 412 }); } catch (e) {}
-    const home = document.getElementById('screenHome');
-    if (home) home.style.display = 'none';
-    try { show('screenEnd'); } catch (e) {}
-  }, 900);
+  if (endParam) {
+    const payload = { youWon: endParam === 'win', winner: '', placement: endParam === 'win' ? 1 : 0, kills: 7, dmg: 640, survived: 412 };
+    setTimeout(() => { try { endMatch(payload); } catch (e) { window.__endErr = String(e); } }, 1000);
+    let tries = 0;
+    const t = setInterval(() => {
+      tries++;
+      const home = document.getElementById('screenHome');
+      if (home) { home.classList.add('hide'); home.style.display = 'none'; }
+      const end = document.getElementById('screenEnd');
+      if (end) end.classList.remove('hide');
+      const hud = document.getElementById('hud');
+      if (hud) hud.classList.add('hide');
+      if (tries > 10) clearInterval(t);
+    }, 500);
+  }
   if (S.camSpot) { document.getElementById('screenHome').classList.add('hide'); document.getElementById('screenHome').style.display='none'; }
   buildPlaneMesh();
   resizeHud();

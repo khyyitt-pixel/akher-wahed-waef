@@ -1,9 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzc05iv';
-import { World3D, LITE } from './render3d.js?v=mxzc05iv';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzc05iv';
-import { SFX } from './audio.js?v=mxzc05iv';
-import { Recite } from './recite.js?v=mxzc05iv';
+import * as THREE from './three.module.min.js?v=mxzc31uc';
+import { World3D, LITE } from './render3d.js?v=mxzc31uc';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzc31uc';
+import { SFX } from './audio.js?v=mxzc31uc';
+import { Recite } from './recite.js?v=mxzc31uc';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzc31uc';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -1062,41 +1063,126 @@ const VEH = {
   car: { label: 'عربية', speed: 15, accel: 8, turn: 1.5, seat: 1.1 },
 };
 
-function makeVehicle(kind) {
-  const g = new THREE.Group();
-  const body = new THREE.MeshLambertMaterial({ color: kind === 'tuk' ? 0x2f6b4f : kind === 'car' ? 0xc9c2b4 : 0x7a4f2a, flatShading: true });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x2b2b30, flatShading: true });
-  const wheel = new THREE.MeshLambertMaterial({ color: 0x1c1c1f });
-  const add = (geo, mat, x, y, z, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rz) m.rotation.z = rz; g.add(m); return m; };
-  if (kind === 'tuk') {
-    add(new THREE.BoxGeometry(1.5, 1.1, 2.6), body, 0, 0.85, 0);
-    add(new THREE.BoxGeometry(1.6, 0.14, 2.7), dark, 0, 1.5, 0);
-    add(new THREE.BoxGeometry(1.3, 0.9, 1.2), body, 0, 1.35, 0.5);
-    add(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 10), wheel, -0.8, 0.32, -1.0, Math.PI / 2);
-    add(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 10), wheel, 0.8, 0.32, -1.0, Math.PI / 2);
-    add(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 10), wheel, 0, 0.32, 1.05, Math.PI / 2);
-  } else if (kind === 'hantour') {
-    add(new THREE.BoxGeometry(1.8, 1.0, 2.4), body, 0, 1.0, -0.4);
-    add(new THREE.BoxGeometry(2.0, 0.12, 2.6), dark, 0, 1.62, -0.4);
-    add(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 12), wheel, -1.0, 0.55, -0.4, Math.PI / 2);
-    add(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 12), wheel, 1.0, 0.55, -0.4, Math.PI / 2);
-    // horse: simple silhouette in front of the carriage
-    const horse = new THREE.MeshLambertMaterial({ color: 0x6b4a2f, flatShading: true });
-    add(new THREE.BoxGeometry(0.7, 1.0, 1.8), horse, 0, 1.1, 2.1);
-    add(new THREE.BoxGeometry(0.5, 0.5, 0.8), horse, 0, 1.8, 2.9);
-    for (const dz of [1.5, 2.7]) for (const dx of [-0.28, 0.28]) add(new THREE.BoxGeometry(0.16, 1.0, 0.16), horse, dx, 0.5, dz);
-  } else {
-    add(new THREE.BoxGeometry(2.0, 0.8, 4.4), body, 0, 0.62, 0);
-    add(new THREE.BoxGeometry(1.8, 0.62, 2.2), new THREE.MeshLambertMaterial({ color: 0x9fb6c4, flatShading: true }), 0, 1.3, -0.1);
-    for (const dz of [-1.4, 1.4]) for (const dx of [-0.95, 0.95]) add(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 10), wheel, dx, 0.36, dz, Math.PI / 2);
+// a vehicle is built as a list of parts and merged per material, so a whole tuk-tuk
+// costs six draw calls instead of twenty
+const VMAT = {};
+function vmat(key, color, extra) {
+  if (!VMAT[key]) VMAT[key] = new THREE.MeshLambertMaterial({ color, flatShading: true, ...(extra || {}) });
+  return VMAT[key];
+}
+
+function buildRig(spec) {
+  const groups = new Map();
+  for (const part of spec) {
+    const [geo, key, x, y, z, rx, ry, rz] = part;
+    const m = new THREE.Matrix4().compose(
+      new THREE.Vector3(x || 0, y || 0, z || 0),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)),
+      new THREE.Vector3(1, 1, 1));
+    const g = geo.clone();
+    g.applyMatrix4(m);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(g);
   }
-  S.world.scene.add(g);
-  return g;
+  const out = new THREE.Group();
+  for (const [key, geos] of groups) {
+    const merged = mergeGeometries(geos, false);
+    out.add(new THREE.Mesh(merged, VMAT[key]));
+  }
+  return out;
+}
+
+function plateTexture(text) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 56;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f3f0e2'; g.fillRect(0, 0, 128, 56);
+  g.strokeStyle = '#1c2b4a'; g.lineWidth = 5; g.strokeRect(3, 3, 122, 50);
+  g.fillStyle = '#1c2b4a'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 64, 30);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeVehicle(kind) {
+  const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const C = (r, h, seg) => new THREE.CylinderGeometry(r, r, h, seg || 12);
+  const V = new THREE.Vector3(0, 1, 0);
+  let rig;
+  if (kind === 'tuk') {
+    // Bajaj-style Egyptian tuk-tuk: one front wheel, two at the back, a canopy over a
+    // bench, handlebars and a number plate on the tail
+    vmat('tukBody', 0x1f7a4d);
+    vmat('tukDark', 0x22252a);
+    vmat('tukChrome', 0xb9c2c9);
+    vmat('tukSeat', 0x5a2f1e);
+    vmat('tukCloth', 0x16303c);
+    vmat('tukGlass', 0x9fc6d8, { transparent: true, opacity: 0.45 });
+    const plateMat = new THREE.MeshLambertMaterial({ map: plateTexture('٢٩٤٧'), transparent: false });
+    rig = buildRig([
+      [B(1.28, 0.52, 2.05), 'tukBody', 0, 0.74, 0],
+      [B(0.1, 0.95, 1.55), 'tukBody', 0.62, 1.18, -0.3],
+      [B(0.1, 0.95, 1.55), 'tukBody', -0.62, 1.18, -0.3],
+      [B(1.42, 0.16, 2.0), 'tukBody', 0, 1.74, -0.2],
+      [B(1.34, 0.34, 1.9), 'tukCloth', 0, 1.6, -0.22],
+      [B(0.92, 0.72, 0.62), 'tukBody', 0, 0.98, 1.16],
+      [B(0.52, 0.4, 0.5), 'tukBody', 0, 0.72, 1.46],
+      [B(0.94, 0.56, 0.06), 'tukGlass', 0, 1.52, 1.3],
+      [C(0.032, 0.64, 8), 'tukChrome', 0, 1.5, 1.22, 0, 0, Math.PI / 2],
+      [C(0.032, 0.3, 8), 'tukChrome', 0, 1.44, 1.24, Math.PI / 2, 0, 0],
+      [C(0.1, 0.12, 10), 'tukChrome', 0, 1.02, 1.56, Math.PI / 2, 0, 0],
+      [B(1.16, 0.12, 0.62), 'tukSeat', 0, 1.04, -0.62],
+      [B(1.16, 0.46, 0.1), 'tukSeat', 0, 1.32, -0.96],
+      [B(0.36, 0.1, 0.74), 'tukBody', 0, 0.62, 1.08],
+      [C(0.28, 0.14, 12), 'tukDark', 0, 0.29, 1.08, 0, 0, Math.PI / 2],
+      [C(0.3, 0.16, 12), 'tukDark', 0.62, 0.3, -0.78, 0, 0, Math.PI / 2],
+      [C(0.3, 0.16, 12), 'tukDark', -0.62, 0.3, -0.78, 0, 0, Math.PI / 2],
+      [B(0.06, 0.06, 1.5), 'tukChrome', 0.66, 1.02, -0.25],
+      [B(0.06, 0.06, 1.5), 'tukChrome', -0.66, 1.02, -0.25],
+      [B(0.3, 0.14, 0.05), 'tukBody', 0.42, 0.9, -1.04],
+      [B(0.3, 0.14, 0.05), 'tukBody', -0.42, 0.9, -1.04],
+    ]);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.17), plateMat);
+    plate.position.set(0, 0.62, -1.04);
+    plate.rotation.y = Math.PI;
+    rig.add(plate);
+  } else if (kind === 'hantour') {
+    vmat('hanBody', 0x7a4f2a);
+    vmat('hanDark', 0x2b2b30);
+    vmat('hanHorse', 0x6b4a2f);
+    rig = buildRig([
+      [B(1.8, 1.0, 2.4), 'hanBody', 0, 1.0, -0.4],
+      [B(2.0, 0.12, 2.6), 'hanDark', 0, 1.62, -0.4],
+      [C(0.55, 0.12, 14), 'hanDark', -1.0, 0.55, -0.4, 0, 0, Math.PI / 2],
+      [C(0.55, 0.12, 14), 'hanDark', 1.0, 0.55, -0.4, 0, 0, Math.PI / 2],
+      [B(0.7, 1.0, 1.8), 'hanHorse', 0, 1.1, 2.1],
+      [B(0.5, 0.5, 0.8), 'hanHorse', 0, 1.8, 2.9],
+      [B(0.16, 1.0, 0.16), 'hanHorse', -0.28, 0.5, 1.5],
+      [B(0.16, 1.0, 0.16), 'hanHorse', 0.28, 0.5, 1.5],
+      [B(0.16, 1.0, 0.16), 'hanHorse', -0.28, 0.5, 2.7],
+      [B(0.16, 1.0, 0.16), 'hanHorse', 0.28, 0.5, 2.7],
+    ]);
+  } else {
+    vmat('carBody', 0xc9c2b4);
+    vmat('carDark', 0x2b2b30);
+    vmat('carGlass', 0x9fb6c4);
+    rig = buildRig([
+      [B(2.0, 0.8, 4.4), 'carBody', 0, 0.62, 0],
+      [B(1.8, 0.62, 2.2), 'carGlass', 0, 1.3, -0.1],
+      [C(0.36, 0.24, 12), 'carDark', -0.95, 0.36, -1.4, 0, 0, Math.PI / 2],
+      [C(0.36, 0.24, 12), 'carDark', 0.95, 0.36, -1.4, 0, 0, Math.PI / 2],
+      [C(0.36, 0.24, 12), 'carDark', -0.95, 0.36, 1.4, 0, 0, Math.PI / 2],
+      [C(0.36, 0.24, 12), 'carDark', 0.95, 0.36, 1.4, 0, 0, Math.PI / 2],
+    ]);
+  }
+  S.world.scene.add(rig);
+  return rig;
 }
 
 function spawnVehicles() {
   const o = S.dist.origin;
-  const spots = [['tuk', -8, GATE_Z - 22], ['hantour', 8.5, GATE_Z - 21], ['car', -14, GATE_Z - 26]];
+  const spots = [['tuk', -4.6, GATE_Z - 21], ['car', 5.6, GATE_Z - 22], ['hantour', -13, GATE_Z - 19]];
   S.vehicles = spots.map(([kind, lx, lz], i) => {
     const g = makeVehicle(kind);
     const v = { kind, group: g, x: o.x + lx, z: o.z + lz, ang: Math.PI / 2, speed: 0, occupied: false };

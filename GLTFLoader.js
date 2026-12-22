@@ -64,8 +64,8 @@ import {
 	VectorKeyframeTrack,
 	SRGBColorSpace,
 	InstancedBufferAttribute
-} from './three.module.min.js?v=mxya91ng';
-import { toTrianglesDrawMode } from './BufferGeometryUtils.js?v=mxya91ng';
+} from './three.module.min.js?v=mxya95zs';
+import { toTrianglesDrawMode } from './BufferGeometryUtils.js?v=mxya95zs';
 
 class GLTFLoader extends Loader {
 

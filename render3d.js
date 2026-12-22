@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyttabn';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyttabn';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyttabn';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyttabn';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyttabn';
+import * as THREE from './three.module.min.js?v=mxytwczz';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxytwczz';
+import { GLTFLoader } from './GLTFLoader.js?v=mxytwczz';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxytwczz';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxytwczz';
 
 const DEG = Math.PI / 180;
 
@@ -466,11 +466,35 @@ export class World3D {
     const parapetT = [];
     const poleT = [];
     const wireT = [];
+    const wallT = [];
 
     for (const b of BUILDINGS) {
       const w = b.x2 - b.x1, d = b.z2 - b.z1;
       const cx = (b.x1 + b.x2) / 2, cz = (b.z1 + b.z2) / 2;
-      bodyT.push({ x: cx, y: b.h / 2, z: cz, sx: w, sy: b.h, sz: d, color: b.color });
+      if (!b.enterable) {
+        bodyT.push({ x: cx, y: b.h / 2, z: cz, sx: w, sy: b.h, sz: d, color: b.color });
+      } else {
+        const th = 0.3, dr = b.door || { side: 'south', pos: 0.5, w: 2.4 };
+        const half = dr.w / 2;
+        const gx = b.x1 + w * dr.pos, gz = b.z1 + d * dr.pos;
+        // south = z2 face, north = z1 face, west = x1, east = x2 (same convention as the colliders)
+        const spanZ = (zFace, gap) => {
+          if (!gap) { wallT.push({ x: cx, y: b.h / 2, z: zFace, sx: w, sy: b.h, sz: th, color: b.color }); return; }
+          wallT.push({ x: (b.x1 + gx - half) / 2, y: b.h / 2, z: zFace, sx: Math.max(0.1, gx - half - b.x1), sy: b.h, sz: th, color: b.color });
+          wallT.push({ x: (gx + half + b.x2) / 2, y: b.h / 2, z: zFace, sx: Math.max(0.1, b.x2 - gx - half), sy: b.h, sz: th, color: b.color });
+          wallT.push({ x: gx, y: b.h - 0.6, z: zFace, sx: dr.w, sy: 1.2, sz: th, color: b.color });
+        };
+        const spanX = (xFace, gap) => {
+          if (!gap) { wallT.push({ x: xFace, y: b.h / 2, z: cz, sx: th, sy: b.h, sz: d, color: b.color }); return; }
+          wallT.push({ x: xFace, y: b.h / 2, z: (b.z1 + gz - half) / 2, sx: th, sy: b.h, sz: Math.max(0.1, gz - half - b.z1), color: b.color });
+          wallT.push({ x: xFace, y: b.h / 2, z: (gz + half + b.z2) / 2, sx: th, sy: b.h, sz: Math.max(0.1, b.z2 - gz - half), color: b.color });
+          wallT.push({ x: xFace, y: b.h - 0.6, z: gz, sx: th, sy: 1.2, sz: dr.w, color: b.color });
+        };
+        spanZ(b.z2 - th / 2, dr.side === 'south');
+        spanZ(b.z1 + th / 2, dr.side === 'north');
+        spanX(b.x1 + th / 2, dr.side === 'west');
+        spanX(b.x2 - th / 2, dr.side === 'east');
+      }
       // roof lip (cornice) + a distinct roof deck and parapet so roofs read from the air
       roofBoxT.push({ x: cx, y: b.h + 0.12, z: cz, sx: w + 0.3, sy: 0.24, sz: d + 0.3 });
       roofT.push({ x: cx, y: b.h + 0.16, z: cz, sx: w - 0.2, sy: 0.12, sz: d - 0.2, color: b.roof });
@@ -693,6 +717,7 @@ export class World3D {
       }
     }
 
+    if (wallT.length) this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), wallT));
     this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), cars));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#3c4650'), cabins));
     this.scene.add(instanced(new THREE.CylinderGeometry(1, 1, 1, 8), matC('#22252a'), wheels));
@@ -1228,13 +1253,13 @@ World3D.prototype.buildShopInteriors = function () {
     const cx = (b.x1 + b.x2) / 2, cz = (b.z1 + b.z2) / 2;
     const w = b.x2 - b.x1, d = b.z2 - b.z1;
     floors.push({ x: cx, y: 0.06, z: cz, sx: w - 0.6, sy: 0.12, sz: d - 0.6 });
-    ceilings.push({ x: cx, y: b.h - 0.5, z: cz, sx: w - 0.8, sy: 0.16, sz: d - 0.8 });
+    ceilings.push({ x: cx, y: b.h - 0.18, z: cz, sx: w - 0.2, sy: 0.2, sz: d - 0.2 });
     // counter across the back wall, with two shelf runs behind it
-    const backZ = b.z2 - 1.4;
+    const backZ = b.z2 - 1.6;
     counters.push({ x: cx, y: 0.55, z: backZ, sx: Math.min(w - 3, 9), sy: 1.1, sz: 0.9 });
-    shelves.push({ x: cx - w * 0.22, y: 1.6, z: b.z2 - 0.9, sx: Math.min(w * 0.32, 5), sy: 2.2, sz: 0.5 });
-    shelves.push({ x: cx + w * 0.22, y: 1.6, z: b.z2 - 0.9, sx: Math.min(w * 0.32, 5), sy: 2.2, sz: 0.5 });
-    lamps.push({ x: cx, y: b.h - 1.1, z: cz, sx: Math.min(w - 3, 6), sy: 0.1, sz: 0.8 });
+    shelves.push({ x: b.x1 + 0.85, y: 1.5, z: cz, sx: 0.6, sy: 2.0, sz: Math.min(d - 4, 6) });
+    shelves.push({ x: b.x2 - 0.85, y: 1.5, z: cz, sx: 0.6, sy: 2.0, sz: Math.min(d - 4, 6) });
+    lamps.push({ x: cx, y: b.h - 0.55, z: cz, sx: Math.min(w - 3, 6), sy: 0.1, sz: 0.8 });
   }
   if (!floors.length) return;
   this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b8a98c'), floors));

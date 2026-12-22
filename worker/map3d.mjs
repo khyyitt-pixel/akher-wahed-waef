@@ -143,8 +143,13 @@ export const MOSQUE = { x1: -46, z1: 16, x2: -14, z2: 44, name: 'جامع الس
 addBuilding(-46, 16, -14, 44, 9, 'mosque', { color: '#d8cbb0', roof: '#7e8b7a' });
 
 // koshary shop corner (enterable room with loot)
-export const KOSHARY = { x1: -50, z1: -44, x2: -22, z2: -16, name: 'كشري التحرير' };
-addBuilding(-50, -44, -22, -16, 6.5, 'shop', { color: '#a8724f', roof: '#6d5a48', enterable: true, door: { side: 'south', pos: 0.5, w: 4 }, shop: 'كشري التحرير' });
+export const KOSHARY = { x1: -43, z1: -28, x2: -29, z2: -16, name: 'كشري التحرير' };
+addBuilding(-43, -28, -29, -16, 4.5, 'shop', { color: '#a8724f', roof: '#6d5a48', enterable: true, door: { side: 'south', pos: 0.5, w: 2.4 }, shop: 'كشري التحرير' });
+// coffee shop and bakery: same room spec, doors facing the street
+export const COFFEE = { x1: -57, z1: 12, x2: -43, z2: 24, name: 'قهوة الأمانة' };
+addBuilding(-57, 12, -43, 24, 4.5, 'shop', { color: '#7d5a3c', roof: '#6d5a48', enterable: true, door: { side: 'north', pos: 0.5, w: 2.4 }, shop: 'قهوة الأمانة' });
+export const BAKERY = { x1: -71, z1: 12, x2: -57, z2: 24, name: 'مخبز الفطير' };
+addBuilding(-71, 12, -57, 24, 4.5, 'shop', { color: '#8a6a44', roof: '#6d5a48', enterable: true, door: { side: 'north', pos: 0.5, w: 2.4 }, shop: 'مخبز الفطير' });
 
 // a couple of enterable rooms along the alleys
 addBuilding(70, 20, 92, 40, 6, 'brick', { enterable: true, door: { side: 'west', pos: 0.5, w: 3.4 } });
@@ -285,7 +290,7 @@ export const SIGNS = [
   { text: 'محطة مترو السيدة زينب', x: 30, y: 6.4, z: -12.2, rot: 0, w: 20, h: 3.2, bg: '#1d4f8f', fg: '#ffffff' },
   { text: 'السيدة زينب', x: 30, y: 5.6, z: -41.8, rot: Math.PI, w: 16, h: 2.4, bg: '#1d4f8f', fg: '#ffffff' },
   { text: 'جامع السيدة زينب', x: -30, y: 7.2, z: 15.8, rot: 0, w: 12, h: 2.2, bg: '#1d6b4f', fg: '#f7f1d8' },
-  { text: 'كشري التحرير', x: -36, y: 4.4, z: -15.8, rot: 0, w: 9, h: 2, bg: '#c0392b', fg: '#fff8e7' },
+  { text: 'كشري التحرير', x: -36, y: 3.4, z: -15.85, rot: 0, w: 8, h: 1.6, bg: '#c0392b', fg: '#fff8e7' },
   { text: 'بقالة الحاج سيد', x: -60, y: 3.6, z: 8.4, rot: 0, w: 7, h: 1.6, bg: '#e0b23c', fg: '#3a2a10' },
   { text: 'فول وطعمية', x: 60, y: 3.6, z: -8.4, rot: Math.PI, w: 7, h: 1.6, bg: '#2e7d5b', fg: '#f4f1e0' },
   { text: 'ورشة نجارة', x: 8.4, y: 3.4, z: 40, rot: -Math.PI / 2, w: 6, h: 1.4, bg: '#3f4a56', fg: '#e8e2d0' },

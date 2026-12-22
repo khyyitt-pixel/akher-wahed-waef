@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxz75btl';
-import { World3D, LITE } from './render3d.js?v=mxz75btl';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz75btl';
-import { SFX } from './audio.js?v=mxz75btl';
-import { Recite } from './recite.js?v=mxz75btl';
+import * as THREE from './three.module.min.js?v=mxza8ka1';
+import { World3D, LITE } from './render3d.js?v=mxza8ka1';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxza8ka1';
+import { SFX } from './audio.js?v=mxza8ka1';
+import { Recite } from './recite.js?v=mxza8ka1';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -169,11 +169,13 @@ function buildGizaSite() {
   apron.rotation.x = -Math.PI / 2;
   apron.position.set(0, 0.01, GATE_Z + 150);
   g.add(apron);
+  S.world.addGround(apron);
 
   const yard = new THREE.Mesh(new THREE.PlaneGeometry(200, 60), new THREE.MeshLambertMaterial({ color: 0xc9b48c }));
   yard.rotation.x = -Math.PI / 2;
   yard.position.set(0, 0.03, GATE_Z + 24);
   g.add(yard);
+  S.world.addGround(yard);
 
   const asSet = texSet('aerial_asphalt_01', 3, 20);
   const roadMat = new THREE.MeshStandardMaterial({ ...asSet, color: 0x8f8d88, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12 });
@@ -181,12 +183,14 @@ function buildGizaSite() {
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0.10, GATE_Z - 78);
   g.add(road);
+  S.world.addGround(road);
   // kerbs both sides, so the road reads as a road and not a grey field
   const kerbMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c0, roughness: 0.9, metalness: 0 });
   for (const sx of [-11.6, 11.6]) {
     const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.32, 150), kerbMat);
     kerb.position.set(sx, 0.26, GATE_Z - 78);
     g.add(kerb);
+    S.world.addGround(kerb);
   }
   // thin white edge lines only, no centre line
   const edgeMat = new THREE.MeshBasicMaterial({ color: 0xe8e2d0, polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -20 });
@@ -202,6 +206,7 @@ function buildGizaSite() {
   path.rotation.x = -Math.PI / 2;
   path.position.set(0, 0.07, GATE_Z + 118);
   g.add(path);
+  S.world.addGround(path);
 
   // rocks and rubble across the sand
   const rocks = [];
@@ -359,6 +364,7 @@ function addBlobShadow(ch) {
   const b = new THREE.Mesh(blobGeo, blobMat);
   b.rotation.x = -Math.PI / 2; b.position.y = 0.03; b.renderOrder = 1;
   ch.add(b);
+  ch.userData.blob = b;
 }
 
 function makePerson(id, opts = {}) {
@@ -376,28 +382,69 @@ function animPerson(ch, d, dt) {
   else S.world.animCivilian(ch, d, dt);
 }
 
-function spawnTourist(i, inside, cluster) {
+// ---------------------------------------------------------------- crowd with life
+// Everyone in the square has a small part to play: a tourist walking somewhere,
+// two friends talking with their hands, a water seller calling from his stall,
+// kids chasing each other, someone sitting on the sand. Nothing stands still.
+const SPEEDS = [0.95, 1.1, 1.25, 1.4, 1.55];
+
+function rugUnder(x, z, w, d, color) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ color }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, S.world.groundY(x, z, 0) + 0.015, z);
+  S.world.scene.add(m);
+  return m;
+}
+
+function spawnTourist(i, inside, cluster, role, at) {
   const [name, country, sex] = NAMES[i % NAMES.length];
   const id = 't' + i;
-  const ch = makePerson(id, { model: PEOPLE[i % PEOPLE.length], scale: 0.97 + Math.random() * 0.1 });
+  const kid = role === 'kid';
+  const scale = kid ? 0.6 : 0.97 + Math.random() * 0.1;
+  const ch = makePerson(id, { model: PEOPLE[i % PEOPLE.length], scale });
   const o = S.dist.origin;
-  const z = o.z + (inside
-    ? (cluster ? SITE_Z0 + 8 + cluster[1] + (Math.random() - 0.5) * 10 : SITE_Z0 + 10 + Math.random() * 52)
+  const z = at ? at.z : o.z + (inside
+    ? (cluster ? SITE_Z0 + 8 + cluster[1] + (Math.random() - 0.5) * 8 : SITE_Z0 + 10 + Math.random() * 52)
     : GATE_Z - 34 + Math.random() * 22);
-  const x = o.x + (inside
-    ? (cluster ? cluster[0] + (Math.random() - 0.5) * 11 : (Math.random() - 0.5) * 84)
+  const x = at ? at.x : o.x + (inside
+    ? (cluster ? cluster[0] + (Math.random() - 0.5) * 9 : (Math.random() - 0.5) * 84)
     : (Math.random() - 0.5) * 84);
-  const mode = inside ? (i % 5 === 0 ? 'photo' : i % 7 === 0 ? 'sit' : 'walk') : 'walk';
   const npc = {
-    id, name, country, sex, ch, mode, pose: mode === 'photo' ? 'photo' : mode === 'sit' ? 'sit' : '',
+    id, name, country, sex, ch, role, mode: role, pose: '',
     x, z, y: 0, ang: Math.random() * 6.28, vx: 0, vz: 0,
-    state: 'ground', homeX: x, homeZ: z,
-    wander: inside ? 1 : 0.55, t: Math.random() * 10, inside,
+    state: 'ground', homeX: x, homeZ: z, inside,
+    sp: SPEEDS[i % SPEEDS.length] * (kid ? 3.6 : 1),
+    pause: Math.random() * 2, t: Math.random() * 8, gest: Math.random() * 6,
+    wpX: x, wpZ: z, talkX: x, talkZ: z, gestFor: 0, rug: null,
     wanted: GOVS[1 + Math.floor(Math.random() * (GOVS.length - 1))],
     taken: false,
   };
+  pickWaypoint(npc);
+  if (role === 'sit') {
+    npc.pose = 'sit';
+    npc.rug = rugUnder(x, z, 1.5, 1.1, [0x8f3b32, 0x2f5f4f, 0x6b4f8a][i % 3]);
+    npc.ang = Math.random() * 6.28;
+  }
+  if (role === 'vendor') {
+    npc.stallAng = npc.x > o.x ? Math.PI : 0;   // faces the road, back to his table
+    npc.ang = npc.stallAng;
+  }
   S.npcs.push(npc);
   return npc;
+}
+
+// a pair or a trio standing in a small circle, turned in towards each other
+function spawnGroup(startIdx, cluster, n) {
+  const o = S.dist.origin;
+  const cx = o.x + cluster[0], cz = o.z + SITE_Z0 + 8 + cluster[1];
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2 + Math.random() * 0.4;
+    const r = 0.85 + Math.random() * 0.3;
+    const npc = spawnTourist(startIdx + k, true, cluster, 'talk',
+      { x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r });
+    npc.talkX = cx; npc.talkZ = cz;
+    npc.ang = Math.atan2(cz - npc.z, cx - npc.x);
+  }
 }
 
 const CLUSTERS = [
@@ -405,45 +452,117 @@ const CLUSTERS = [
 ];
 
 function buildCrowd() {
-  for (const n of S.npcs) { S.world.scene.remove(n.ch); S.chars.delete(n.id); }
+  for (const n of S.npcs) { S.world.scene.remove(n.ch); S.chars.delete(n.id); if (n.rug) S.world.scene.remove(n.rug); }
   S.npcs = [];
-  const outside = LITE ? 4 : 7;
-  for (let i = 0; i < outside; i++) spawnTourist(i, false, null);
-  let i = 7;
-  for (const c of CLUSTERS) {
-    const n = LITE ? 1 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 4);
-    for (let k = 0; k < n; k++) spawnTourist(i++, true, c);
+  const o = S.dist.origin;
+  let i = 0;
+  // outside the gate: two men walking the tarmac, a water seller at his stall, kids
+  spawnTourist(i++, false, null, 'walk');
+  spawnTourist(i++, false, null, 'walk');
+  spawnTourist(i++, false, null, 'vendor', { x: o.x + 12.4, z: o.z + GATE_Z - 26 });
+  spawnTourist(i++, false, null, 'buyer', { x: o.x + 10.1, z: o.z + GATE_Z - 26 });
+  spawnTourist(i++, false, null, 'kid', { x: o.x + 4, z: o.z + GATE_Z - 30 });
+  if (!LITE) {
+    spawnTourist(i++, false, null, 'kid', { x: o.x - 5, z: o.z + GATE_Z - 28 });
+    spawnTourist(i++, false, null, 'walk');
+    spawnTourist(i++, false, null, 'vendor', { x: o.x - 12.4, z: o.z + GATE_Z - 31 });
+    spawnTourist(i++, false, null, 'buyer', { x: o.x - 10.1, z: o.z + GATE_Z - 31 });
+  }
+  const groups = LITE ? [[-34, 6], [6, 10], [34, 8], [-16, 22], [26, 26]] : CLUSTERS;
+  groups.forEach((c, gi) => {
+    const kind = gi % 4;
+    if (kind === 0) { spawnGroup(i, c, 2); i += 2; }
+    else if (kind === 1) { spawnGroup(i, c, 3); i += 3; }
+    else if (kind === 2) { spawnTourist(i++, true, c, 'sit'); spawnTourist(i++, true, c, 'walk'); }
+    else { spawnTourist(i++, true, c, 'photo'); spawnTourist(i++, true, c, 'walk'); }
+  });
+}
+
+function pickWaypoint(n) {
+  const o = S.dist.origin;
+  if (n.inside) {
+    const a = Math.random() * Math.PI * 2, r = 5 + Math.random() * 24;
+    n.wpX = n.homeX + Math.cos(a) * r;
+    n.wpZ = n.homeZ + Math.sin(a) * r * 0.9;
+  } else {
+    n.wpX = o.x + (Math.random() - 0.5) * 66;
+    n.wpZ = o.z + GATE_Z - 42 + Math.random() * 46;
   }
 }
 
-function npcStep(n, dt) {
-  if (n.mode === 'photo') {
-    n.pose = 'photo'; n.vx = 0; n.vz = 0;
-    animPerson(n.ch, n, dt);
-    return;
+function npcWalk(n, dt) {
+  if (n.pause > 0) {
+    n.pause -= dt; n.vx = 0; n.vz = 0; n.pose = '';
+    n.ang += dt * 0.55;                      // looking around while standing
+    if (n.pause <= 0) pickWaypoint(n);
+  } else {
+    const dx = n.wpX - n.x, dz = n.wpZ - n.z, d = Math.hypot(dx, dz);
+    if (d < 0.9) { n.pause = 1.4 + Math.random() * 4.5; n.vx = 0; n.vz = 0; }
+    else { n.vx = (dx / d) * n.sp; n.vz = (dz / d) * n.sp; n.ang = Math.atan2(n.vz, n.vx); }
   }
-  if (n.mode === 'sit') {
-    n.pose = 'sit'; n.vx = 0; n.vz = 0;
-    animPerson(n.ch, n, dt);
-    return;
-  }
-  n.pose = '';
-  n.t -= dt;
-  if (n.t <= 0) {
-    n.t = 4 + Math.random() * 6;
-    n.tx = n.homeX + (Math.random() - 0.5) * (n.wander > 0.7 ? 64 : 26);
-    n.tz = n.homeZ + (Math.random() - 0.5) * (n.wander > 0.7 ? 70 : 20);
-  }
-  let dx = 0, dz = 0;
-  if (n.tx != null) { dx = n.tx - n.x; dz = n.tz - n.z; }
-  const d = Math.hypot(dx, dz);
-  const sp = n.taken ? 4.2 : 1.1;
-  if (d > 0.8) {
-    n.vx = (dx / d) * sp; n.vz = (dz / d) * sp;
-    n.ang = Math.atan2(n.vz, n.vx);
-  } else { n.vx = 0; n.vz = 0; }
   n.x += n.vx * dt; n.z += n.vz * dt;
   animPerson(n.ch, n, dt);
+}
+
+function npcKid(n, dt) {
+  if (n.pause > 0) {
+    n.pause -= dt; n.vx = 0; n.vz = 0; n.pose = '';
+    n.ang += dt * 2.2;
+  } else {
+    const dx = n.wpX - n.x, dz = n.wpZ - n.z, d = Math.hypot(dx, dz);
+    if (d < 0.7) { n.pause = 0.5 + Math.random() * 1.5; pickWaypoint(n); }
+    else { n.vx = (dx / d) * 4.3; n.vz = (dz / d) * 4.3; n.ang = Math.atan2(n.vz, n.vx); }
+  }
+  n.x += n.vx * dt; n.z += n.vz * dt;
+  animPerson(n.ch, n, dt);
+}
+
+function npcTalk(n, dt) {
+  n.vx = 0; n.vz = 0;
+  n.ang = Math.atan2(n.talkZ - n.z, n.talkX - n.x);
+  n.t -= dt;
+  if (n.t <= 0) {
+    n.t = 2.5 + Math.random() * 5;
+    n.pose = Math.random() < 0.6 ? 'wave' : '';
+    n.gestFor = 0.9 + Math.random() * 1.2;
+  }
+  if (n.pose && n.gestFor > 0) { n.gestFor -= dt; if (n.gestFor <= 0) n.pose = ''; }
+  animPerson(n.ch, n, dt);
+}
+
+function npcSit(n, dt) {
+  n.vx = 0; n.vz = 0; n.pose = 'sit';
+  animPerson(n.ch, n, dt);
+}
+
+function npcStall(n, dt) {
+  n.vx = 0; n.vz = 0;
+  n.ang = n.role === 'vendor' ? n.stallAng : n.stallAng + Math.PI;
+  n.t -= dt;
+  if (n.t <= 0) {
+    n.t = n.role === 'vendor' ? 4 + Math.random() * 5 : 5 + Math.random() * 6;
+    n.pose = Math.random() < 0.7 ? 'wave' : 'photo';
+    n.gestFor = 1 + Math.random();
+  }
+  if (n.pose && n.gestFor > 0) { n.gestFor -= dt; if (n.gestFor <= 0) n.pose = ''; }
+  animPerson(n.ch, n, dt);
+}
+
+function npcPhoto(n, dt) {
+  n.vx = 0; n.vz = 0;
+  n.pose = 'photo';
+  n.t -= dt;
+  if (n.t <= 0) { n.t = 5 + Math.random() * 7; n.ang += (Math.random() - 0.5) * 1.6; }
+  animPerson(n.ch, n, dt);
+}
+
+function npcStep(n, dt) {
+  if (n.role === 'talk') return npcTalk(n, dt);
+  if (n.role === 'sit') return npcSit(n, dt);
+  if (n.role === 'vendor' || n.role === 'buyer') return npcStall(n, dt);
+  if (n.role === 'photo') return npcPhoto(n, dt);
+  if (n.role === 'kid') return npcKid(n, dt);
+  return npcWalk(n, dt);
 }
 
 // ---------------------------------------------------------------- movement
@@ -694,6 +813,70 @@ function resizeHud() {
   c.style.height = window.innerHeight + 'px';
 }
 
+// ---------------------------------------------------------------- life
+// Light that moves and dust in the air: the cheapest way to make a still world feel
+// like a place where time passes.
+function startLife() {
+  const N = LITE ? 150 : 320;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    pos[i * 3] = (Math.random() - 0.5) * 44;
+    pos[i * 3 + 1] = 0.2 + Math.random() * 6;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 44;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({ color: 0xf2e6cc, size: 0.1, transparent: true, opacity: 0.45, depthWrite: false, sizeAttenuation: true });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  S.world.scene.add(pts);
+  S.dust = pts;
+  S.sunT = 0.32;
+  S.lifeT = 0;
+}
+
+function lifeStep(dt) {
+  S.sunT = (S.sunT + dt * 0.0011) % 1;
+  const az = 0.55 + S.sunT * 1.9;
+  const el = 0.78 + 0.30 * Math.sin(S.sunT * Math.PI * 2);
+  S.world.sunAz = az;
+  S.world.sunEl = el;
+  const sun = S.world.sun;
+  if (sun) {
+    const warm = Math.max(0, 1 - el / 1.1);
+    sun.color.setRGB(1, 0.90 + warm * 0.06, 0.74 + warm * 0.12);
+    sun.intensity = 0.75 + 0.55 * Math.min(1, el);
+  }
+  // blob shadows slide away from the sun, so even the phone profile shows light moving
+  const sx = -Math.cos(az) * Math.cos(el), sz = -Math.sin(az) * Math.cos(el);
+  const put = (ch) => {
+    const b = ch && ch.userData && ch.userData.blob;
+    if (!b) return;
+    b.position.x = sx * 0.42;
+    b.position.z = sz * 0.42;
+    const st = 1 + (1 - Math.min(1, el)) * 0.5;
+    b.scale.set(st, st * 0.9, 1);
+    b.rotation.z = Math.atan2(sz, sx);
+  };
+  put(S.meCh);
+  for (const n of S.npcs) put(n.ch);
+  // dust drifts downwind and recycles around the player
+  const d = S.dust;
+  if (d) {
+    d.position.x = S.me.x; d.position.z = S.me.z;
+    const a = d.geometry.attributes.position;
+    const arr = a.array;
+    for (let i = 0; i < arr.length; i += 3) {
+      arr[i] += dt * 1.6;
+      arr[i + 1] += Math.sin((arr[i] + arr[i + 2]) * 0.7 + S.lifeT) * dt * 0.25;
+      if (arr[i] > 22) arr[i] -= 44;
+      if (arr[i + 1] < 0.1) arr[i + 1] = 6;
+    }
+    a.needsUpdate = true;
+  }
+  S.lifeT += dt;
+}
+
 // ---------------------------------------------------------------- loop
 function paintPrompt(n) {
   const btn = $('actBtn'), txt = $('actText');
@@ -718,6 +901,8 @@ function loop(ts) {
     if (S.ride) driveStep(dt); else movePlayer(dt);
     for (const n of S.npcs) if (!n.taken || n === S.mate || n.villager) npcStep(n, dt);
     updateCamera(dt);
+    trafficStep(dt);
+    lifeStep(dt);
     if (S.world.followSun) S.world.followSun(S.me.x, S.me.z);
     const gz = GATE_Z + S.dist.origin.z;
     if (!S.village && S.phase === 0 && S.me.z > gz + 5) {
@@ -806,6 +991,8 @@ function startGame() {
   S.world.camera.position.set(o.x, 3.9, o.z + GATE_Z - 32);
   buildCrowd();
   spawnVehicles();
+  spawnTraffic();
+  startLife();
   S.phase = 0;
   S.tickets = 0;
   objective('قف عند شباك التذاكر', 'التذكرة بـ ٥٠ جنيه من الشباك جنب البوابة');
@@ -897,11 +1084,41 @@ function spawnVehicles() {
   S.vehicles = spots.map(([kind, lx, lz], i) => {
     const g = makeVehicle(kind);
     const v = { kind, group: g, x: o.x + lx, z: o.z + lz, ang: Math.PI / 2, speed: 0, occupied: false };
-    g.position.set(v.x, 0, v.z);
+    g.position.set(v.x, S.world.groundY(v.x, v.z, 0), v.z);
     g.rotation.y = -v.ang + Math.PI / 2;
     block(lx, lz, 2.6, 4.6);
     return v;
   });
+}
+
+// ---------------------------------------------------------------- traffic
+// A tuk-tuk and a car running the road on their own, so the street is never empty.
+function spawnTraffic() {
+  const o = S.dist.origin;
+  const lane = [-5.6, 5.6];
+  const defs = [
+    { kind: 'tuk', lane: 0, dir: 1, z: 0.15, speed: 5.5 },
+    { kind: 'car', lane: 1, dir: -1, z: 0.62, speed: 9.5 },
+  ];
+  if (!LITE) defs.push({ kind: 'tuk', lane: 1, dir: -1, z: 0.85, speed: 4.8 });
+  S.traffic = defs.map((d) => {
+    const g = makeVehicle(d.kind);
+    const v = { kind: d.kind, group: g, x: o.x + lane[d.lane], z: o.z - 4 + d.z * 190, dir: d.dir, speed: d.speed, ang: d.dir > 0 ? Math.PI / 2 : -Math.PI / 2 };
+    g.rotation.y = -v.ang + Math.PI / 2;
+    return v;
+  });
+}
+
+function trafficStep(dt) {
+  const o = S.dist.origin;
+  const z0 = o.z - 6, z1 = o.z + 186;
+  for (const v of S.traffic || []) {
+    v.z += v.dir * v.speed * dt;
+    if (v.z > z1) v.z = z0;
+    if (v.z < z0) v.z = z1;
+    v.group.position.set(v.x, S.world.groundY(v.x, v.z, 0.1), v.z);
+    v.group.rotation.y = -v.ang + Math.PI / 2;
+  }
 }
 
 function enterVehicle(v) {
@@ -934,7 +1151,7 @@ function driveStep(dt) {
   const nx = v.x + Math.cos(v.ang) * v.speed * dt;
   const nz = v.z + Math.sin(v.ang) * v.speed * dt;
   if (!blocked(nx, nz)) { v.x = nx; v.z = nz; } else v.speed *= 0.3;
-  v.group.position.set(v.x, 0, v.z);
+  v.group.position.set(v.x, S.world.groundY(v.x, v.z, 0), v.z);
   v.group.rotation.y = -v.ang + Math.PI / 2;
   S.me.x = v.x; S.me.z = v.z; S.me.ang = v.ang;
   if (S.mate) { S.mate.x = v.x - Math.cos(v.ang) * 1.1; S.mate.z = v.z - Math.sin(v.ang) * 1.1; S.mate.ang = v.ang; S.mate.vx = 0; S.mate.vz = 0; S.world.animCivilian(S.mate.ch, S.mate, dt); }
@@ -1036,12 +1253,14 @@ function buildVillageSite() {
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, 0.01, 150);
   g.add(ground);
+  S.world.addGround(ground);
 
   // main street running north out of the village
   const street = new THREE.Mesh(new THREE.PlaneGeometry(V_MAIN, 380), asphalt);
   street.rotation.x = -Math.PI / 2;
   street.position.set(0, 0.14, 180);
   g.add(street);
+  S.world.addGround(street);
 
   // fields: green and brown plots on both sides, with low earth bunds
   const fieldCols = [0x6f8f45, 0x7fa04d, 0x8a7a4a, 0x6a7f42, 0x9a8a55];
@@ -1061,6 +1280,7 @@ function buildVillageSite() {
   const bridge = new THREE.Mesh(new THREE.BoxGeometry(V_MAIN + 4, 0.5, 12), new THREE.MeshLambertMaterial({ color: 0x9a8f78 }));
   bridge.position.set(0, 0.34, 205);
   g.add(bridge);
+  S.world.addGround(bridge);
 
   // palms along the street and the canal
   const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b5136, flatShading: true });
@@ -1315,6 +1535,17 @@ if (_pq.get('perf')) {
     document.body.appendChild(d);
   };
   requestAnimationFrame(probe);
+}
+
+// debug eye for grounding checks: ?feet=N puts a low camera 4 m from crowd member N
+if (_pq.get('feet')) {
+  setTimeout(() => {
+    const n = S.npcs[Number(_pq.get('feet')) || 0];
+    if (!n) return;
+    const a = Math.PI * 0.25;
+    S.freeCam = { fx: n.x - Math.cos(a) * 3.4, fy: 0.42, fz: n.z - Math.sin(a) * 3.4, tx: n.x, ty: 0.85, tz: n.z };
+    S.feetTarget = n;
+  }, 2500);
 }
 
 // fixed-step movement harness: ?sim=1 steps the simulation itself (no rAF, no display),

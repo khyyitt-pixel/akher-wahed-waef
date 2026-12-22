@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxz75btl';
-import { GLTFLoader } from './GLTFLoader.js?v=mxz75btl';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz75btl';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz75btl';
+import * as THREE from './three.module.min.js?v=mxza8ka1';
+import { GLTFLoader } from './GLTFLoader.js?v=mxza8ka1';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxza8ka1';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxza8ka1';
 
 const DEG = Math.PI / 180;
 
@@ -324,7 +324,10 @@ export class World3D {
   // the sun's shadow box follows the player, so a 140-unit box covers what he can see
   followSun(x, z) {
     if (!this.sun) return;
-    this.sun.position.set(x + 75, 130, z + 55);
+    const az = this.sunAz === undefined ? 0.95 : this.sunAz;
+    const el = this.sunEl === undefined ? 1.05 : this.sunEl;
+    const R = 150;
+    this.sun.position.set(x + Math.cos(az) * Math.cos(el) * R, Math.sin(el) * R, z + Math.sin(az) * Math.cos(el) * R);
     this.sun.target.position.set(x, 0, z);
     this.sun.target.updateMatrixWorld();
   }
@@ -426,6 +429,7 @@ export class World3D {
     base.rotation.x = -Math.PI / 2;
     base.position.y = 0;
     this.scene.add(base);
+    this.addGround(base);
 
     // large, very soft colour drifts so the ground never reads as one flat sheet
     const drifts = [];
@@ -1905,7 +1909,8 @@ World3D.prototype.makeCivilian = function (opts = {}) {
 
 World3D.prototype.animCivilian = function (g, d, dt) {
   const u = g.userData;
-  g.position.set(d.x, d.y || 0, d.z);
+  const gy = this.restY(d, 0);
+  g.position.set(d.x, gy + (d.y || 0), d.z);
   const moving = Math.hypot(d.vx || 0, d.vz || 0);
   const want = moving > 0.25 ? Math.atan2(d.vz, d.vx) : (d.ang || 0);
   if (u.heading === undefined) u.heading = want;
@@ -1926,13 +1931,48 @@ World3D.prototype.animCivilian = function (g, d, dt) {
   } else if (d.pose === 'sit') {
     u.legs[0].rotation.x = -1.4; u.legs[1].rotation.x = -1.4;
     u.arms[0].rotation.x = -0.3; u.arms[1].rotation.x = -0.3;
-    g.position.y = (d.y || 0) - 0.45;
+    g.position.y = gy + (d.y || 0) - 0.45;
   } else {
     u.arms[1].rotation.x = swing * 0.8;
     u.head.rotation.x = 0;
   }
   const bob = Math.abs(Math.sin(u.walk)) * 0.03 * Math.min(1, moving / 2.4);
   u.torso.position.y = 0.02 + bob;
+};
+
+// ---------------------------------------------------------------- ground probe
+// Every body is placed on whatever surface is actually under it, so the soles sit on
+// the tarmac, the stone walk, a kerb or the sand instead of sinking into it.
+World3D.prototype.addGround = function (m) {
+  if (!this.groundMeshes) this.groundMeshes = [];
+  if (m && this.groundMeshes.indexOf(m) < 0) { m.updateMatrixWorld(true); this.groundMeshes.push(m); }
+  return m;
+};
+
+World3D.prototype.groundY = function (x, z, fb) {
+  const list = this.groundMeshes;
+  if (!list || !list.length) return fb === undefined ? 0 : fb;
+  if (!this._gRay) {
+    this._gRay = new THREE.Raycaster();
+    this._gFrom = new THREE.Vector3();
+    this._gDown = new THREE.Vector3(0, -1, 0);
+  }
+  this._gFrom.set(x, 40, z);
+  this._gRay.set(this._gFrom, this._gDown);
+  this._gRay.far = 80;
+  const hits = this._gRay.intersectObjects(list, false);
+  for (let i = 0; i < hits.length; i++) if (hits[i].point.y < 20) return hits[i].point.y;
+  return fb === undefined ? 0 : fb;
+};
+
+// cached probe: a body that has barely moved keeps the height it already found
+World3D.prototype.restY = function (d, fb) {
+  const f = fb === undefined ? 0 : fb;
+  if (d._gyX === undefined || Math.abs(d._gyX - d.x) > 0.2 || Math.abs(d._gyZ - d.z) > 0.2) {
+    d._gy = this.groundY(d.x, d.z, f);
+    d._gyX = d.x; d._gyZ = d.z;
+  }
+  return d._gy;
 };
 
 // ---------------------------------------------------------------- rigged people
@@ -1965,6 +2005,10 @@ World3D.prototype.loadPeople = async function (list) {
 World3D.prototype.makePerson = function (key, opts = {}) {
   const proto = this.people && this.people[key];
   if (!proto) return null;
+  if (proto.footOffset === undefined) {
+    const bb = new THREE.Box3().setFromObject(proto.root);
+    proto.footOffset = isFinite(bb.min.y) ? -bb.min.y : 0;
+  }
   const g = skeletonClone(proto.root);
   const sc = opts.scale || 1;
   g.scale.setScalar(sc);
@@ -1973,7 +2017,7 @@ World3D.prototype.makePerson = function (key, opts = {}) {
   for (const c of proto.clips) acts[c.name] = mixer.clipAction(c);
   const start = acts.parado || acts.idle;
   if (start) { start.play(); }
-  g.userData = { mixer, acts, cur: start ? (start.getClip().name) : '', key };
+  g.userData = { mixer, acts, cur: start ? (start.getClip().name) : '', key, footOffset: proto.footOffset * sc };
   g.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 };
@@ -1981,7 +2025,8 @@ World3D.prototype.makePerson = function (key, opts = {}) {
 World3D.prototype.animPerson = function (g, d, dt) {
   const u = g.userData;
   if (!u || !u.mixer) return;
-  g.position.set(d.x, d.y || 0, d.z);
+  const gy = this.restY(d, 0);
+  g.position.set(d.x, gy + (d.y || 0) + (u.footOffset || 0), d.z);
   const moving = Math.hypot(d.vx || 0, d.vz || 0);
   const want = moving > 0.3 ? Math.atan2(d.vz, d.vx) : (d.ang || 0);
   if (u.heading === undefined) u.heading = want;

@@ -1,7 +1,7 @@
-const CACHE = 'a5er3d-mxyy17xd';
+const CACHE = 'masr-mxyyg07l';
 const FILES = [
-  './', './index.html', './style.css', './client.js', './render3d.js', './sim3d.mjs',
-  './map3d.mjs', './audio.js', './recite.js', './config.js', './three.module.min.js',
+  './', './index.html', './style.css', './client.js', './render3d.js', './gov.mjs',
+  './map3d.mjs', './audio.js', './recite.js', './three.module.min.js',
   './GLTFLoader.js', './SkeletonUtils.js', './BufferGeometryUtils.js', './models/soldier.glb',
   './icon-192.png', './icon-512.png', './manifest.webmanifest'
 ];

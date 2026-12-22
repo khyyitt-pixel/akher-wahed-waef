@@ -1,7 +1,5 @@
-// map3d.mjs — the Egyptian neighbourhood: streets, buildings, landmarks, props.
-// Deterministic (seeded), shared by the simulation and the renderer.
-
-export const MAP = { size: 240, half: 120 };
+// map3d.mjs — one district of the Egyptian world: streets, buildings, landmarks, props.
+// Deterministic per seed, so a district is identical every time it streams back in.
 
 function mulberry32(a) {
   return function () {
@@ -11,11 +9,17 @@ function mulberry32(a) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const rng = mulberry32(20261222);
+
+export function makeDistrict(opts = {}) {
+const MAP = { size: 240, half: 120 };
+
+const SEED = opts.seed || 20261222;
+  const TH = opts.theme || {};
+  const rng = mulberry32(SEED);
 const pick = (arr) => arr[Math.floor(rng() * arr.length)];
 const rr = (a, b) => a + rng() * (b - a);
 
-export const STREETS = [
+const STREETS = [
   // main road east-west and north-south, plus alleys
   { x1: -120, z1: -7, x2: 120, z2: 7, type: 'road' },
   { x1: -7, z1: -120, x2: 7, z2: 120, type: 'road' },
@@ -35,13 +39,22 @@ const RESERVED = [
   { x1: 68, z1: 18, x2: 94, z2: 42 },     // enterable room (east)
   { x1: -98, z1: 66, x2: -70, z2: 94 },   // enterable room (west)
   { x1: 14, z1: 64, x2: 46, z2: 94 },     // enterable shop (south)
+  { x1: 58, z1: 58, x2: 114, z2: 114 },   // tourist landmark plaza
+  { x1: -118, z1: -118, x2: -60, z2: -60 }, // informal quarter (عشوائيات)
 ];
 
-const BRICK = ['#c08b62', '#caa079', '#a97c55', '#d2b08a', '#b58a63', '#c79771', '#9d7350', '#d8b992'];
-const PAINT = ['#9aa8b0', '#b07a5c', '#8aa196', '#c0ad8a', '#a1735c'];
-const ROOF = ['#7a6450', '#8a7157', '#6b5844', '#95795c'];
+// the tourist landmark sits on its own paved plaza, and the informal quarter is a
+// different city block altogether: unpainted red brick, unfinished top floors, alleys
+// too narrow for a car. Both are reserved above so the ordinary blocks stay clear.
+const INFORMAL = { x1: -116, z1: -116, x2: -62, z2: -62 };
+const PLAZA = { x1: 58, z1: 58, x2: 114, z2: 114 };
 
-export const BUILDINGS = [];
+const BRICK = TH.brick || ['#c08b62', '#caa079', '#a97c55', '#d2b08a', '#b58a63', '#c79771', '#9d7350', '#d8b992'];
+const PAINT = TH.paint || ['#9aa8b0', '#b07a5c', '#8aa196', '#c0ad8a', '#a1735c'];
+const ROOF = TH.roof || ['#7a6450', '#8a7157', '#6b5844', '#95795c'];
+
+const BUILDINGS = [];
+const PROPS = [];
 
 function addBuilding(x1, z1, x2, z2, h, kind, opts = {}) {
   const b = {
@@ -128,10 +141,10 @@ for (const q of quadrants) {
 
 // ---- hand-placed landmarks ------------------------------------------------
 // Metro station: hall with pillars + platform + big signs, on the main road.
-export const METRO = {
+const METRO = {
   hall: { x1: 12, z1: -42, x2: 48, z2: -12 },
-  name: 'محطة مترو السيدة زينب',
-  lines: ['السيدة زينب', 'الخط الأول', 'حلوان ← المرج'],
+  name: TH.station || 'محطة المترو',
+  lines: TH.stationLines || ['الخط الأول'],
   exits: [{ x: 18, z: -12 }, { x: 42, z: -12 }],
 };
 // the hall has to be enterable, otherwise the whole footprint is one solid box and the
@@ -139,16 +152,16 @@ export const METRO = {
 addBuilding(12, -42, 48, -14, 7.5, 'metro', { color: '#c9c3b4', roof: '#8a8478', enterable: true, door: { side: 'south', pos: 0.5, w: 6 } });
 
 // mosque with minaret and dome on the west square
-export const MOSQUE = { x1: -46, z1: 16, x2: -14, z2: 44, name: 'جامع السيدة زينب' };
+const MOSQUE = { x1: -46, z1: 16, x2: -14, z2: 44, name: TH.mosque || 'الجامع' };
 addBuilding(-46, 16, -14, 44, 9, 'mosque', { color: '#d8cbb0', roof: '#7e8b7a' });
 
 // koshary shop corner (enterable room with loot)
-export const KOSHARY = { x1: -43, z1: -28, x2: -29, z2: -16, name: 'كشري التحرير' };
-addBuilding(-43, -28, -29, -16, 4.5, 'shop', { color: '#a8724f', roof: '#6d5a48', enterable: true, door: { side: 'south', pos: 0.5, w: 2.4 }, shop: 'كشري التحرير' });
+const KOSHARY = { x1: -43, z1: -28, x2: -29, z2: -16, name: 'كشري أبو طارق' };
+addBuilding(-43, -28, -29, -16, 4.5, 'shop', { color: '#a8724f', roof: '#6d5a48', enterable: true, door: { side: 'south', pos: 0.5, w: 2.4 }, shop: 'كشري أبو طارق' });
 // coffee shop and bakery: same room spec, doors facing the street
-export const COFFEE = { x1: -57, z1: 12, x2: -43, z2: 24, name: 'قهوة الأمانة' };
+const COFFEE = { x1: -57, z1: 12, x2: -43, z2: 24, name: TH.coffee || 'القهوة' };
 addBuilding(-57, 12, -46.6, 24, 4.5, 'shop', { color: '#7d5a3c', roof: '#6d5a48', enterable: true, door: { side: 'north', pos: 0.5, w: 2.4 }, shop: 'قهوة الأمانة' });
-export const BAKERY = { x1: -71, z1: 12, x2: -57, z2: 24, name: 'مخبز الفطير' };
+const BAKERY = { x1: -71, z1: 12, x2: -57, z2: 24, name: TH.bakery || 'المخبز' };
 addBuilding(-71, 12, -57, 24, 4.5, 'shop', { color: '#8a6a44', roof: '#6d5a48', enterable: true, door: { side: 'north', pos: 0.5, w: 2.4 }, shop: 'مخبز الفطير' });
 
 // a couple of enterable rooms along the alleys
@@ -156,8 +169,31 @@ addBuilding(70, 20, 92, 40, 6, 'brick', { enterable: true, door: { side: 'west',
 addBuilding(-96, 68, -72, 92, 6.5, 'brick', { enterable: true, door: { side: 'north', pos: 0.5, w: 3.4 } });
 addBuilding(16, 66, 44, 92, 7, 'shop', { enterable: true, door: { side: 'south', pos: 0.35, w: 4 } });
 
+// ---- informal quarter (عشوائيات) -------------------------------------------
+// Dense unpainted red brick, unfinished top floors with rebar, 2 m alleys, wires
+// overhead. It is a real district type, so it is built as its own block: no
+// pavements, no wide street, nothing aligned.
+const INFO_COLS = TH.informal || ['#a8543c', '#b25f42', '#9c4c36', '#b56a48', '#a05a40'];
+const REBAR = [];
+if (opts.informal !== false) {
+  const cell = 9.4;
+  for (let gx = INFORMAL.x1 + 3; gx < INFORMAL.x2 - 6; gx += cell) {
+    for (let gz = INFORMAL.z1 + 3; gz < INFORMAL.z2 - 6; gz += cell) {
+      if (rng() < 0.1) continue;
+      const w = cell - rr(1.6, 2.4), d = cell - rr(1.6, 2.4);
+      const h = rr(6.4, 12.8) + (rng() < 0.35 ? rr(1.5, 3.2) : 0);
+      const b = addBuilding(gx, gz, gx + w, gz + d, h, 'informal', { color: INFO_COLS[Math.floor(rng() * INFO_COLS.length)], roof: '#8d7b62' });
+      b.informal = true;
+      b.unfinished = rng() < 0.55;
+      if (b.unfinished) REBAR.push({ x: (b.x1 + b.x2) / 2, z: (b.z1 + b.z2) / 2, h, sx: w * 0.72, sz: d * 0.72 });
+      if (rng() < 0.5) PROPS.push({ type: 'wire', x: (b.x1 + b.x2) / 2, z: b.z2 + 1.1, rot: 0, len: w + 2 });
+      if (rng() < 0.22) PROPS.push({ type: 'trash', x: b.x2 + 1.0, z: b.z1 + 1.4, rot: rng() * 3 });
+    }
+  }
+}
+
 // ---- collision -------------------------------------------------------------
-export const COLLIDERS = [];
+const COLLIDERS = [];
 const solid = (x1, z1, x2, z2) => COLLIDERS.push({ x1, z1, x2, z2 });
 
 for (const b of BUILDINGS) {
@@ -180,7 +216,11 @@ for (let i = 0; i < 4; i++) {
 }
 
 // ---- props -----------------------------------------------------------------
-export const PROPS = [];
+// the landmark plaza: one paved slab with a low kerb, so the landmark reads as a
+// destination square rather than a building dropped in a street
+PROPS.push({ type: 'plaza', x: (PLAZA.x1 + PLAZA.x2) / 2, z: (PLAZA.z1 + PLAZA.z2) / 2,
+  sx: PLAZA.x2 - PLAZA.x1, sz: PLAZA.z2 - PLAZA.z1 });
+
 function addProp(type, x, z, rot = 0, extra = {}) {
   // nothing street-side belongs inside a room you can walk into
   if (BUILDINGS.some((b) => b.enterable && x > b.x1 - 1.8 && x < b.x2 + 1.8 && z > b.z1 - 1.8 && z < b.z2 + 1.8)) return;
@@ -298,27 +338,27 @@ for (const p of PROPS) {
 }
 
 // ---- signage (canvas-drawn, free) -----------------------------------------
-export const SIGNS = [
-  { text: 'محطة مترو السيدة زينب', x: 30, y: 6.4, z: -12.2, rot: 0, w: 20, h: 3.2, bg: '#1d4f8f', fg: '#ffffff' },
-  { text: 'السيدة زينب', x: 30, y: 5.6, z: -41.8, rot: Math.PI, w: 16, h: 2.4, bg: '#1d4f8f', fg: '#ffffff' },
-  { text: 'جامع السيدة زينب', x: -30, y: 7.2, z: 15.8, rot: 0, w: 12, h: 2.2, bg: '#1d6b4f', fg: '#f7f1d8' },
-  { text: 'كشري التحرير', x: -36, y: 3.4, z: -15.85, rot: 0, w: 8, h: 1.6, bg: '#c0392b', fg: '#fff8e7' },
+const SIGNS = [
+  { text: TH.station || 'محطة المترو', x: 30, y: 6.4, z: -12.2, rot: 0, w: 20, h: 3.2, bg: '#1d4f8f', fg: '#ffffff' },
+  { text: TH.stationShort || 'المحطة', x: 30, y: 5.6, z: -41.8, rot: Math.PI, w: 16, h: 2.4, bg: '#1d4f8f', fg: '#ffffff' },
+  { text: TH.mosque || 'الجامع', x: -30, y: 7.2, z: 15.8, rot: 0, w: 12, h: 2.2, bg: '#1d6b4f', fg: '#f7f1d8' },
+  { text: 'كشري أبو طارق', x: -36, y: 3.4, z: -15.85, rot: 0, w: 8, h: 1.6, bg: '#c0392b', fg: '#fff8e7' },
   { text: 'بقالة الحاج سيد', x: -60, y: 3.6, z: 8.4, rot: 0, w: 7, h: 1.6, bg: '#e0b23c', fg: '#3a2a10' },
   { text: 'فول وطعمية', x: 60, y: 3.6, z: -8.4, rot: Math.PI, w: 7, h: 1.6, bg: '#2e7d5b', fg: '#f4f1e0' },
   { text: 'ورشة نجارة', x: 8.4, y: 3.4, z: 40, rot: -Math.PI / 2, w: 6, h: 1.4, bg: '#3f4a56', fg: '#e8e2d0' },
   { text: 'صيدلية النور', x: -8.4, y: 3.6, z: -40, rot: Math.PI / 2, w: 7, h: 1.6, bg: '#f2f2f2', fg: '#1b6b3a' },
-  { text: 'شارع الترعة', x: 0, y: 4.6, z: 6.6, rot: Math.PI, w: 5, h: 1.2, bg: '#f7f3e6', fg: '#23405e' },
-  { text: 'عصير قصب', x: 80, y: 3.4, z: 6.6, rot: Math.PI, w: 5.5, h: 1.3, bg: '#2f7d32', fg: '#f6f3df' },
+  { text: TH.street || 'شارع الترعة', x: 0, y: 4.6, z: 6.6, rot: Math.PI, w: 5, h: 1.2, bg: '#f7f3e6', fg: '#23405e' },
+  { text: TH.juice || 'عصير قصب', x: 80, y: 3.4, z: 6.6, rot: Math.PI, w: 5.5, h: 1.3, bg: '#2f7d32', fg: '#f6f3df' },
   { text: 'تذاكر · Tickets', x: 24, y: 3.4, z: -15.4, rot: 0, w: 7, h: 1.1, bg: '#1d4f8f', fg: '#ffffff' },
-  { text: 'الخط الأول · حلوان ← المرج', x: 34, y: 5.4, z: -35.4, rot: 0, w: 13, h: 1.2, bg: '#1d4f8f', fg: '#ffffff' },
-  { text: 'السيدة زينب', x: 20, y: 4.6, z: -20.4, rot: Math.PI / 2, w: 6, h: 1.1, bg: '#f2f2f2', fg: '#1d4f8f' },
+  { text: TH.line || 'الخط الأول', x: 34, y: 5.4, z: -35.4, rot: 0, w: 13, h: 1.2, bg: '#1d4f8f', fg: '#ffffff' },
+  { text: TH.stationShort || 'المحطة', x: 20, y: 4.6, z: -20.4, rot: Math.PI / 2, w: 6, h: 1.1, bg: '#f2f2f2', fg: '#1d4f8f' },
   { text: 'اتجاه القطار ←', x: 30, y: 2.9, z: -33.2, rot: 0, w: 6, h: 0.9, bg: '#e0b23c', fg: '#2a1b06' },
-  { text: 'قهوة الأمانة', x: -50, y: 4.0, z: 12.2, rot: 0, w: 8, h: 1.7, bg: '#4a2c1a', fg: '#f6e3b8' , snap: true },
+  { text: TH.coffee || 'القهوة', x: -50, y: 4.0, z: 12.2, rot: 0, w: 8, h: 1.7, bg: '#4a2c1a', fg: '#f6e3b8' , snap: true },
   { text: 'عصير مانجو · فطير', x: 44, y: 3.8, z: -12.2, rot: 0, w: 8, h: 1.6, bg: '#d4691f', fg: '#fff6e0' , snap: true },
   { text: 'ساندوتش فلافل', x: 66, y: 3.6, z: 12.2, rot: Math.PI, w: 7, h: 1.5, bg: '#2f7d32', fg: '#f7f3df' , snap: true },
-  { text: 'مطعم كشري', x: -28.92, y: 3.6, z: -22, rot: Math.PI / 2, w: 7.0, h: 1.5, bg: '#c0392b', fg: '#fff8e7' },
+  { text: 'كشري أبو طارق', x: -28.92, y: 3.6, z: -22, rot: Math.PI / 2, w: 7.0, h: 1.5, bg: '#c0392b', fg: '#fff8e7' },
   { text: 'بوفيه · Buffet', x: 24, y: 3.5, z: 12.2, rot: Math.PI, w: 7, h: 1.4, bg: '#1d4f8f', fg: '#ffffff' , snap: true },
-  { text: 'مخبز الفطير', x: -64, y: 3.6, z: 12.2, rot: Math.PI, w: 7, h: 1.5, bg: '#e0b23c', fg: '#3a2a10' , snap: true },
+  { text: TH.bakery || 'المخبز', x: -64, y: 3.6, z: 12.2, rot: Math.PI, w: 7, h: 1.5, bg: '#e0b23c', fg: '#3a2a10' , snap: true },
 ];
 
 // mount the shop signs flat on the nearest real building wall, sized to it
@@ -350,10 +390,10 @@ function snapSign(s) {
 }
 for (const s of SIGNS) if (s.snap && !s.hand) snapSign(s);
 // keep the koshary board clear of its awning
-for (const s of SIGNS) if (s.text === 'كشري التحرير') { s.y = 3.6; }
+for (const s of SIGNS) if (s.text === 'كشري أبو طارق') { s.y = 3.6; }
 
 // ---- loot ------------------------------------------------------------------
-export const LOOT_SPOTS = [
+const LOOT_SPOTS = [
   // street corners and alleys
   { x: 20, z: 10 }, { x: -20, z: -10 }, { x: 60, z: 12 }, { x: -60, z: -12 },
   { x: 12, z: 60 }, { x: -12, z: -60 }, { x: 12, z: -60 }, { x: -12, z: 60 },
@@ -367,12 +407,12 @@ export const LOOT_SPOTS = [
   { x: -30, z: 30 }, { x: -20, z: 36 },
 ];
 
-export const LOOT_KINDS = ['med', 'smg', 'rifle', 'shotgun', 'med', 'smg', 'rifle', 'med', 'shotgun', 'smg'];
+const LOOT_KINDS = ['med', 'smg', 'rifle', 'shotgun', 'med', 'smg', 'rifle', 'med', 'shotgun', 'smg'];
 
 // plane flight path across the map (from the north-east to the south-west)
-export const PLANE = { from: { x: 132, z: -118 }, to: { x: -132, z: 118 }, y: 110, speed: 26 };
+const PLANE = { from: { x: 132, z: -118 }, to: { x: -132, z: 118 }, y: 110, speed: 26 };
 
-export function blockedAt(x, z, pad = 0) {
+function blockedAt(x, z, pad = 0) {
   for (const c of COLLIDERS) {
     if (x > c.x1 - pad && x < c.x2 + pad && z > c.z1 - pad && z < c.z2 + pad) return true;
   }
@@ -380,7 +420,7 @@ export function blockedAt(x, z, pad = 0) {
 }
 
 // segment vs AABB (2D, used for bullets and line of sight)
-export function segmentBlocked(ax, az, bx, bz) {
+function segmentBlocked(ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az;
   for (const c of COLLIDERS) {
     // slab test
@@ -404,7 +444,7 @@ export function segmentBlocked(ax, az, bx, bz) {
   return false;
 }
 
-export function freeSpot(minX, maxX, minZ, maxZ, pad = 1.2, avoid = []) {
+function freeSpot(minX, maxX, minZ, maxZ, pad = 1.2, avoid = []) {
   for (let i = 0; i < 200; i++) {
     const x = rr(minX, maxX), z = rr(minZ, maxZ);
     if (blockedAt(x, z, pad)) continue;
@@ -425,4 +465,15 @@ for (const l of LOOT_SPOTS) {
       if (!blockedAt(nx, nz, 0.9)) { l.x = +nx.toFixed(1); l.z = +nz.toFixed(1); break outer; }
     }
   }
+}
+
+  return {
+    id: opts.id || 'district',
+    seed: SEED,
+    MAP, STREETS, BUILDINGS, PROPS, SIGNS, COLLIDERS, METRO, MOSQUE, KOSHARY, COFFEE, BAKERY,
+    INFORMAL, PLAZA, REBAR, PLANE, LOOT_SPOTS, LOOT_KINDS,
+    landmark: opts.landmark || null,
+    theme: TH,
+    blockedAt, segmentBlocked, freeSpot,
+  };
 }

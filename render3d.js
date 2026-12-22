@@ -1,11 +1,17 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyy17xd';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyy17xd';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyy17xd';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyy17xd';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyy17xd';
+import * as THREE from './three.module.min.js?v=mxyyg07l';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyyg07l';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyyg07l';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyyg07l';
 
 const DEG = Math.PI / 180;
+
+// the district currently built into the scene. One at a time: a district is streamed in
+// when the player gets near it and disposed when he leaves, so the whole country never
+// has to sit in memory at once.
+let D = null;
+let groundTexCache = null;
+let facadeTexCache = null;
 
 function mat(color, opts = {}) {
   return new THREE.MeshLambertMaterial({ color: new THREE.Color(color), flatShading: true, ...opts });
@@ -55,7 +61,7 @@ function softDiscTex(color) {
   return t;
 }
 
-function facadeTex() {
+function facadeTexRaw() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d');
@@ -151,7 +157,7 @@ function stuccoTex() {
   return t;
 }
 
-function groundTexture() {
+function groundTextureRaw() {
   const c = document.createElement('canvas');
   c.width = c.height = 1024;
   const g = c.getContext('2d');
@@ -204,6 +210,16 @@ function groundTexture() {
   t.repeat.set(14, 14);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
+}
+
+function facadeTex() {
+  if (!facadeTexCache) facadeTexCache = facadeTexRaw();
+  return facadeTexCache;
+}
+
+function groundTexture() {
+  if (!groundTexCache) groundTexCache = groundTextureRaw();
+  return groundTexCache;
 }
 
 function instanced(geo, material, transforms) {
@@ -264,17 +280,23 @@ export class World3D {
     this.camera.position.set(0, 12, 12);
     this.buildLights();
     this.buildSky();
-    this.buildGround();
-    this.buildBuildings();
-    this.buildProps();
-    this.buildSigns();
-    this.buildShopInteriors();
-    this.buildPavements();
-    this.buildPeds();
-    this.buildLandmarks();
+    this.buildFarGround();
     this.buildEffects();
     window.__w3d = this;
     this.resize();
+  }
+
+  paintSky(cols) {
+    const g = this.skyCtx;
+    if (!g) return;
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.0, cols[0]);
+    grad.addColorStop(0.3, cols[1]);
+    grad.addColorStop(0.62, cols[2]);
+    grad.addColorStop(1.0, cols[3]);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 8, 256);
+    if (this.skyTex) this.skyTex.needsUpdate = true;
   }
 
   resize() {
@@ -306,19 +328,17 @@ export class World3D {
     const c = document.createElement('canvas');
     c.width = 8; c.height = 256;
     const g = c.getContext('2d');
-    const grad = g.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0.0, '#ecdfc6');   // canvas top -> horizon haze
-    grad.addColorStop(0.3, '#cfdced');
-    grad.addColorStop(0.62, '#8fb7dc');
-    grad.addColorStop(1.0, '#4f86c4');   // canvas bottom -> zenith blue
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 8, 256);
+    this.skyCanvas = c;
+    this.skyCtx = g;
+    this.paintSky(['#ecdfc6', '#cfdced', '#8fb7dc', '#4f86c4']);
     const tex = new THREE.CanvasTexture(c);
+    this.skyTex = tex;
     tex.colorSpace = THREE.SRGBColorSpace;
     const dome = new THREE.Mesh(
       new THREE.SphereGeometry(600, 32, 20),
       new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
     );
+    this.skyDome = dome;
     // the sky is painted first and writes no depth, so the desert in front of it always
     // wins the pixel and the horizon is ground fading into haze, never sky showing through
     dome.renderOrder = -1;
@@ -326,25 +346,21 @@ export class World3D {
     this.scene.add(dome);
   }
 
-  buildGround() {
-    // the desert never ends: a wide plane far past the playable area, coloured so the
-    // fog swallows it long before its edge, so from the drop or the chute there is
-    // ground all the way to the horizon and no edge of the world anywhere.
-    const far = new THREE.Mesh(new THREE.PlaneGeometry(4200, 4200),
+  // the country floor: one huge desert plane under every district and every road
+  // between them. It is a single draw call and the fog eats its edge, so the world can
+  // be tens of thousands of units across without the frame paying for it.
+  buildFarGround() {
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000),
       new THREE.MeshLambertMaterial({ color: 0xc9ad83 }));
     far.rotation.x = -Math.PI / 2;
     far.position.y = -0.06;
+    far.frustumCulled = false;
     this.scene.add(far);
+    this.farGround = far;
+  }
 
-    // a second, paler ring so the middle distance reads as desert running out, not a
-    // single flat sheet, and the fade into haze has some shape in it
-    const mid = new THREE.Mesh(new THREE.RingGeometry(MAP.half - 20, 1500, 48, 1),
-      new THREE.MeshLambertMaterial({ color: 0xd0b78e }));
-    mid.rotation.x = -Math.PI / 2;
-    mid.position.y = -0.03;
-    this.scene.add(mid);
-
-    const base = new THREE.Mesh(new THREE.PlaneGeometry(MAP.size + 40, MAP.size + 40),
+  buildGround() {
+    const base = new THREE.Mesh(new THREE.PlaneGeometry(D.MAP.size + 40, D.MAP.size + 40),
       new THREE.MeshLambertMaterial({ map: groundTexture() }));
     base.rotation.x = -Math.PI / 2;
     base.position.y = 0;
@@ -354,7 +370,7 @@ export class World3D {
     const drifts = [];
     for (let i = 0; i < 26; i++) {
       drifts.push({
-        x: (Math.random() - 0.5) * MAP.size, y: 0.004, z: (Math.random() - 0.5) * MAP.size,
+        x: (Math.random() - 0.5) * D.MAP.size, y: 0.004, z: (Math.random() - 0.5) * D.MAP.size,
         rx: -Math.PI / 2, rz: Math.random() * 3,
         sx: 18 + Math.random() * 26, sy: 18 + Math.random() * 26,
       });
@@ -368,8 +384,8 @@ export class World3D {
     // low scrub and gravel spits away from the streets
     const scrub = [], gravel = [];
     for (let i = 0; i < 220; i++) {
-      const x = (Math.random() - 0.5) * (MAP.size + 20), z = (Math.random() - 0.5) * (MAP.size + 20);
-      if (blockedAt(x, z, 0.2)) continue;
+      const x = (Math.random() - 0.5) * (D.MAP.size + 20), z = (Math.random() - 0.5) * (D.MAP.size + 20);
+      if (D.blockedAt(x, z, 0.2)) continue;
       if (Math.random() < 0.62) scrub.push({ x, y: 0.12, z, sx: 0.5 + Math.random() * 0.6, sy: 0.3 + Math.random() * 0.4, sz: 0.5 + Math.random() * 0.6, ry: Math.random() * 3 });
       else gravel.push({ x, y: 0.03, z, rx: -Math.PI / 2, rz: Math.random() * 3, sx: 1.2 + Math.random() * 3.4, sy: 1 + Math.random() * 2.8 });
     }
@@ -379,8 +395,8 @@ export class World3D {
     // loose pebbles and rubble: near-field detail that reads at phone size
     const peb = [], peb2 = [];
     for (let i = 0; i < 620; i++) {
-      const x = (Math.random() - 0.5) * (MAP.size + 10), z = (Math.random() - 0.5) * (MAP.size + 10);
-      if (BUILDINGS.some((b) => b.enterable && x > b.x1 - 0.4 && x < b.x2 + 0.4 && z > b.z1 - 0.4 && z < b.z2 + 0.4)) continue;
+      const x = (Math.random() - 0.5) * (D.MAP.size + 10), z = (Math.random() - 0.5) * (D.MAP.size + 10);
+      if (D.BUILDINGS.some((b) => b.enterable && x > b.x1 - 0.4 && x < b.x2 + 0.4 && z > b.z1 - 0.4 && z < b.z2 + 0.4)) continue;
       const sc = 0.07 + Math.random() * 0.16;
       (Math.random() < 0.5 ? peb : peb2).push({ x, y: sc * 0.45, z, sx: sc * 1.6, sy: sc, sz: sc * 1.3, ry: Math.random() * 3 });
     }
@@ -389,7 +405,7 @@ export class World3D {
 
     // streets
     const roadT = [], alleyT = [], walkT = [];
-    for (const s of STREETS) {
+    for (const s of D.STREETS) {
       const w = s.x2 - s.x1, d = s.z2 - s.z1;
       const t = { x: (s.x1 + s.x2) / 2, y: 0.02, z: (s.z1 + s.z2) / 2, sx: w, sy: d, rx: -Math.PI / 2 };
       if (s.type === 'road') roadT.push(t); else alleyT.push(t);
@@ -424,7 +440,7 @@ export class World3D {
       const off = (Math.random() * 2 - 1) * halfW;
       return horiz ? { x: along, z: (s.z1 + s.z2) / 2 + off } : { x: (s.x1 + s.x2) / 2 + off, z: along };
     };
-    for (const s of STREETS) {
+    for (const s of D.STREETS) {
       const n = s.type === 'road' ? 14 : 9;
       for (let i = 0; i < n; i++) {
         const p = streetPoint(s);
@@ -470,7 +486,7 @@ export class World3D {
     const wireT = [];
     const wallT = [];
 
-    for (const b of BUILDINGS) {
+    for (const b of D.BUILDINGS) {
       const w = b.x2 - b.x1, d = b.z2 - b.z1;
       const cx = (b.x1 + b.x2) / 2, cz = (b.z1 + b.z2) / 2;
       if (!b.enterable) {
@@ -674,7 +690,7 @@ export class World3D {
   buildProps() {
     const cars = [], cabins = [], wheels = [], crates = [], barrels = [], tires = [], trash = [], carts = [], trunks = [], fronds = [], benches = [];
     const tuks = [], tukTops = [], stalls = [], stallTops = [], speakers = [];
-    for (const p of PROPS) {
+    for (const p of D.PROPS) {
       const ry = p.rot || 0;
       if (p.type === 'car') {
         cars.push({ x: p.x, y: 0.55, z: p.z, ry, sx: 2.0, sy: 0.8, sz: 4.4, color: p.color });
@@ -743,7 +759,7 @@ export class World3D {
 // ---------------------------------------------------------------- signs
 World3D.prototype.buildSigns = function () {
   const cache = new Map();
-  for (const s of SIGNS) {
+  for (const s of D.SIGNS) {
     const key = s.text + s.bg + s.fg;
     let tex = cache.get(key);
     if (!tex) {
@@ -776,7 +792,7 @@ World3D.prototype.buildSigns = function () {
 
 // ---------------------------------------------------------------- landmarks
 World3D.prototype.buildLandmarks = function () {
-  const h = METRO.hall;
+  const h = D.METRO.hall;
   // station hall floor + platform + pillars
   const floor = new THREE.Mesh(new THREE.BoxGeometry(h.x2 - h.x1, 0.12, h.z2 - h.z1), matC('#bdb6a6'));
   floor.position.set((h.x1 + h.x2) / 2, 0.07, (h.z1 + h.z2) / 2);
@@ -832,7 +848,7 @@ World3D.prototype.buildLandmarks = function () {
   this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8a6b4a'), bench));
 
   // mosque dome + minaret
-  const mcx = (MOSQUE.x1 + MOSQUE.x2) / 2, mcz = (MOSQUE.z1 + MOSQUE.z2) / 2;
+  const mcx = (D.MOSQUE.x1 + D.MOSQUE.x2) / 2, mcz = (D.MOSQUE.z1 + D.MOSQUE.z2) / 2;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(5.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), matC('#8fae94'));
   dome.position.set(mcx, 9, mcz);
   this.scene.add(dome);
@@ -840,10 +856,10 @@ World3D.prototype.buildLandmarks = function () {
   finial.position.set(mcx, 14.4, mcz);
   this.scene.add(finial);
   const minaret = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 16, 8), matC('#d8cbb0'));
-  minaret.position.set(MOSQUE.x1 + 3, 8, MOSQUE.z2 - 3);
+  minaret.position.set(D.MOSQUE.x1 + 3, 8, D.MOSQUE.z2 - 3);
   this.scene.add(minaret);
   const minaretTop = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3, 8), matC('#8fae94'));
-  minaretTop.position.set(MOSQUE.x1 + 3, 17.5, MOSQUE.z2 - 3);
+  minaretTop.position.set(D.MOSQUE.x1 + 3, 17.5, D.MOSQUE.z2 - 3);
   this.scene.add(minaretTop);
 
   // hazy skyline so the horizon reads as a city, not empty sand.
@@ -854,6 +870,9 @@ World3D.prototype.buildLandmarks = function () {
   for (let i = 0; i < 90; i++) {
     const a = (i / 90) * Math.PI * 2 + Math.random() * 0.05;
     const rr2 = 150 + Math.random() * 70;
+    // an opening district (the pyramids gate) keeps its north horizon clear so the
+    // landmark stands on open desert instead of a wall of distant blocks
+    if (D.open && Math.sin(a) * rr2 > 40) continue;
     const h = 11 + Math.random() * 18 + (i % 7 === 0 ? 12 : 0);
     const sx = 8 + Math.random() * 14, sz = 8 + Math.random() * 14, ry = Math.random() * 0.4;
     sky.push({ x: Math.cos(a) * rr2, y: h / 2, z: Math.sin(a) * rr2, sx, sy: h, sz, ry, color: skyCols[i % skyCols.length] });
@@ -1116,10 +1135,14 @@ World3D.prototype.createCharacter = function (id, opts = {}) {
     if (start) { start.reset().play(); u.cur = start.getClip().name; }
   }
 
-  const gun = this.makeGun();
-  gun.position.set(0.22, 1.32, 0.26);
-  g.add(gun);
-  u.gun = gun;
+  if (opts.gun === false) {
+    u.gun = null;
+  } else {
+    const gun = this.makeGun();
+    gun.position.set(0.22, 1.32, 0.26);
+    g.add(gun);
+    u.gun = gun;
+  }
 
   const chute = new THREE.Group();
   const canopy = new THREE.Mesh(chuteCanopyGeo(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
@@ -1279,7 +1302,7 @@ World3D.prototype.buildShopInteriors = function () {
   const texC = menuTex('قهوة الأمانة', ['قهوة تركي  ·  10 ج', 'شاي  ·  5 ج', 'حلويات  ·  20 ج']);
   const texB = menuTex('مخبز الفطير', ['فطير مشلتت  ·  30 ج', 'خبز بلدي  ·  5 ج', 'كرواسون  ·  12 ج']);
   let lit = 0;
-  for (const b of BUILDINGS) {
+  for (const b of D.BUILDINGS) {
     if (!b.enterable) continue;
     const cx = (b.x1 + b.x2) / 2, cz = (b.z1 + b.z2) / 2;
     const w = b.x2 - b.x1, d = b.z2 - b.z1;
@@ -1365,7 +1388,7 @@ World3D.prototype.buildShopInteriors = function () {
 
 World3D.prototype.buildPavements = function () {
   const slabs = [], kerbs = [];
-  for (const st of STREETS) {
+  for (const st of D.STREETS) {
     if (st.type !== 'road') continue;
     const horiz = (st.x2 - st.x1) > (st.z2 - st.z1);
     for (const side of [-1, 1]) {
@@ -1468,4 +1491,228 @@ World3D.prototype.render = function () {
   this._lastRender = now;
   this.updatePeds(dt);
   this.renderer.render(this.scene, this.camera);
+};
+
+// ---------------------------------------------------------------- streaming
+World3D.prototype.applyTheme = function (t) {
+  t = t || {};
+  if (t.fog) {
+    this.scene.fog.color.set(t.fog);
+    this.renderer.setClearColor(t.fog);
+  }
+  if (t.sky) this.paintSky(t.sky);
+  // an open district looks far: the haze starts late so the landmark is not eaten
+  if (this.district && this.district.userData && this.district.userData.open) {
+    this.scene.fog.near = 240;
+    this.scene.fog.far = 820;
+    this.camera.far = 1400;
+    this.camera.updateProjectionMatrix();
+  } else {
+    this.scene.fog.near = 105;
+    this.scene.fog.far = 335;
+    this.camera.far = 900;
+    this.camera.updateProjectionMatrix();
+  }
+  if (this.farGround && t.sand) this.farGround.material.color.set(t.sand);
+};
+
+World3D.prototype.loadDistrict = function (spec) {
+  this.unloadDistrict();
+  D = spec;
+  const g = new THREE.Group();
+  g.position.set(spec.origin.x, 0, spec.origin.z);
+  this.district = g;
+  const real = this.scene;
+  this.scene = g;
+  this.buildGround();
+  this.buildBuildings();
+  this.buildProps();
+  this.buildSigns();
+  this.buildShopInteriors();
+  this.buildPavements();
+  this.buildPeds();
+  this.buildLandmarks();
+  this.buildStreetLife();
+  this.buildLandmark();
+  this.scene = real;
+  this.applyTheme(spec.theme);
+  real.add(g);
+  return g;
+};
+
+World3D.prototype.unloadDistrict = function () {
+  if (this.district) {
+    this.scene.remove(this.district);
+    this.district.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+    });
+    this.district = null;
+  }
+  this.peds = null;
+  this.pedBodies = this.pedHeads = this.pedShoulders = null;
+  D = null;
+};
+
+// ---------------------------------------------------------------- street life
+// Balconies, dishes, awnings, kiosks, overhead wires, rebar: the things that make a
+// Cairo street read as a Cairo street at phone distance, all instanced.
+World3D.prototype.buildStreetLife = function () {
+  const bal = [], rails = [], dishes = [], awnings = [], kiosks = [], kioskTops = [], rebar = [], wires = [];
+  const AWN = ['#c0392b', '#2e7d5b', '#1d4f8f', '#e0b23c', '#8a4b8a', '#d4691f'];
+  let ai = 0;
+  for (const b of D.BUILDINGS) {
+    if (b.informal) {
+      if (b.unfinished) {
+        const n = 6;
+        for (let i = 0; i < n; i++) {
+          rebar.push({ x: b.x1 + 0.6 + (i / (n - 1)) * (b.x2 - b.x1 - 1.2), y: b.h + 0.6, z: b.z2 - 0.5, sx: 0.09, sy: 1.3, sz: 0.09 });
+          rebar.push({ x: b.x1 + 0.5, y: b.h + 0.6, z: b.z1 + 0.6 + (i / (n - 1)) * (b.z2 - b.z1 - 1.2), sx: 0.09, sy: 1.3, sz: 0.09 });
+        }
+      }
+      continue;
+    }
+    const w = b.x2 - b.x1, d = b.z2 - b.z1;
+    const floors = Math.max(1, Math.min(5, Math.round(b.h / 3.2)));
+    for (let f = 1; f < floors; f++) {
+      const y = f * 3.1 + 0.4;
+      if (w > d) {
+        for (const [sx, sz] of [[b.x1 + w * 0.5, b.z1 - 0.45], [b.x1 + w * 0.5, b.z2 + 0.45]]) {
+          bal.push({ x: sx, y, z: sz, sx: Math.min(3.4, w * 0.5), sy: 0.14, sz: 1.0 });
+          rails.push({ x: sx, y: y + 0.42, z: sz + (sz > b.z1 ? 0.45 : -0.45), sx: Math.min(3.4, w * 0.5), sy: 0.75, sz: 0.08 });
+        }
+      } else {
+        for (const sx of [b.x1 - 0.45, b.x2 + 0.45]) {
+          bal.push({ x: sx, y, z: b.z1 + d * 0.5, sx: 1.0, sy: 0.14, sz: Math.min(3.4, d * 0.5) });
+          rails.push({ x: sx + (sx > b.x1 ? 0.45 : -0.45), y: y + 0.42, z: b.z1 + d * 0.5, sx: 0.08, sy: 0.75, sz: Math.min(3.4, d * 0.5) });
+        }
+      }
+      if (Math.random() < 0.22) dishes.push({ x: b.x1 + Math.random() * w, y: b.h + 0.55, z: b.z1 + Math.random() * d, rx: -0.7, sx: 0.8, sy: 0.8, sz: 0.08 });
+    }
+    if (b.kind === 'shop') {
+      awnings.push({ x: (b.x1 + b.x2) / 2, y: 2.9, z: b.z2 + 0.9, sx: Math.min(w - 1.5, 5.4), sy: 0.1, sz: 1.9, rx: 0.22, color: AWN[ai++ % AWN.length] });
+    }
+  }
+  for (const p of D.PROPS) {
+    if (p.type !== 'plaza') continue;
+  }
+  // kiosks along the pavements
+  for (let i = 0; i < 9; i++) {
+    const s = D.STREETS[i % D.STREETS.length];
+    if (s.type !== 'road') continue;
+    const horiz = (s.x2 - s.x1) > (s.z2 - s.z1);
+    const t = -0.7 + Math.random() * 1.4;
+    const x = horiz ? s.x1 + (s.x2 - s.x1) * (0.15 + Math.random() * 0.7) : (Math.random() < 0.5 ? s.x1 - 1.4 : s.x2 + 1.4);
+    const z = horiz ? (Math.random() < 0.5 ? s.z1 - 1.4 : s.z2 + 1.4) : s.z1 + (s.z2 - s.z1) * (0.15 + Math.random() * 0.7);
+    kiosks.push({ x, y: 1.05, z, sx: 2.1, sy: 2.1, sz: 1.5, ry: horiz ? 0 : Math.PI / 2 });
+    kioskTops.push({ x, y: 2.2, z, sx: 2.3, sy: 0.16, sz: 1.7, ry: horiz ? 0 : Math.PI / 2, color: AWN[(i + 2) % AWN.length] });
+  }
+  // wires across the informal alleys
+  for (let i = 0; i < 26; i++) {
+    const b = D.BUILDINGS.filter((q) => q.informal)[i];
+    if (!b) break;
+    wires.push({ x: (b.x1 + b.x2) / 2, y: b.h * 0.55, z: (b.z1 + b.z2) / 2, sx: 9, sy: 0.05, sz: 0.05 });
+  }
+  if (bal.length) this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#cbb99a'), bal));
+  if (rails.length) this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#5a5f66'), rails));
+  if (dishes.length) this.scene.add(instanced(new THREE.CylinderGeometry(0.5, 0.5, 1, 10), matC('#cfd3d6'), dishes));
+  if (awnings.length) this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), awnings));
+  if (kiosks.length) this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#3f6f8f'), kiosks));
+  if (kioskTops.length) this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), kioskTops));
+  if (rebar.length) this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#6b5b4a'), rebar));
+  if (wires.length) this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#2b2b2b'), wires));
+};
+
+// ---------------------------------------------------------------- landmark kit
+// One recognisable silhouette per governorate, placed on the reserved plaza.
+World3D.prototype.buildLandmark = function () {
+  const L = D.landmark;
+  if (!L) return;
+  const px = (D.PLAZA.x1 + D.PLAZA.x2) / 2, pz = (D.PLAZA.z1 + D.PLAZA.z2) / 2;
+  const g = new THREE.Group();
+  g.position.set(px, 0, pz);
+  const stone = matC(L.stone || '#d9c9a6');
+  const dark = matC(L.dark || '#a88f68');
+  const add = (geo, mat, x, y, z, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.rotation.y = ry; m.rotation.z = rz;
+    g.add(m);
+    return m;
+  };
+  if (L.type === 'pyramid') {
+    for (const [dx, dz, s] of [[-9, 4, 1], [6, -4, 0.72], [12, 8, 0.45]]) {
+      const p = add(new THREE.ConeGeometry(11 * s, 13 * s, 4), stone, dx, 6.5 * s, dz, Math.PI / 4);
+      p.scale.z = 1.15;
+    }
+    add(new THREE.BoxGeometry(6, 3.4, 6), dark, 0, 1.7, 14);
+  } else if (L.type === 'obelisk') {
+    add(new THREE.BoxGeometry(3.2, 22, 3.2), stone, 0, 11, 0);
+    add(new THREE.ConeGeometry(2.3, 2.6, 4), dark, 0, 23.2, 0, Math.PI / 4);
+    add(new THREE.BoxGeometry(9, 0.8, 9), dark, 0, 0.4, 0);
+  } else if (L.type === 'temple') {
+    for (let i = 0; i < 6; i++) {
+      for (const dz of [-4, 4]) add(new THREE.CylinderGeometry(1.1, 1.3, 11, 8), stone, -12 + i * 5, 5.5, dz);
+    }
+    add(new THREE.BoxGeometry(32, 1.4, 12), dark, 2, 11.7, 0);
+    add(new THREE.BoxGeometry(9, 7, 1.4), stone, -17, 3.5, 0);
+  } else if (L.type === 'lighthouse') {
+    add(new THREE.CylinderGeometry(4.2, 6.4, 24, 12), stone, 0, 12, 0);
+    add(new THREE.CylinderGeometry(3.2, 4.2, 4, 12), dark, 0, 26, 0);
+    add(new THREE.ConeGeometry(3.4, 5, 12), dark, 0, 30.5, 0);
+    add(new THREE.BoxGeometry(18, 2.2, 18), dark, 0, 1.1, 0);
+  } else if (L.type === 'fort') {
+    for (let i = 0; i < 4; i++) {
+      add(new THREE.BoxGeometry(26, 8, 2.2), stone, 0, 4, -13 + i * 8.6);
+      add(new THREE.BoxGeometry(2.2, 8, 26), stone, i % 2 ? 12 : -12, 4, 0);
+    }
+    for (const [dx, dz] of [[-12, -13], [12, -13], [-12, 13], [12, 13]]) add(new THREE.CylinderGeometry(2.2, 2.6, 11, 8), dark, dx, 5.5, dz);
+  } else if (L.type === 'mosque') {
+    add(new THREE.BoxGeometry(20, 10, 16), stone, 0, 5, 0);
+    add(new THREE.SphereGeometry(6.6, 14, 9, 0, Math.PI * 2, 0, Math.PI / 2), dark, 0, 10, 0);
+    add(new THREE.CylinderGeometry(1.5, 2.1, 24, 8), stone, -9, 12, -7);
+    add(new THREE.ConeGeometry(2.2, 4, 8), dark, -9, 26, -7);
+    add(new THREE.CylinderGeometry(1.3, 1.9, 19, 8), stone, 9, 9.5, -7);
+    add(new THREE.ConeGeometry(1.9, 3.4, 8), dark, 9, 21, -7);
+  } else if (L.type === 'mountain') {
+    for (const [dx, dz, r, h] of [[0, 0, 26, 30], [-18, 9, 15, 17], [16, -8, 13, 14]]) {
+      add(new THREE.ConeGeometry(r, h, 7), dark, dx, h / 2, dz);
+    }
+    add(new THREE.BoxGeometry(10, 5, 10), stone, 0, 2.5, 18);
+  } else if (L.type === 'library') {
+    add(new THREE.CylinderGeometry(15, 15, 7, 22, 1, false, 0, Math.PI), stone, 0, 3.5, 0, 0);
+    add(new THREE.BoxGeometry(34, 1.6, 34), dark, 0, 0.8, 0);
+    add(new THREE.SphereGeometry(9, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), matC('#8fb0c8'), 0, 7, 0);
+  } else if (L.type === 'dam') {
+    add(new THREE.BoxGeometry(60, 12, 8), stone, 0, 6, 0);
+    add(new THREE.BoxGeometry(60, 1.2, 10), dark, 0, 12.4, 0);
+    for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(1.6, 1.6, 13, 8), dark, -21 + i * 14, 6.5, 6);
+  } else if (L.type === 'statue') {
+    add(new THREE.BoxGeometry(8, 3, 8), dark, 0, 1.5, 0);
+    add(new THREE.CylinderGeometry(1.7, 2.4, 9, 10), stone, 0, 7.5, 0);
+    add(new THREE.SphereGeometry(1.9, 12, 9), stone, 0, 13, 0);
+    add(new THREE.BoxGeometry(4.6, 5.4, 1.6), stone, 0, 9.6, 0);
+  } else if (L.type === 'canal') {
+    add(new THREE.BoxGeometry(70, 0.6, 22), matC('#2f6f9f'), 0, 0.25, 0);
+    for (const dx of [-14, 14]) {
+      add(new THREE.BoxGeometry(3.4, 16, 3.4), stone, dx, 8, 0);
+      add(new THREE.BoxGeometry(26, 1.6, 3.6), dark, dx, 16, 0);
+    }
+  } else {
+    add(new THREE.BoxGeometry(16, 12, 16), stone, 0, 6, 0);
+    add(new THREE.ConeGeometry(12, 6, 4), dark, 0, 15, 0, Math.PI / 4);
+  }
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#2a2118'; ctx.fillRect(0, 0, 512, 96);
+  ctx.strokeStyle = '#c8a24a'; ctx.lineWidth = 6; ctx.strokeRect(4, 4, 504, 88);
+  ctx.fillStyle = '#ffe6a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+  ctx.font = 'bold 44px Tahoma, Arial, sans-serif';
+  ctx.fillText(L.name, 256, 52);
+  const tex = new THREE.CanvasTexture(c);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.6), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  board.position.set(0, 4.6, 17);
+  g.add(board);
+  this.scene.add(g);
+  this.landmarkGroup = g;
 };

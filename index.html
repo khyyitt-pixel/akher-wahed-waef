@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#0d1117">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>آخر واحد واقف — 3D</title>
+<title>مصر على رجليك — سياحة</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=mxyy17xd">
+<link rel="stylesheet" href="style.css?v=mxyyg07l">
 </head>
 <body>
 <div id="stage">
@@ -19,96 +19,47 @@
 
 <div id="hud" class="hide">
   <div id="topbar">
-    <div class="pill"><b id="aliveCount">0</b> حي</div>
-    <div class="pill"><b id="killCount">0</b> قتل</div>
+    <div class="pill"><b id="coinCount">0</b> جنيه</div>
+    <div class="pill" id="ticketPill"><b id="ticketCount">0</b> تذكرة</div>
   </div>
-  <canvas id="minimap" width="220" height="220"></canvas>
-  <div id="zonebar"><span id="zoneText">المنطقة</span></div>
-  <div id="feed"></div>
+  <div id="objective"><span id="objText">قف عند بوابة الأهرامات</span><small id="objSub"></small></div>
   <div id="banner" class="hide"></div>
-  <div id="crosshair"><i></i></div>
-  <div id="dmgArcs"></div>
-
-  <div id="hpWrap">
-    <div id="hpBar"></div>
-    <span id="hpText">100</span>
-  </div>
-  <div id="weaponBox"><span id="wpnName">مسدس</span><span id="ammoText">∞</span></div>
-  <div id="altBox" class="hide"><span id="altText">130</span><small>متر</small></div>
-
+  <div id="feed"></div>
   <div id="joyZone"><div id="joyBase" class="hide"><div id="joyKnob"></div></div></div>
-  <button id="sprintBtn" aria-label="اجري">اجري</button>
-  <button id="fireBtn" aria-label="اطلق"><span>اطلق</span></button>
-  <button id="jumpBtn" class="hide">اقفز</button>
-  <button id="pickBtn" class="hide">التقط</button>
-  <button id="reloadBtn">تعمير</button>
-  <button id="swapBtn">بدّل السلاح</button>
+  <button id="actBtn" class="hide"><span id="actText">كلّم</span></button>
   <button id="quitBtn">خروج</button>
-</div>
-
-<div id="mapOverlay" class="hide">
-  <canvas id="bigmap" width="760" height="760"></canvas>
-  <button id="mapClose">اقفل الخريطة</button>
+  <div id="coinsHint" class="hide"></div>
 </div>
 
 <div id="screenHome" class="screen">
-  <div id="buildStamp">mxyy17xd</div>
-  <div class="logo">آخر واحد واقف</div>
-  <div class="tag">باتل رويال 3D في شوارع مصر</div>
-  <div class="online"><span id="onlineDot"></span><span id="onlineText">بيتحميل…</span></div>
+  <div class="logo">مصر على رجليك</div>
+  <div class="tag">سياحة في محافظات مصر — مع سياح من كل الدنيا</div>
   <label class="field"><span>اسمك</span><input id="nameInput" maxlength="14" placeholder="اكتب اسمك" autocomplete="off"></label>
-  <div class="teamPick">
-    <span class="teamLabel">طريقة اللعب</span>
-    <div class="teamBtns">
-      <button class="chip on" data-team="1">فردي</button>
-      <button class="chip" data-team="2">دويو · ٢</button>
-      <button class="chip" data-team="4">سكواد · ٤</button>
-    </div>
-  </div>
-  <button class="big" id="btnPublic">العب مع الناس <small>غرفة عامة</small></button>
-  <button class="big alt" id="btnSolo">العب لوحدك ضد البوتات</button>
-  <div class="row">
-    <button class="mid" id="btnRooms">غرفة مع أصحابك</button>
-    <button class="mid" id="btnBoard">أعلى النتائج</button>
-  </div>
-  <button class="share" id="btnShareHome">شارك اللعبة على واتساب</button>
-  <p class="hint">اسحب شمال للحركة، ويمين للتصويب. دوس اطلق.</p>
+  <button class="big" id="btnStart">ابدأ من بوابة الأهرامات</button>
+  <p class="hint">اسحب شمال تمشي، واسحب على الشاشة تلف الكاميرا. دوس الزرار اللي تحت لما يظهر.</p>
 </div>
 
-<div id="screenRooms" class="screen hide">
-  <h2>غرفة مع أصحابك</h2>
-  <button class="big" id="btnCreate">إنشاء غرفة</button>
-  <div class="or">أو</div>
-  <label class="field"><span>كود الغرفة</span><input id="codeInput" maxlength="4" placeholder="K7QF" autocapitalize="characters" autocomplete="off"></label>
-  <button class="big alt" id="btnJoin">دخول بكود</button>
-  <p id="roomErr" class="err"></p>
-  <button class="ghost" id="btnBackHome">رجوع</button>
+<div id="screenGov" class="screen hide">
+  <h2>فين تحب توديه؟</h2>
+  <p class="sub" id="govSub">اختار المحافظة اللي هو عايزها</p>
+  <div id="govList"></div>
+  <button class="ghost" id="govClose">رجوع</button>
 </div>
 
-<div id="screenLobby" class="screen hide">
-  <h2>غرفة <span id="lobbyCode" class="code"></span></h2>
-  <p class="sub" id="lobbyHint">ابعت الكود لأصحابك</p>
-  <div id="lobbyCount" class="count">0</div>
-  <ul id="lobbyList"></ul>
-  <button class="big" id="btnStart">ابدأ المباراة</button>
-  <button class="share" id="btnShareLobby">شارك على واتساب</button>
-  <button class="ghost" id="btnLeaveLobby">اخرج من الغرفة</button>
+<div id="screenTalk" class="screen hide">
+  <div id="talkCard">
+    <div id="talkWho"></div>
+    <div id="talkLine"></div>
+    <div id="talkSub"></div>
+  </div>
+  <button class="big" id="talkOk">تمام، تعال معايا</button>
+  <button class="ghost" id="talkNo">سيبها</button>
 </div>
 
 <div id="screenEnd" class="screen hide">
   <h2 id="endTitle">خلصت</h2>
   <div id="endStats" class="stats"></div>
-  <p id="endNext" class="sub"></p>
   <button class="big" id="btnAgain">العب تاني</button>
-  <button class="share" id="btnShareEnd">شارك على واتساب</button>
-  <button class="ghost" id="btnEndHome">القائمة الرئيسية</button>
-</div>
-
-<div id="screenBoard" class="screen hide">
-  <h2>أعلى النتائج</h2>
-  <ul id="boardList"></ul>
-  <p id="boardNote" class="hint"></p>
-  <button class="ghost" id="btnBoardBack">رجوع</button>
 </div>
 
 <div id="loading" class="screen hide">
@@ -133,9 +84,8 @@
   <div id="reciteBody"></div>
 </div>
 
-
 </div>
 
-<script type="module" src="client.js?v=mxyy17xd"></script>
+<script type="module" src="client.js?v=mxyyg07l"></script>
 </body>
 </html>

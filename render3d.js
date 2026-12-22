@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxz6sm87';
-import { GLTFLoader } from './GLTFLoader.js?v=mxz6sm87';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz6sm87';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz6sm87';
+import * as THREE from './three.module.min.js?v=mxz75btl';
+import { GLTFLoader } from './GLTFLoader.js?v=mxz75btl';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxz75btl';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxz75btl';
 
 const DEG = Math.PI / 180;
 
@@ -2004,7 +2004,8 @@ World3D.prototype.animPerson = function (g, d, dt) {
   else if (moving > 2.6) play('correr');
   else if (moving > 0.3) play('andar');
   else play('parado');
-  const speed = moving > 2.6 ? 1.15 : moving > 0.3 ? Math.max(0.7, Math.min(1.5, moving / 1.4)) : 1;
+  // the clip rate follows the ground speed, so the legs never slide under the body
+  const speed = moving > 2.6 ? Math.max(0.6, Math.min(2.0, moving / 4.2)) : moving > 0.3 ? Math.max(0.5, Math.min(2.0, moving / 1.9)) : 1;
   const a = u.acts[u.cur];
   if (a) a.setEffectiveTimeScale(speed);
   u.mixer.update(dt);

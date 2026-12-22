@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxz6sm87';
-import { World3D, LITE } from './render3d.js?v=mxz6sm87';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz6sm87';
-import { SFX } from './audio.js?v=mxz6sm87';
-import { Recite } from './recite.js?v=mxz6sm87';
+import * as THREE from './three.module.min.js?v=mxz75btl';
+import { World3D, LITE } from './render3d.js?v=mxz75btl';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxz75btl';
+import { SFX } from './audio.js?v=mxz75btl';
+import { Recite } from './recite.js?v=mxz75btl';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -1316,4 +1316,30 @@ if (_pq.get('perf')) {
   };
   requestAnimationFrame(probe);
 }
+
+// fixed-step movement harness: ?sim=1 steps the simulation itself (no rAF, no display),
+// so the curve is the same on any machine
+if (_pq.get('sim')) {
+  setTimeout(() => {
+    const rows = [];
+    const dt = 1 / 60;
+    for (let i = 0; i < 180; i++) {
+      const inp = i < 60 ? i / 60 : i < 120 ? 1 : Math.max(0, 1 - (i - 120) / 25);
+      input.mx = 0; input.my = -inp;
+      const x0 = S.me.x, z0 = S.me.z;
+      movePlayer(dt);
+      const u = S.meCh && S.meCh.userData ? S.meCh.userData : {};
+      const act = u.acts && u.cur ? u.acts[u.cur] : null;
+      rows.push([i, +inp.toFixed(2), +(S.me.cur || 0).toFixed(2),
+        +(Math.hypot(S.me.x - x0, S.me.z - z0) / dt).toFixed(2),
+        u.cur || '-', act ? +act.getEffectiveTimeScale().toFixed(2) : 0]);
+    }
+    input.my = 0;
+    const pick = rows.filter((r) => r[0] % 10 === 0 || r[0] === 59 || r[0] === 119 || r[0] === 179);
+    const d = document.createElement('div'); d.id = 'simout';
+    d.textContent = 'SIM ' + JSON.stringify(pick);
+    document.body.appendChild(d);
+  }, 2500);
+}
+
 boot();

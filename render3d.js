@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyac056';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyac056';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyac056';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyac056';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyac056';
+import * as THREE from './three.module.min.js?v=mxyaevns';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyaevns';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyaevns';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyaevns';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyaevns';
 
 const DEG = Math.PI / 180;
 
@@ -102,7 +102,7 @@ export class World3D {
     this.renderer.toneMappingExposure = 1.02;
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0xe6d8bb, 170, 430);
-    this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 400);
+    this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
     this.camera.position.set(0, 12, 12);
     this.buildLights();
     this.buildSky();
@@ -145,16 +145,16 @@ export class World3D {
     c.width = 8; c.height = 256;
     const g = c.getContext('2d');
     const grad = g.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0.0, '#4f86c4');
-    grad.addColorStop(0.45, '#8fb7dc');
-    grad.addColorStop(0.72, '#cfdced');
-    grad.addColorStop(1.0, '#ecdfc6');
+    grad.addColorStop(0.0, '#ecdfc6');   // canvas top -> horizon haze
+    grad.addColorStop(0.3, '#cfdced');
+    grad.addColorStop(0.62, '#8fb7dc');
+    grad.addColorStop(1.0, '#4f86c4');   // canvas bottom -> zenith blue
     g.fillStyle = grad;
     g.fillRect(0, 0, 8, 256);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(420, 32, 20),
+      new THREE.SphereGeometry(600, 32, 20),
       new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
     );
     this.scene.add(dome);

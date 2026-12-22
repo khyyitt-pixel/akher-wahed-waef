@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyuotx8';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyuotx8';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyuotx8';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyuotx8';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyuotx8';
+import * as THREE from './three.module.min.js?v=mxyuqtvq';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyuqtvq';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyuqtvq';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyuqtvq';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyuqtvq';
 
 const DEG = Math.PI / 180;
 
@@ -1302,10 +1302,10 @@ World3D.prototype.buildShopInteriors = function () {
     } else {
       box(0, 1.2, 1.3, 0.9, 0.6, 0.2, '#c9a06a');
     }
-    const bp = P(0, 0.14);
+    const bp = P(0, 0.42);
     const board = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(cW * 0.85, 5.2), 1.0),
       new THREE.MeshBasicMaterial({ map: shop.indexOf('كشري') >= 0 ? texK : shop.indexOf('قهوة') >= 0 ? texC : texB }));
-    board.position.set(bp.x, 3.05, bp.z);
+    board.position.set(bp.x, 3.1, bp.z);
     board.rotation.y = side === 'south' ? 0 : side === 'north' ? Math.PI : side === 'east' ? Math.PI / 2 : -Math.PI / 2;
     this.scene.add(board);
     for (const u of [-span / 4, span / 4]) {

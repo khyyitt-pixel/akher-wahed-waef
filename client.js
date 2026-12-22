@@ -1,10 +1,10 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxy9kg5s';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy9kg5s';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy9kg5s';
-import * as THREE from './three.module.min.js?v=mxy9kg5s';
-import { SERVER_WS } from './config.js?v=mxy9kg5s';
-import { SFX } from './audio.js?v=mxy9kg5s';
+import { World3D } from './render3d.js?v=mxy9nd13';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxy9nd13';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, blockedAt } from './map3d.mjs?v=mxy9nd13';
+import * as THREE from './three.module.min.js?v=mxy9nd13';
+import { SERVER_WS } from './config.js?v=mxy9nd13';
+import { SFX } from './audio.js?v=mxy9nd13';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['ظل', 'صقر', 'نمر', 'فهد', 'ذئب', 'عقرب', 'بركان', 'عاصفة', 'سهم', 'خنجر', 'صخرة', 'ريح', 'شبح', 'رعد'];
@@ -382,10 +382,10 @@ function updateInput(dt) {
   const a = S.cam.yaw;
   const wx = Math.cos(a) * fwd + Math.sin(a) * strafe;
   const wz = Math.sin(a) * fwd - Math.cos(a) * strafe;
-  const pack = { mx: wx, mz: wz, fire: input.fire || keys.has(' '), aim: a, jump: pendingJump };
-  pendingJump = false;
+  const pack = { mx: wx, mz: wz, fire: input.fire || keys.has(' '), aim: a, jump: pendingJump, pick: pendingPick };
+  pendingJump = false; pendingPick = false;
   if (S.mode === 'solo') setInput(S.m, 'me', pack);
-  else wsSend({ t: 'input', mx: wx, mz: wz, fire: pack.fire, aim: a, jump: false });
+  else wsSend({ t: 'input', mx: wx, mz: wz, fire: pack.fire, aim: a, jump: false, pick: pack.pick });
 }
 
 function stepSolo(dt) {
@@ -568,6 +568,7 @@ function updateWorld(dt, list) {
   const loot = S.mode === 'solo'
     ? [...S.m.pickups].filter((k) => !k.taken).map((k) => ({ x: k.x, z: k.z, kind: k.kind }))
     : (S.snap ? S.snap.k.map((k) => ({ x: k[0], z: k[1], kind: k[2] })) : []);
+  S.loot = loot;
   S.world.setLoot(loot);
 
   S.world.setZone(S.zone.x, S.zone.z, S.zone.r);
@@ -596,8 +597,8 @@ function resizeHud() {
   hx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-function drawMinimap() {
-  const w = mm.width, h = mm.height;
+function drawMapTo(ctx, w, h) {
+  const mmx = ctx;
   const sc = w / (MAP.size + 16);
   const ox = w / 2, oz = h / 2;
   const X = (x) => ox + x * sc, Z = (z) => oz + z * sc;
@@ -642,6 +643,15 @@ function drawMinimap() {
   mmx.moveTo(7, 0); mmx.lineTo(-4, 4.5); mmx.lineTo(-4, -4.5);
   mmx.closePath(); mmx.fill();
   mmx.restore();
+}
+
+function drawMinimap() {
+  drawMapTo(mmx, mm.width, mm.height);
+}
+
+function drawBigMap() {
+  const c = $('bigmap');
+  drawMapTo(c.getContext('2d'), c.width, c.height);
 }
 
 function drawTags(list) {
@@ -738,12 +748,22 @@ function updateHud(list, dt) {
 
   hudAcc += dt;
   if (hudAcc > 0.1) { hudAcc = 0; drawMinimap(); }
+  const loot = S.loot || [];
+  let near = 99;
+  for (const k of loot) {
+    const d = Math.hypot(k.x - S.me.x, k.z - S.me.z);
+    if (d < near) near = d;
+  }
+  const showPick = S.me.state === 'ground' && near < 2.6;
+  const pb = $('pickBtn');
+  if (pb && pb.classList.contains('hide') === showPick) pb.classList.toggle('hide', !showPick);
   drawTags(list);
 }
 
 // ---------------------------------------------------------------- input
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 let pendingJump = false;
+let pendingPick = false;
 
 function bindInput() {
   const zone = $('joyZone'), base = $('joyBase'), knob = $('joyKnob');
@@ -769,11 +789,18 @@ function bindInput() {
     input.my = dy / R;
     if (len < 9) { input.mx = 0; input.my = 0; }
   });
+  const restJoy = () => {
+    base.style.left = '84px';
+    base.style.top = (window.innerHeight - 92) + 'px';
+    base.classList.remove('hide');
+  };
+  restJoy();
+  window.addEventListener('resize', restJoy);
   const joyEnd = (e) => {
     if (e.pointerId !== joyId) return;
     joyId = null; input.mx = 0; input.my = 0;
-    base.classList.add('hide');
     knob.style.left = '50%'; knob.style.top = '50%';
+    restJoy();
   };
   zone.addEventListener('pointerup', joyEnd);
   zone.addEventListener('pointercancel', joyEnd);
@@ -803,6 +830,20 @@ function bindInput() {
   fire.addEventListener('pointerup', up);
   fire.addEventListener('pointercancel', up);
   fire.addEventListener('pointerleave', up);
+
+  $('pickBtn').addEventListener('click', () => {
+    SFX.click();
+    pendingPick = true;
+    if (S.mode === 'solo') { const p = S.m.players.get('me'); if (p) p.wantPick = true; }
+    else if (S.mode === 'room') wsSend({ t: 'input', mx: 0, mz: 0, fire: false, aim: S.cam.yaw, jump: false, pick: true });
+  });
+  $('minimap').addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    drawBigMap();
+    $('mapOverlay').classList.remove('hide');
+  });
+  $('mapClose').addEventListener('click', () => $('mapOverlay').classList.add('hide'));
+  $('mapOverlay').addEventListener('pointerdown', (e) => { if (e.target.id === 'mapOverlay') $('mapOverlay').classList.add('hide'); });
 
   $('jumpBtn').addEventListener('click', () => {
     SFX.click();
@@ -890,6 +931,12 @@ function renderBoard(rows) {
   rows.forEach((r, i) => { ul.innerHTML += `<li><span>${i + 1}. ${r.name}</span><b>${r.wins}</b></li>`; });
 }
 
+// ---------------------------------------------------------------- orientation + map
+function checkOrient() {
+  const portrait = window.innerHeight > window.innerWidth * 1.05;
+  $('rotate').classList.toggle('hide', !portrait);
+}
+
 // ---------------------------------------------------------------- boot
 async function boot() {
   const gl = $('gl');
@@ -930,6 +977,10 @@ async function boot() {
   document.addEventListener('click', () => { SFX.init(); SFX.resume(); }, { once: true });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  checkOrient();
+  window.addEventListener('resize', checkOrient);
+  window.addEventListener('orientationchange', () => setTimeout(checkOrient, 200));
 
   const q = new URLSearchParams(location.search);
   const room = q.get('r');

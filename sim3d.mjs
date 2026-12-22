@@ -1,6 +1,6 @@
 // sim3d.mjs — third-person battle royale simulation (x/z ground plane, y = altitude).
 // Shared by the browser (solo) and the Durable Object (rooms).
-import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxy9kg5s';
+import { MAP, PLANE, LOOT_SPOTS, LOOT_KINDS, COLLIDERS, blockedAt, segmentBlocked, freeSpot } from './map3d.mjs?v=mxy9nd13';
 
 export const CFG = {
   tickMs: 50,
@@ -105,6 +105,7 @@ export function setInput(m, id, input) {
   if (len > 1) { mx /= len; mz /= len; }
   p.input.mx = mx; p.input.mz = mz;
   p.input.fire = !!input.fire;
+  if (input.pick) p.wantPick = true;
   if (typeof input.aim === 'number' && isFinite(input.aim)) p.aim = input.aim;
   if (input.jump) p.input.jump = true;
 }
@@ -401,6 +402,7 @@ export function step(m, dt) {
     for (const p of m.players.values()) {
       if (p.state !== 'ground') continue;
       if (d2(p.x, p.z, kk.x, kk.z) > CFG.pickupR * CFG.pickupR) continue;
+      if (!p.bot && !p.wantPick) continue;   // humans pick up with the button
       if (kk.kind === 'med') {
         if (p.hp >= CFG.maxHp) continue;
         p.hp = Math.min(CFG.maxHp, p.hp + 40);
@@ -409,6 +411,7 @@ export function step(m, dt) {
         p.ammo = WEAPONS[kk.kind].ammo;
       }
       kk.taken = true;
+      p.wantPick = false;
       m.events.push({ t: 'pick', id: p.id, kind: kk.kind, x: +kk.x.toFixed(1), z: +kk.z.toFixed(1) });
       break;
     }

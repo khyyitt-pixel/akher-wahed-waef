@@ -217,7 +217,7 @@ export class Arena {
 
     if (msg.t === 'input') {
       const p = room.players.get(ws.playerId);
-      if (p) p.input = { mx: msg.mx, mz: msg.mz, fire: msg.fire, aim: msg.aim, jump: !!msg.jump };
+      if (p) p.input = { mx: msg.mx, mz: msg.mz, fire: msg.fire, aim: msg.aim, jump: !!msg.jump, pick: !!msg.pick };
       return;
     }
     if (msg.t === 'start') {

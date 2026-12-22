@@ -7,7 +7,7 @@ import {
 	SkeletonHelper,
 	Vector3,
 	VectorKeyframeTrack
-} from './three.module.min.js?v=mxyd2jjj';
+} from './three.module.min.js?v=mxyd7ktu';
 
 
 function retarget( target, source, options = {} ) {

@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyd2jjj';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyd2jjj';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyd2jjj';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyd2jjj';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyd2jjj';
+import * as THREE from './three.module.min.js?v=mxyd7ktu';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyd7ktu';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyd7ktu';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyd7ktu';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyd7ktu';
 
 const DEG = Math.PI / 180;
 
@@ -319,6 +319,23 @@ export class World3D {
   }
 
   buildGround() {
+    // the desert never ends: a wide plane far past the playable area, coloured so the
+    // fog swallows it long before its edge, so from the drop or the chute there is
+    // ground all the way to the horizon and no edge of the world anywhere.
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(4200, 4200),
+      new THREE.MeshLambertMaterial({ color: 0xc9ad83 }));
+    far.rotation.x = -Math.PI / 2;
+    far.position.y = -0.06;
+    this.scene.add(far);
+
+    // a second, paler ring so the middle distance reads as desert running out, not a
+    // single flat sheet, and the fade into haze has some shape in it
+    const mid = new THREE.Mesh(new THREE.RingGeometry(MAP.half + 60, 1500, 48, 1),
+      new THREE.MeshLambertMaterial({ color: 0xd0b78e }));
+    mid.rotation.x = -Math.PI / 2;
+    mid.position.y = -0.03;
+    this.scene.add(mid);
+
     const base = new THREE.Mesh(new THREE.PlaneGeometry(MAP.size + 40, MAP.size + 40),
       new THREE.MeshLambertMaterial({ map: groundTexture() }));
     base.rotation.x = -Math.PI / 2;

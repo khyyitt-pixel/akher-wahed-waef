@@ -61,6 +61,30 @@ function insideReserved(x1, z1, x2, z2) {
   return RESERVED.some((r) => x1 < r.x2 && r.x1 < x2 && z1 < r.z2 && r.z1 < z2);
 }
 
+// keeps generated blocks off the drawn street network, so alleys really connect
+function clipToStreets(rect) {
+  let rects = [rect];
+  for (const s of STREETS) {
+    const next = [];
+    for (const r of rects) {
+      const hit = r.x1 < s.x2 + 0.9 && s.x1 - 0.9 < r.x2 && r.z1 < s.z2 + 0.9 && s.z1 - 0.9 < r.z2;
+      if (!hit) { next.push(r); continue; }
+      const horiz = (s.x2 - s.x1) > (s.z2 - s.z1);
+      if (horiz) {
+        const a = { ...r, z2: s.z1 - 0.9 }, b = { ...r, z1: s.z2 + 0.9 };
+        if (a.z2 - a.z1 >= 7.5) next.push(a);
+        if (b.z2 - b.z1 >= 7.5) next.push(b);
+      } else {
+        const a = { ...r, x2: s.x1 - 0.9 }, b = { ...r, x1: s.x2 + 0.9 };
+        if (a.x2 - a.x1 >= 7.5) next.push(a);
+        if (b.x2 - b.x1 >= 7.5) next.push(b);
+      }
+    }
+    rects = next;
+  }
+  return rects;
+}
+
 // ---- procedural blocks -----------------------------------------------------
 // Each quadrant is filled with tight brick buildings separated by narrow alleys.
 const quadrants = [
@@ -82,15 +106,19 @@ for (const q of quadrants) {
       let x2 = bx + cw - rr(2.2, 5.5), z2 = bz + cd - rr(2.2, 5.5);
       if (x2 - x1 < 9 || z2 - z1 < 9) continue;
       if (insideReserved(x1, z1, x2, z2)) continue;
-      // split some plots into two narrow buildings (alleys)
-      if (rng() < 0.45) {
-        const mid = (z1 + z2) / 2 + rr(-2, 2);
-        const h1 = rr(8, 16), h2 = rr(8, 16);
-        addBuilding(x1, z1, x2, mid - 1.6, h1, 'brick');
-        addBuilding(x1, mid + 1.6, x2, z2, h2, 'brick');
-      } else {
-        const h = rng() < 0.22 ? rr(16, 24) : rr(7, 15);
-        addBuilding(x1, z1, x2, z2, h, rng() < 0.25 ? 'shop' : 'brick');
+      for (const piece of clipToStreets({ x1, z1, x2, z2 })) {
+        const px1 = piece.x1, pz1 = piece.z1, px2 = piece.x2, pz2 = piece.z2;
+        if (px2 - px1 < 7 || pz2 - pz1 < 7) continue;
+        // split some plots into two narrow buildings (alleys)
+        if (rng() < 0.45 && pz2 - pz1 > 18) {
+          const mid = (pz1 + pz2) / 2 + rr(-2, 2);
+          const h1 = rr(8, 16), h2 = rr(8, 16);
+          addBuilding(px1, pz1, px2, mid - 1.6, h1, 'brick');
+          addBuilding(px1, mid + 1.6, px2, pz2, h2, 'brick');
+        } else {
+          const h = rng() < 0.22 ? rr(16, 24) : rr(7, 15);
+          addBuilding(px1, pz1, px2, pz2, h, rng() < 0.25 ? 'shop' : 'brick');
+        }
       }
     }
   }

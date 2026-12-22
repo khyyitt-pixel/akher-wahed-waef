@@ -37,9 +37,9 @@ const RESERVED = [
   { x1: 14, z1: 64, x2: 46, z2: 94 },     // enterable shop (south)
 ];
 
-const BRICK = ['#b78f6b', '#c39a76', '#a8825f', '#cbb08c', '#9d7a5a', '#b58f74', '#caa07a', '#8f7358'];
-const PAINT = ['#8d9aa4', '#a5715a', '#7e8f86', '#b0a184', '#95705c'];
-const ROOF = ['#6d5a48', '#7b6650', '#5f5044', '#847058'];
+const BRICK = ['#c08b62', '#caa079', '#a97c55', '#d2b08a', '#b58a63', '#c79771', '#9d7350', '#d8b992'];
+const PAINT = ['#9aa8b0', '#b07a5c', '#8aa196', '#c0ad8a', '#a1735c'];
+const ROOF = ['#7a6450', '#8a7157', '#6b5844', '#95795c'];
 
 export const BUILDINGS = [];
 

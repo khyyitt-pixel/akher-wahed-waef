@@ -1,6 +1,6 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs';
+import * as THREE from './three.module.min.js?v=mxy8azdu';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS } from './map3d.mjs?v=mxy8azdu';
 
 const DEG = Math.PI / 180;
 
@@ -93,10 +93,14 @@ export class World3D {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const sky = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }));
     this.scene.add(sky);
+    const sun = new THREE.Mesh(new THREE.CircleGeometry(9, 20), new THREE.MeshBasicMaterial({ color: 0xfff4d2, fog: false }));
+    sun.position.set(150, 175, 95);
+    sun.lookAt(0, 0, 0);
+    this.scene.add(sun);
   }
 
   buildGround() {
-    const base = new THREE.Mesh(new THREE.PlaneGeometry(MAP.size + 40, MAP.size + 40), matC('#c2ab86'));
+    const base = new THREE.Mesh(new THREE.PlaneGeometry(MAP.size + 40, MAP.size + 40), matC('#cdb58c'));
     base.rotation.x = -Math.PI / 2;
     base.position.y = 0;
     this.scene.add(base);
@@ -107,10 +111,10 @@ export class World3D {
       const x = (Math.random() - 0.5) * MAP.size, z = (Math.random() - 0.5) * MAP.size;
       patches.push({ x, y: 0.012, z, rx: -Math.PI / 2, sx: 6 + Math.random() * 16, sz: 6 + Math.random() * 16, ry: Math.random() * 3 });
     }
-    const patch = new THREE.Mesh(new THREE.CircleGeometry(1, 8), matC('#b9a179'));
-    const pm = instanced(new THREE.CircleGeometry(1, 8), matC('#b9a179'), patches.map((p) => ({ ...p, rx: -Math.PI / 2 })));
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(1, 8), matC('#c2a87c'));
+    const pm = instanced(new THREE.CircleGeometry(1, 8), matC('#c2a87c'), patches.map((p) => ({ ...p, rx: -Math.PI / 2 })));
     this.scene.add(pm);
-    const pm2 = instanced(new THREE.CircleGeometry(1, 7), matC('#cbb894'), patches.map((p) => ({ x: p.x + 3, y: 0.011, z: p.z + 3, rx: -Math.PI / 2, sx: p.sx * 0.7, sz: p.sz * 0.7 })));
+    const pm2 = instanced(new THREE.CircleGeometry(1, 7), matC('#d8c49c'), patches.map((p) => ({ x: p.x + 3, y: 0.011, z: p.z + 3, rx: -Math.PI / 2, sx: p.sx * 0.7, sz: p.sz * 0.7 })));
     this.scene.add(pm2);
 
     // streets
@@ -123,9 +127,9 @@ export class World3D {
         walkT.push({ ...t, y: 0.015, sx: w + 3, sz: d + 3 });
       }
     }
-    this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#8f8676'), walkT));
-    this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#4b4a47'), roadT));
-    this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#9a8b73'), alleyT));
+    this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#b6a88f'), walkT));
+    this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#45443f'), roadT));
+    this.scene.add(instanced(new THREE.PlaneGeometry(1, 1), matC('#a8977a'), alleyT));
 
     // road centre dashes
     const dashes = [];
@@ -145,6 +149,8 @@ export class World3D {
     const winT = [];
     const litT = [];
     const shadowT = [];
+    const walkT = [];
+    const bandT = [];
     const awnT = [];
     const balcT = [];
     const tankT = [];
@@ -181,7 +187,9 @@ export class World3D {
           if (Math.random() < 0.18) balcT.push({ x: b.x2 + 0.45, y: y - 0.5, z, sx: 0.9, sy: 0.12, sz: 1.9 });
         }
       }
-      shadowT.push({ x: cx + 0.5, y: 0.02, z: cz + 0.5, sx: w + 1.6, sy: 0.01, sz: d + 1.6 });
+      walkT.push({ x: cx, y: 0.035, z: cz, sx: w + 2.4, sy: 0.06, sz: d + 2.4 });
+      shadowT.push({ x: cx + 3.4, y: 0.02, z: cz + 3.4, sx: w + 1.0, sy: 0.02, sz: d + 1.0 });
+      if (Math.random() < 0.55) bandT.push({ x: cx, y: 1.5, z: b.z1 - 0.09, sx: w * 0.98, sy: 1.9, sz: 0.16 });
       if (b.kind === 'shop' || Math.random() < 0.35) {
         awnT.push({ x: cx, y: 3.3, z: b.z1 - 0.55, sx: Math.min(w - 1, 5), sy: 0.12, sz: 1.1 });
       }
@@ -209,7 +217,10 @@ export class World3D {
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b3a894'), balcT));
     this.scene.add(instanced(new THREE.CylinderGeometry(0.62, 0.62, 1.4, 8), matC('#4d5157'), tankT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#9aa0a6'), acT));
-    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8f7f66'), shadowT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#d5c9ae'), walkT));
+    const shadowMat = new THREE.MeshBasicMaterial({ color: 0x5a4b36, transparent: true, opacity: 0.3, depthWrite: false });
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), shadowMat, shadowT));
+    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#9c8468'), bandT));
     const awColors = ['#b8432f', '#2f6b8f', '#c9a13a', '#3f7d5a', '#8a4a7a'];
     const awBy = new Map();
     for (const a of awnT) { const c = awColors[Math.floor(Math.random() * awColors.length)]; if (!awBy.has(c)) awBy.set(c, []); awBy.get(c).push(a); }

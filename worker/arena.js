@@ -1,5 +1,5 @@
-import { CFG, newMatch, addPlayer, removePlayer, setInput, step, drainEvents, snapshot } from '../sim3d.mjs';
-import { MAP, blockedAt } from '../map3d.mjs';
+import { CFG, newMatch, addPlayer, removePlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs';
+import { MAP, blockedAt } from './map3d.mjs';
 
 const TICK = CFG.tickMs / 1000;
 const SNAP_EVERY = 1 / CFG.snapHz;

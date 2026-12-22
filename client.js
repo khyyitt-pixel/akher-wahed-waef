@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzbv65a';
-import { World3D, LITE } from './render3d.js?v=mxzbv65a';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzbv65a';
-import { SFX } from './audio.js?v=mxzbv65a';
-import { Recite } from './recite.js?v=mxzbv65a';
+import * as THREE from './three.module.min.js?v=mxzc05iv';
+import { World3D, LITE } from './render3d.js?v=mxzc05iv';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzc05iv';
+import { SFX } from './audio.js?v=mxzc05iv';
+import { Recite } from './recite.js?v=mxzc05iv';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -624,6 +624,8 @@ function movePlayer(dt) {
 }
 
 const input = { mx: 0, my: 0, tx: 0, ty: 0 };
+// lets a test drive one fixed simulation step without waiting on the browser frame clock
+window.__step = (dt) => { movePlayer(dt); updateCamera(dt); };
 const keys = new Set();
 
 function updateCamera(dt) {
@@ -1569,11 +1571,12 @@ if (_pq.get('joy')) {
       else if (f < 100) t = 1 - (f - 60) / 40;
       else t = 0;
       fire('pointermove', cx + t * 90, cy - t * 30);
+      if (window.__step) window.__step(1 / 60);
       const kb = knob.style.left.replace(/[^0-9.-]/g, '');
       rows.push([f, +input.tx.toFixed(3), +input.ty.toFixed(3), +input.mx.toFixed(3), +input.my.toFixed(3),
         +(S.me.cur || 0).toFixed(2), +S.cam.yaw.toFixed(3), kb]);
       f++;
-      if (f <= 104) requestAnimationFrame(step);
+      if (f <= 104) setTimeout(step, 16);
       else {
         const d = document.createElement('div');
         d.id = 'joyout';
@@ -1582,8 +1585,8 @@ if (_pq.get('joy')) {
         document.body.appendChild(d);
       }
     };
-    requestAnimationFrame(step);
-  }, 3000);
+    setTimeout(step, 16);
+  }, 2500);
 }
 
 // debug eye for grounding checks: ?feet=N puts a low camera 4 m from crowd member N

@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxytq9dz';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxytq9dz';
-import { GLTFLoader } from './GLTFLoader.js?v=mxytq9dz';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxytq9dz';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxytq9dz';
+import * as THREE from './three.module.min.js?v=mxytt4hc';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxytt4hc';
+import { GLTFLoader } from './GLTFLoader.js?v=mxytt4hc';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxytt4hc';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxytt4hc';
 
 const DEG = Math.PI / 180;
 
@@ -268,6 +268,7 @@ export class World3D {
     this.buildBuildings();
     this.buildProps();
     this.buildSigns();
+    this.buildShopInteriors();
     this.buildPavements();
     this.buildPeds();
     this.buildLandmarks();
@@ -1218,6 +1219,29 @@ World3D.prototype.updateCharacter = function (g, d, dt) {
     u.gun.position.z = 0.26 - rec * 0.07;
     u.gun.rotation.x = -0.05 + rec * 0.22;
   }
+};
+
+World3D.prototype.buildShopInteriors = function () {
+  const floors = [], ceilings = [], counters = [], shelves = [], lamps = [];
+  for (const b of BUILDINGS) {
+    if (!b.enterable) continue;
+    const cx = (b.x1 + b.x2) / 2, cz = (b.z1 + b.z2) / 2;
+    const w = b.x2 - b.x1, d = b.z2 - b.z1;
+    floors.push({ x: cx, y: 0.06, z: cz, sx: w - 0.6, sy: 0.12, sz: d - 0.6 });
+    ceilings.push({ x: cx, y: b.h - 0.5, z: cz, sx: w - 0.8, sy: 0.16, sz: d - 0.8 });
+    // counter across the back wall, with two shelf runs behind it
+    const backZ = b.z2 - 1.4;
+    counters.push({ x: cx, y: 0.55, z: backZ, sx: Math.min(w - 3, 9), sy: 1.1, sz: 0.9 });
+    shelves.push({ x: cx - w * 0.22, y: 1.6, z: b.z2 - 0.9, sx: Math.min(w * 0.32, 5), sy: 2.2, sz: 0.5 });
+    shelves.push({ x: cx + w * 0.22, y: 1.6, z: b.z2 - 0.9, sx: Math.min(w * 0.32, 5), sy: 2.2, sz: 0.5 });
+    lamps.push({ x: cx, y: b.h - 1.1, z: cz, sx: Math.min(w - 3, 6), sy: 0.1, sz: 0.8 });
+  }
+  if (!floors.length) return;
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b8a98c'), floors));
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#6d6357'), ceilings));
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8a6a44'), counters));
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#7a6248'), shelves));
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xfff2cf }), lamps));
 };
 
 World3D.prototype.buildPavements = function () {

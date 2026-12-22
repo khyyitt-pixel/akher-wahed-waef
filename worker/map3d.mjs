@@ -331,7 +331,7 @@ function snapSign(s) {
   }
   return s;
 }
-for (const s of SIGNS) if (s.snap) snapSign(s);
+for (const s of SIGNS) if (s.snap && !s.hand) snapSign(s);
 // keep the koshary board clear of its awning
 for (const s of SIGNS) if (s.text === 'كشري التحرير') { s.y = 6.2; }
 

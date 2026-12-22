@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyth0na';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyth0na';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyth0na';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyth0na';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyth0na';
+import * as THREE from './three.module.min.js?v=mxytku2b';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxytku2b';
+import { GLTFLoader } from './GLTFLoader.js?v=mxytku2b';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxytku2b';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxytku2b';
 
 const DEG = Math.PI / 180;
 
@@ -1215,6 +1215,16 @@ World3D.prototype.updateCharacter = function (g, d, dt) {
 World3D.prototype.buildPeds = function () {
   const cols = ['#2f3b4a', '#5a3a2c', '#3a5a44', '#6b4a5a', '#4a4a52', '#7a5a3a', '#2f4a5a', '#5a5246'];
   const peds = [];
+  // waiting people inside the metro: platform, turnstiles, benches, train
+  const still = [];
+  for (let i = 0; i < 10; i++) still.push([16 + i * 2.9, -35.2 + (i % 3) * 0.9, 0]);
+  for (let i = 0; i < 5; i++) still.push([24 + i * 1.1, -20.5, Math.PI / 2]);
+  for (let i = 0; i < 6; i++) still.push([16 + i * 5, -36.9, Math.PI]);
+  for (let i = 0; i < 4; i++) still.push([22 + i * 5, -38.2, 0]);
+  for (let i = 0; i < 4; i++) still.push([34 + (i % 2) * 2.2, -26 + i * 1.6, Math.PI / 2]);
+  for (const [x, z, ry] of still) {
+    peds.push({ horiz: true, lane: z, along: x, dir: 1, speed: 0, ph: Math.random() * 6.28, h: 0.9 + Math.random() * 0.2, color: cols[peds.length % cols.length], ry });
+  }
   for (let i = 0; i < 54; i++) {
     const horiz = Math.random() < 0.6;
     const lane = (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random() * 4.4);
@@ -1250,13 +1260,14 @@ World3D.prototype.updatePeds = function (dt) {
   this._pedT += dt;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
   this.peds.forEach((p, i) => {
+    if (p.speed === 0) { p.dir = p.ry != null ? 1 : p.dir; }
     p.along += p.dir * p.speed * dt;
     if (p.along > 108) { p.along = 108; p.dir = -1; }
     if (p.along < -108) { p.along = -108; p.dir = 1; }
     const x = p.horiz ? p.along : p.lane;
     const z = p.horiz ? p.lane : p.along;
     const bob = Math.sin(this._pedT * 6 * p.speed + p.ph) * 0.035;
-    const ry = p.horiz ? (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (p.dir > 0 ? 0 : Math.PI);
+    const ry = p.ry != null ? p.ry : (p.horiz ? (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (p.dir > 0 ? 0 : Math.PI));
     e.set(0, ry, 0); q.setFromEuler(e);
     v.set(x, p.h * 0.5 + 0.05 + bob, z);
     sc.set(1, p.h, 1);

@@ -1,11 +1,11 @@
 // client.js — third-person battle royale client: screens, input, camera, HUD, net.
-import { World3D } from './render3d.js?v=mxyth0na';
-import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxyth0na';
-import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxyth0na';
-import * as THREE from './three.module.min.js?v=mxyth0na';
-import { SERVER_WS } from './config.js?v=mxyth0na';
-import { SFX } from './audio.js?v=mxyth0na';
-import { Recite } from './recite.js?v=mxyth0na';
+import { World3D } from './render3d.js?v=mxytku2b';
+import { CFG, WEAPONS, ZONE_PHASES, newMatch, addPlayer, setInput, step, drainEvents, snapshot } from './sim3d.mjs?v=mxytku2b';
+import { MAP, PLANE, BUILDINGS, STREETS, METRO, MOSQUE, blockedAt } from './map3d.mjs?v=mxytku2b';
+import * as THREE from './three.module.min.js?v=mxytku2b';
+import { SERVER_WS } from './config.js?v=mxytku2b';
+import { SFX } from './audio.js?v=mxytku2b';
+import { Recite } from './recite.js?v=mxytku2b';
 
 const $ = (id) => document.getElementById(id);
 const BOT_NAMES = ['3ezz_99', 'ZiadX', 'حمو_٢٢', 'Kobra_EG', 'Mo_Salah11', 'سيف_الليل', 'Tarek_77', 'Ghost_EG', 'كريم_٠٧', 'SniperX', 'Youssef_23', 'رعد_5', 'Ahmed_PRO', 'نمر_٩٩'];
@@ -500,6 +500,27 @@ function boomClamp(hx, hy, hz, tx, ty, tz) {
   }
   const t = Math.max(0, ok - 0.03);
   return { x: hx + dx * t, y: hy + dy * t, z: hz + dz * t, t };
+}
+
+
+// ---- screenshot camera hook: ?cam=street&at=koshary -------------------------
+const CAM_SPOTS = {
+  koshary: { p: [-36, 2.2, -8], t: [-38, 3.0, -20] },
+  coffee: { p: [-50, 2.2, 18], t: [-52, 3.4, 10] },
+  bakery: { p: [-64, 2.2, 18], t: [-66, 3.2, 10] },
+  metro: { p: [30, 2.4, -14], t: [30, 2.0, -36] },
+  street: { p: [0, 2.0, 26], t: [0, 1.6, -6] },
+};
+function camHook() {
+  const q = new URLSearchParams(location.search);
+  const name = q.get('at') || 'street';
+  if (!q.get('cam')) return null;
+  return CAM_SPOTS[name] || CAM_SPOTS.street;
+}
+function applyCamHook(spot) {
+  const cam = S.world.camera;
+  cam.position.set(spot.p[0], spot.p[1], spot.p[2]);
+  cam.lookAt(spot.t[0], spot.t[1], spot.t[2]);
 }
 
 function updateCamera(dt) {
@@ -1096,11 +1117,11 @@ function loop(ts) {
     updateMyState();
     const list = collectPlayers();
     updateWorld(dt, list);
-    updateCamera(dt);
+    if (S.camSpot) applyCamHook(S.camSpot); else updateCamera(dt);
     updateHud(list, dt);
     S.world.render();
   } else {
-    attractCamera(dt);
+    if (S.camSpot) applyCamHook(S.camSpot); else attractCamera(dt);
     if (S.world) S.world.render();
   }
   requestAnimationFrame(loop);
@@ -1147,6 +1168,8 @@ function hitMarker(dmg, fin) {
 async function boot() {
   const gl = $('gl');
   S.world = new World3D(gl);
+  S.camSpot = camHook();
+  if (S.camSpot) { document.getElementById('screenHome').classList.add('hide'); document.getElementById('screenHome').style.display='none'; }
   buildPlaneMesh();
   resizeHud();
   window.addEventListener('resize', () => { S.world.resize(); resizeHud(); });

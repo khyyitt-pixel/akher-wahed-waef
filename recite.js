@@ -64,7 +64,7 @@ export const Recite = (() => {
     setTimeout(() => {
       if (!widget || !wantPlay) return;
       try {
-        widget.getPaused((paused) => {
+        widget.isPaused((paused) => {
           if (paused && wantPlay) { try { widget.play(); } catch (e) {} }
         });
       } catch (e) {}

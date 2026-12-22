@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyuxkwn';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyuxkwn';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyuxkwn';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyuxkwn';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyuxkwn';
+import * as THREE from './three.module.min.js?v=mxyuzq26';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyuzq26';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyuzq26';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyuzq26';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyuzq26';
 
 const DEG = Math.PI / 180;
 
@@ -1304,6 +1304,9 @@ World3D.prototype.buildShopInteriors = function () {
       box(0, 1.2, 1.42, 1.3, 0.6, 0.56, '#3a3f44');
       for (const u of [-1.9, -1.5, 1.5, 1.9]) cyl(u, 1.2, 1.3, 0.09, 0.2, '#f2efe6');
       box(span / 2 - 1.5, 2.1, 0.95, 0.8, 0.75, 1.9, '#dfe8ee');
+      box(span / 2 - 1.5, 1.68, 0.95, 0.06, 0.06, 1.72, '#9aa3a8');
+      box(span / 2 - 1.5, 1.66, 1.72, 0.72, 0.1, 0.07, '#8d959b');
+      box(span / 2 - 1.22, 1.62, 1.3, 0.07, 0.1, 0.62, '#7d858b');
     } else if (shop.indexOf('مخبز') >= 0) {
       for (const u of [-1.7, -0.6, 0.5, 1.6]) box(u, 1.2, 1.27, 0.85, 0.55, 0.16, '#c98f4a');
       box(-cW / 2 - 1.7, 1.7, 0.78, 1.9, 1.2, 1.56, '#7a5a3a');

@@ -183,7 +183,7 @@ for (let i = 0; i < 4; i++) {
 export const PROPS = [];
 function addProp(type, x, z, rot = 0, extra = {}) {
   // nothing street-side belongs inside a room you can walk into
-  if (BUILDINGS.some((b) => b.enterable && x > b.x1 - 0.6 && x < b.x2 + 0.6 && z > b.z1 - 0.6 && z < b.z2 + 0.6)) return;
+  if (BUILDINGS.some((b) => b.enterable && x > b.x1 - 1.8 && x < b.x2 + 1.8 && z > b.z1 - 1.8 && z < b.z2 + 1.8)) return;
   PROPS.push({ type, x, z, rot, ...extra });
 }
 

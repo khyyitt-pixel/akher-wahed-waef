@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxybw0l4';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxybw0l4';
-import { GLTFLoader } from './GLTFLoader.js?v=mxybw0l4';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxybw0l4';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxybw0l4';
+import * as THREE from './three.module.min.js?v=mxyc4kq9';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyc4kq9';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyc4kq9';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyc4kq9';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyc4kq9';
 
 const DEG = Math.PI / 180;
 
@@ -254,10 +254,6 @@ export class World3D {
       new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
     );
     this.scene.add(dome);
-    const sun = new THREE.Mesh(new THREE.CircleGeometry(9, 20), new THREE.MeshBasicMaterial({ color: 0xfff4d2, fog: false }));
-    sun.position.set(150, 175, 95);
-    sun.lookAt(0, 0, 0);
-    this.scene.add(sun);
   }
 
   buildGround() {
@@ -470,7 +466,7 @@ export class World3D {
         doorT.push({ x: dx, y: 1.18, z: onNorth ? b.z1 - 0.09 : b.z2 + 0.09, sx: 1.3, sy: 2.36, sz: 0.16 });
         sillT.push({ x: dx, y: 2.42, z: onNorth ? b.z1 - 0.14 : b.z2 + 0.14, sx: 1.7, sy: 0.16, sz: 0.34 });
       }
-      if (w > 12 && Math.random() < 0.7) {
+      {
         const dz = b.z1 + 1.5 + Math.random() * Math.max(0.6, d - 3);
         const onWest = Math.random() < 0.5;
         doorT.push({ x: onWest ? b.x1 - 0.09 : b.x2 + 0.09, y: 1.18, z: dz, sx: 0.16, sy: 2.36, sz: 1.3 });
@@ -957,23 +953,59 @@ World3D.prototype.createCharacter = function (id, opts = {}) {
     if (start) { start.reset().play(); u.cur = start.getClip().name; }
   }
 
+function chuteCanopyGeo() {
+  // panelled dome: alternate fabric colours per panel, shaded darker toward the rim,
+  // and a scalloped trailing edge so it does not read as a faceted mushroom
+  const P = 12, R = 5, RMAX = 3.2, H = 2.3;
+  const cA = new THREE.Color('#f6efdd'), cB = new THREE.Color('#d9542f');
+  const pos = [], col = [];
+  const pt = (a, j) => {
+    const t = j / R;
+    const r = RMAX * Math.sin(t * Math.PI / 2);
+    let y = H * Math.cos(t * Math.PI / 2);
+    if (j === R) y -= 0.34 * Math.abs(Math.sin((a * P) / 2));
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
+  };
+  const step = (Math.PI * 2) / P;
+  for (let k = 0; k < P; k++) {
+    const a0 = k * step, a1 = (k + 1) * step;
+    const base = k % 2 === 0 ? cA : cB;
+    for (let j = 0; j < R; j++) {
+      const shade0 = 1 - (j / R) * 0.28, shade1 = 1 - ((j + 1) / R) * 0.28;
+      const q = [pt(a0, j), pt(a1, j), pt(a1, j + 1), pt(a0, j), pt(a1, j + 1), pt(a0, j + 1)];
+      const sh = [shade0, shade0, shade1, shade0, shade1, shade1];
+      for (let v = 0; v < 6; v++) {
+        pos.push(q[v][0], q[v][1], q[v][2]);
+        col.push(base.r * sh[v], base.g * sh[v], base.b * sh[v]);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
   const gun = this.makeGun();
   gun.position.set(0.22, 1.32, 0.26);
   g.add(gun);
   u.gun = gun;
 
   const chute = new THREE.Group();
-  const canopy = new THREE.Mesh(new THREE.SphereGeometry(2.6, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.2), matC(opts.chuteColor || '#d8694b', { side: THREE.DoubleSide }));
+  const canopy = new THREE.Mesh(chuteCanopyGeo(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   canopy.position.y = 5.2;
-  canopy.rotation.x = Math.PI;
   chute.add(canopy);
-  for (const [ox, oz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) {
-    const line = new THREE.Mesh(new THREE.BoxGeometry(0.03, 5, 0.03), matC('#e6e2d8'));
-    line.position.set(ox * 0.55, 2.6, oz * 0.55);
-    line.rotation.z = ox * 0.12;
-    line.rotation.x = -oz * 0.12;
-    chute.add(line);
+  // rigging: one cheap line set from the canopy rim down to the shoulders
+  const rp = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    rp.push(Math.cos(a) * 3.05, 5.05, Math.sin(a) * 3.05);
+    rp.push(Math.cos(a) * 0.45, 1.5, Math.sin(a) * 0.45);
   }
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
+  chute.add(new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xefe9dd })));
   chute.visible = false;
   g.add(chute);
   u.chute = chute;

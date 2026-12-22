@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyu6ts5';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyu6ts5';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyu6ts5';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyu6ts5';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyu6ts5';
+import * as THREE from './three.module.min.js?v=mxyu8m6v';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyu8m6v';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyu8m6v';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyu8m6v';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyu8m6v';
 
 const DEG = Math.PI / 180;
 
@@ -1269,10 +1269,20 @@ World3D.prototype.buildShopInteriors = function () {
     lamps.push({ x: cx, y: b.h - 0.55, z: cz, sx: Math.min(w - 3, 6), sy: 0.1, sz: 0.8 });
   }
   if (!floors.length) return;
-  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b8a98c'), floors));
-  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#6d6357'), ceilings));
-  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8a6a44'), counters));
-  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#7a6248'), shelves));
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#c9bb9c'), floors));
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8f8578'), ceilings));
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b08a55'), counters));
+  this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#9c7c58'), shelves));
+  // one warm bulb per room so interiors do not read as unlit caves
+  let lit = 0;
+  for (const b of BUILDINGS) {
+    if (!b.enterable || lit >= 8) continue;
+    const cx = (b.x1 + b.x2) / 2, cz = (b.z1 + b.z2) / 2;
+    const pl = new THREE.PointLight(0xffe2b0, 1.5, Math.max(b.x2 - b.x1, b.z2 - b.z1) * 1.1, 2);
+    pl.position.set(cx, b.h - 0.9, cz);
+    this.scene.add(pl);
+    lit++;
+  }
   this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xfff2cf }), lamps));
 };
 

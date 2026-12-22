@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyst3ld';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyst3ld';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyst3ld';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyst3ld';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyst3ld';
+import * as THREE from './three.module.min.js?v=mxysuzh1';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxysuzh1';
+import { GLTFLoader } from './GLTFLoader.js?v=mxysuzh1';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxysuzh1';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxysuzh1';
 
 const DEG = Math.PI / 180;
 
@@ -462,6 +462,7 @@ export class World3D {
     const roofT = [];
     const parapetT = [];
     const poleT = [];
+    const awnT = [];
     const wireT = [];
 
     for (const b of BUILDINGS) {
@@ -554,6 +555,18 @@ export class World3D {
         const onWest = Math.random() < 0.5;
         doorT.push({ x: onWest ? b.x1 - 0.09 : b.x2 + 0.09, y: 1.18, z: dz, sx: 0.16, sy: 2.36, sz: 1.3 });
       }
+      // awnings: the striped canvas awnings over the ground-floor shops
+      const awnCols = ['#c0392b', '#2e7d5b', '#e0b23c', '#2f5d8f', '#8e44ad'];
+      if (w > 6 && Math.random() < 0.85) {
+        const n = Math.max(1, Math.floor(w / 5));
+        for (let i = 0; i < n; i++) {
+          const ax = b.x1 + (i + 0.5) * (w / n);
+          const col = awnCols[Math.floor(Math.random() * awnCols.length)];
+          const aw = Math.min(4.4, (w / n) * 0.82);
+          awnT.push({ x: ax, y: 3.35, z: b.z1 - 0.95, sx: aw, sy: 0.12, sz: 1.9, rx: -0.42, color: col });
+          if (Math.random() < 0.7) awnT.push({ x: ax, y: 3.35, z: b.z2 + 0.95, sx: aw, sy: 0.12, sz: 1.9, rx: -0.42, color: col });
+        }
+      }
       grimeT.push({ x: cx, y: 0.5, z: b.z1 - 0.07, sx: w * 0.98, sy: 1.0, sz: 0.1 });
       grimeT.push({ x: cx, y: 0.5, z: b.z2 + 0.07, sx: w * 0.98, sy: 1.0, sz: 0.1 });
       // sills under some windows
@@ -622,6 +635,7 @@ export class World3D {
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#39414d'), winT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#c8a55e'), litT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#b3a894'), balcT));
+    this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), awnT));
     this.scene.add(instancedColored(new THREE.CylinderGeometry(0.62, 0.62, 1.4, 8), new THREE.MeshLambertMaterial({ flatShading: true }), tankT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#9aa0a6'), acT));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#d5c9ae'), walkT));

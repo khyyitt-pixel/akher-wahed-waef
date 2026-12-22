@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyc8hjt';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyc8hjt';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyc8hjt';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyc8hjt';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyc8hjt';
+import * as THREE from './three.module.min.js?v=mxycawnh';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxycawnh';
+import { GLTFLoader } from './GLTFLoader.js?v=mxycawnh';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxycawnh';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxycawnh';
 
 const DEG = Math.PI / 180;
 
@@ -53,6 +53,68 @@ function softDiscTex(color) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
+}
+
+function facadeTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 256, 256);
+  const cols = 5, rows = 6;
+  const cw = 256 / cols, ch = 256 / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let k = 0; k < cols; k++) {
+      const x = k * cw + cw * 0.26, y = r * ch + ch * 0.22;
+      const w = cw * 0.46, h = ch * 0.42;
+      g.fillStyle = 'rgba(46,52,60,' + (0.55 + Math.random() * 0.3).toFixed(2) + ')';
+      g.fillRect(x, y, w, h);
+      g.fillStyle = 'rgba(255,255,255,0.55)';
+      g.fillRect(x - 2, y + h, w + 4, 3);
+    }
+  }
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = 'rgba(96,84,64,' + (0.03 + Math.random() * 0.07).toFixed(3) + ')';
+    g.fillRect(Math.random() * 256, Math.random() * 120, 1 + Math.random() * 3, 50 + Math.random() * 120);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function chuteCanopyGeo() {
+  // panelled dome: alternate fabric colours per panel, shaded darker toward the rim,
+  // and a scalloped trailing edge so it does not read as a faceted mushroom
+  const P = 12, R = 5, RMAX = 3.2, H = 2.3;
+  const cA = new THREE.Color('#f6efdd'), cB = new THREE.Color('#d9542f');
+  const pos = [], col = [];
+  const pt = (a, j) => {
+    const t = j / R;
+    const r = RMAX * Math.sin(t * Math.PI / 2);
+    let y = H * Math.cos(t * Math.PI / 2);
+    if (j === R) y -= 0.34 * Math.abs(Math.sin((a * P) / 2));
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
+  };
+  const step = (Math.PI * 2) / P;
+  for (let k = 0; k < P; k++) {
+    const a0 = k * step, a1 = (k + 1) * step;
+    const base = k % 2 === 0 ? cA : cB;
+    for (let j = 0; j < R; j++) {
+      const shade0 = 1 - (j / R) * 0.28, shade1 = 1 - ((j + 1) / R) * 0.28;
+      const q = [pt(a0, j), pt(a1, j), pt(a1, j + 1), pt(a0, j), pt(a1, j + 1), pt(a0, j + 1)];
+      const sh = [shade0, shade0, shade1, shade0, shade1, shade1];
+      for (let v = 0; v < 6; v++) {
+        pos.push(q[v][0], q[v][1], q[v][2]);
+        col.push(base.r * sh[v], base.g * sh[v], base.b * sh[v]);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
 }
 
 function stuccoTex() {
@@ -952,68 +1014,6 @@ World3D.prototype.createCharacter = function (id, opts = {}) {
     const start = u.acts.Idle || u.acts.Walk;
     if (start) { start.reset().play(); u.cur = start.getClip().name; }
   }
-
-function facadeTex() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#ffffff';
-  g.fillRect(0, 0, 256, 256);
-  const cols = 5, rows = 6;
-  const cw = 256 / cols, ch = 256 / rows;
-  for (let r = 0; r < rows; r++) {
-    for (let k = 0; k < cols; k++) {
-      const x = k * cw + cw * 0.26, y = r * ch + ch * 0.22;
-      const w = cw * 0.46, h = ch * 0.42;
-      g.fillStyle = 'rgba(46,52,60,' + (0.55 + Math.random() * 0.3).toFixed(2) + ')';
-      g.fillRect(x, y, w, h);
-      g.fillStyle = 'rgba(255,255,255,0.55)';
-      g.fillRect(x - 2, y + h, w + 4, 3);
-    }
-  }
-  for (let i = 0; i < 90; i++) {
-    g.fillStyle = 'rgba(96,84,64,' + (0.03 + Math.random() * 0.07).toFixed(3) + ')';
-    g.fillRect(Math.random() * 256, Math.random() * 120, 1 + Math.random() * 3, 50 + Math.random() * 120);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  return tex;
-}
-
-function chuteCanopyGeo() {
-  // panelled dome: alternate fabric colours per panel, shaded darker toward the rim,
-  // and a scalloped trailing edge so it does not read as a faceted mushroom
-  const P = 12, R = 5, RMAX = 3.2, H = 2.3;
-  const cA = new THREE.Color('#f6efdd'), cB = new THREE.Color('#d9542f');
-  const pos = [], col = [];
-  const pt = (a, j) => {
-    const t = j / R;
-    const r = RMAX * Math.sin(t * Math.PI / 2);
-    let y = H * Math.cos(t * Math.PI / 2);
-    if (j === R) y -= 0.34 * Math.abs(Math.sin((a * P) / 2));
-    return [Math.cos(a) * r, y, Math.sin(a) * r];
-  };
-  const step = (Math.PI * 2) / P;
-  for (let k = 0; k < P; k++) {
-    const a0 = k * step, a1 = (k + 1) * step;
-    const base = k % 2 === 0 ? cA : cB;
-    for (let j = 0; j < R; j++) {
-      const shade0 = 1 - (j / R) * 0.28, shade1 = 1 - ((j + 1) / R) * 0.28;
-      const q = [pt(a0, j), pt(a1, j), pt(a1, j + 1), pt(a0, j), pt(a1, j + 1), pt(a0, j + 1)];
-      const sh = [shade0, shade0, shade1, shade0, shade1, shade1];
-      for (let v = 0; v < 6; v++) {
-        pos.push(q[v][0], q[v][1], q[v][2]);
-        col.push(base.r * sh[v], base.g * sh[v], base.b * sh[v]);
-      }
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  return g;
-}
 
   const gun = this.makeGun();
   gun.position.set(0.22, 1.32, 0.26);

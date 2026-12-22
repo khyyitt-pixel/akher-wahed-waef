@@ -1,9 +1,9 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxyyg07l';
-import { World3D } from './render3d.js?v=mxyyg07l';
-import { GOVS, govByKey, districtSpec, CAIRO } from './gov.mjs?v=mxyyg07l';
-import { SFX } from './audio.js?v=mxyyg07l';
-import { Recite } from './recite.js?v=mxyyg07l';
+import * as THREE from './three.module.min.js?v=mxyyhxrx';
+import { World3D } from './render3d.js?v=mxyyhxrx';
+import { GOVS, govByKey, districtSpec, CAIRO } from './gov.mjs?v=mxyyhxrx';
+import { SFX } from './audio.js?v=mxyyhxrx';
+import { Recite } from './recite.js?v=mxyyhxrx';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -209,7 +209,7 @@ function buildGizaSite() {
     b.add(s);
     g.add(b);
     block(bx, GATE_Z - 9, 5.0, 4.0);
-    S.booths.push({ x: bx, z: GATE_Z - 9 });
+    S.booths.push({ x: S.dist.origin.x + bx, z: S.dist.origin.z + GATE_Z - 9 });
   }
   // a tour bus and a couple of parked cars outside
   const bus = new THREE.Group();
@@ -354,7 +354,7 @@ function nearest() {
     if (d < bd) { bd = d; best = { kind: 'ticket', x: b.x, z: b.z }; }
   }
   const gz = GATE_Z + S.dist.origin.z;
-  if (!S.tickets && Math.hypot(me.x, me.z - gz) < 9) best = best || { kind: 'needTicket', x: 0, z: gz };
+  if (!S.tickets && Math.hypot(me.x - S.dist.origin.x, me.z - gz) < 9) best = best || { kind: 'needTicket', x: 0, z: gz };
   for (const n of S.npcs) {
     if (n.taken) continue;
     const d = Math.hypot(n.x - me.x, n.z - me.z);

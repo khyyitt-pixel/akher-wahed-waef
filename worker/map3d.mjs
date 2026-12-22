@@ -181,7 +181,11 @@ for (let i = 0; i < 4; i++) {
 
 // ---- props -----------------------------------------------------------------
 export const PROPS = [];
-function addProp(type, x, z, rot = 0, extra = {}) { PROPS.push({ type, x, z, rot, ...extra }); }
+function addProp(type, x, z, rot = 0, extra = {}) {
+  // nothing street-side belongs inside a room you can walk into
+  if (BUILDINGS.some((b) => b.enterable && x > b.x1 - 0.6 && x < b.x2 + 0.6 && z > b.z1 - 0.6 && z < b.z2 + 0.6)) return;
+  PROPS.push({ type, x, z, rot, ...extra });
+}
 
 const CAR_COLORS = ['#b8bcc0', '#8d9298', '#c2c8cc', '#6f7b86', '#a5483a', '#3f5f7a', '#d8d2c4', '#5a5f63'];
 // parked cars along the main roads

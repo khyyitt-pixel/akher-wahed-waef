@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyuqtvq';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyuqtvq';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyuqtvq';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyuqtvq';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyuqtvq';
+import * as THREE from './three.module.min.js?v=mxyutauk';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyutauk';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyutauk';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyutauk';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyutauk';
 
 const DEG = Math.PI / 180;
 
@@ -509,6 +509,7 @@ export class World3D {
 
       const floors = b.floors;
       const fh = b.h / floors;
+      const doorSide = b.enterable ? ((b.door && b.door.side) || 'south') : null;
       // windows on the two street-facing sides (all four, cheap enough).
       // single-storey buildings must still get a row, otherwise they read as blank slabs
       for (let f = Math.min(1, floors - 1); f < floors; f++) {
@@ -518,15 +519,15 @@ export class World3D {
         for (let i = 0; i < colsX; i++) {
           const x = b.x1 + (i + 0.5) * (w / colsX);
           const tgt = Math.random() < 0.18 ? litT : winT;
-          tgt.push({ x, y, z: b.z1 - 0.06, sx: 1.15, sy: 1.5, sz: 0.12 });
-          (Math.random() < 0.18 ? litT : winT).push({ x, y, z: b.z2 + 0.06, sx: 1.15, sy: 1.5, sz: 0.12 });
+          if (!doorSide || doorSide === 'north') tgt.push({ x, y, z: b.z1 - 0.06, sx: 1.15, sy: 1.5, sz: 0.12 });
+          if (!doorSide || doorSide === 'south') (Math.random() < 0.18 ? litT : winT).push({ x, y, z: b.z2 + 0.06, sx: 1.15, sy: 1.5, sz: 0.12 });
           if (Math.random() < 0.22) balcT.push({ x, y: y - 0.5, z: b.z1 - 0.45, sx: 1.9, sy: 0.12, sz: 0.9 });
           if (Math.random() < 0.22) balcT.push({ x, y: y - 0.5, z: b.z2 + 0.45, sx: 1.9, sy: 0.12, sz: 0.9 });
         }
         for (let i = 0; i < colsZ; i++) {
           const z = b.z1 + (i + 0.5) * (d / colsZ);
-          (Math.random() < 0.18 ? litT : winT).push({ x: b.x1 - 0.06, y, z, sx: 0.12, sy: 1.5, sz: 1.15 });
-          (Math.random() < 0.18 ? litT : winT).push({ x: b.x2 + 0.06, y, z, sx: 0.12, sy: 1.5, sz: 1.15 });
+          if (!doorSide || doorSide === 'west') (Math.random() < 0.18 ? litT : winT).push({ x: b.x1 - 0.06, y, z, sx: 0.12, sy: 1.5, sz: 1.15 });
+          if (!doorSide || doorSide === 'east') (Math.random() < 0.18 ? litT : winT).push({ x: b.x2 + 0.06, y, z, sx: 0.12, sy: 1.5, sz: 1.15 });
           if (Math.random() < 0.18) balcT.push({ x: b.x1 - 0.45, y: y - 0.5, z, sx: 0.9, sy: 0.12, sz: 1.9 });
           if (Math.random() < 0.18) balcT.push({ x: b.x2 + 0.45, y: y - 0.5, z, sx: 0.9, sy: 0.12, sz: 1.9 });
         }

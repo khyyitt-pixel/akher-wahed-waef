@@ -147,7 +147,7 @@ export const KOSHARY = { x1: -43, z1: -28, x2: -29, z2: -16, name: 'كشري ا�
 addBuilding(-43, -28, -29, -16, 4.5, 'shop', { color: '#a8724f', roof: '#6d5a48', enterable: true, door: { side: 'south', pos: 0.5, w: 2.4 }, shop: 'كشري التحرير' });
 // coffee shop and bakery: same room spec, doors facing the street
 export const COFFEE = { x1: -57, z1: 12, x2: -43, z2: 24, name: 'قهوة الأمانة' };
-addBuilding(-57, 12, -43, 24, 4.5, 'shop', { color: '#7d5a3c', roof: '#6d5a48', enterable: true, door: { side: 'north', pos: 0.5, w: 2.4 }, shop: 'قهوة الأمانة' });
+addBuilding(-57, 12, -46.6, 24, 4.5, 'shop', { color: '#7d5a3c', roof: '#6d5a48', enterable: true, door: { side: 'north', pos: 0.5, w: 2.4 }, shop: 'قهوة الأمانة' });
 export const BAKERY = { x1: -71, z1: 12, x2: -57, z2: 24, name: 'مخبز الفطير' };
 addBuilding(-71, 12, -57, 24, 4.5, 'shop', { color: '#8a6a44', roof: '#6d5a48', enterable: true, door: { side: 'north', pos: 0.5, w: 2.4 }, shop: 'مخبز الفطير' });
 

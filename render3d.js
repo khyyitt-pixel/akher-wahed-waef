@@ -1,9 +1,9 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=mxyutauk';
-import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyutauk';
-import { GLTFLoader } from './GLTFLoader.js?v=mxyutauk';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyutauk';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyutauk';
+import * as THREE from './three.module.min.js?v=mxyuvuud';
+import { MAP, STREETS, BUILDINGS, PROPS, SIGNS, METRO, MOSQUE, COLLIDERS, blockedAt } from './map3d.mjs?v=mxyuvuud';
+import { GLTFLoader } from './GLTFLoader.js?v=mxyuvuud';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=mxyuvuud';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=mxyuvuud';
 
 const DEG = Math.PI / 180;
 
@@ -1280,11 +1280,20 @@ World3D.prototype.buildShopInteriors = function () {
     const box = (u, v, y, su, sv, sy, color) => { const p = P(u, v); boxes.push({ x: p.x, y, z: p.z, sx: ns ? su : sv, sy, sz: ns ? sv : su, color }); };
     const cyl = (u, v, y, r, h, color) => { const p = P(u, v); cyls.push({ x: p.x, y, z: p.z, sx: r * 2, sy: h, sz: r * 2, color }); };
     const shop = b.shop || '';
-    floors.push({ x: cx, y: 0.06, z: cz, sx: w - 0.6, sy: 0.12, sz: d - 0.6 });
+    const floorCol = shop.indexOf('كشري') >= 0 ? '#d6cdb4' : shop.indexOf('قهوة') >= 0 ? '#4b4038' : shop.indexOf('مخبز') >= 0 ? '#cfc3a6' : '#c9b18c';
+    floors.push({ x: cx, y: 0.06, z: cz, sx: w - 0.6, sy: 0.12, sz: d - 0.6, color: floorCol });
     ceilings.push({ x: cx, y: b.h - 0.18, z: cz, sx: w - 0.2, sy: 0.2, sz: d - 0.2 });
     lamps.push({ x: cx, y: b.h - 0.5, z: cz, sx: Math.min(w - 3, 6), sy: 0.12, sz: 0.9 });
     if (!shop) continue;
     const cW = Math.min(span - 4, 8);
+    if (shop.indexOf('كشري') >= 0) {
+      for (let i = -3; i <= 3; i++) box(i * 1.5, d / 2, 0.13, 0.06, d - 0.8, 0.02, '#a79b83');
+      for (let j = 1; j <= 4; j++) box(0, j * (d / 5), 0.13, span - 0.9, 0.06, 0.02, '#a79b83');
+    } else if (shop.indexOf('مخبز') >= 0) {
+      for (let i = 0; i < 6; i++) box(-span / 2 + 1 + i * (span - 2) / 5, 1.6 + (i % 3) * 2.2, 0.13, 1.5, 1.1, 0.015, '#e8ddc4');
+    } else if (shop.indexOf('قهوة') >= 0) {
+      for (let i = -2; i <= 2; i++) box(i * 1.8, d / 2, 0.13, 0.05, d - 0.9, 0.02, '#3a3129');
+    }
     box(0, 1.2, 0.55, cW, 0.95, 1.1, '#b8874f');
     box(0, 1.2, 1.14, cW + 0.24, 1.15, 0.1, '#e8d6b4');
     if (shop.indexOf('كشري') >= 0) {
@@ -1317,12 +1326,12 @@ World3D.prototype.buildShopInteriors = function () {
         box(u + du, 3.85, 0.62, 0.48, 0.1, 0.52, '#8a6a44');
       }
     }
-    const pl = new THREE.PointLight(0xffd7a4, 2.6, Math.max(w, d) * 1.15, 2);
+    const pl = new THREE.PointLight(0xffdcae, 3.5, Math.max(w, d) * 1.15, 2);
     pl.position.set(cx, b.h - 0.9, cz);
     if (lit < 8) { this.scene.add(pl); lit++; }
   }
   if (floors.length) {
-    this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#c9b18c'), floors));
+    this.scene.add(instancedColored(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), floors));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), matC('#8f8578'), ceilings));
     this.scene.add(instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xfff2cf }), lamps));
   }

@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=my01jb3i';
-import { World3D, LITE } from './render3d.js?v=my01jb3i';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=my01jb3i';
-import { SFX } from './audio.js?v=my01jb3i';
-import { Recite } from './recite.js?v=my01jb3i';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=my01jb3i';
+import * as THREE from './three.module.min.js?v=my01m1re';
+import { World3D, LITE } from './render3d.js?v=my01m1re';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=my01m1re';
+import { SFX } from './audio.js?v=my01m1re';
+import { Recite } from './recite.js?v=my01m1re';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=my01m1re';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -632,7 +632,7 @@ function movePlayer(dt) {
 
 const input = { mx: 0, my: 0, tx: 0, ty: 0 };
 // lets a test drive one fixed simulation step without waiting on the browser frame clock
-window.__step = (dt) => { if (S.ride) driveStep(dt); else movePlayer(dt); updateCamera(dt); };
+window.__step = (dt) => { if (S.ride) driveStep(dt); else movePlayer(dt); updateCamera(dt); tourStep(); };
 const keys = new Set();
 
 function updateCamera(dt) {
@@ -731,8 +731,15 @@ function recruit() {
   if (!n) return;
   n.taken = true;
   S.mate = n;
+  S.ateKoshary = false;
   S.target = n.wanted;
-  objective('خد ' + n.name + ' على ' + n.wanted.name, 'امشي معاه للعربية أو التوكتوك');
+  if (n.wanted.key === S.distId && S.kosharyAt) {
+    // he already wants something in this very district: the koshary stop comes first
+    S.target = { name: 'كشري أبو طارق', pos: S.kosharyAt, key: S.distId, kind: 'food' };
+    objective('ودّيه ياكل كشري أبو طارق', 'المحل جوّه ' + n.wanted.name + ' — علّم عليه في الخريطة');
+  } else {
+    objective('خد ' + n.name + ' على ' + n.wanted.name, 'امشي معاه للعربية أو التوكتوك');
+  }
   banner(n.name + ' معاك دلوقتي', 2000, 'rgba(30,110,70,.92)');
 }
 
@@ -1454,7 +1461,7 @@ function finishTour() {
 
 function tourStep() {
   if (!S.mate || !S.tourGov) return;
-  if (S.ateKoshary === false && S.kosharyAt) {
+  if (!S.ateKoshary && S.kosharyAt) {
     if (Math.hypot(S.kosharyAt.x - S.me.x, S.kosharyAt.z - S.me.z) < 9) eatKoshary();
   } else if (S.ateKoshary === true && S.landmarkAt) {
     if (Math.hypot(S.landmarkAt.x - S.me.x, S.landmarkAt.z - S.me.z) < 16) finishTour();
@@ -1816,7 +1823,10 @@ if (_pq.get('debug')) {
   window.__mate = () => {
     const n = S.npcs.find((x) => !x.taken && !x.villager);
     if (!n) return null;
-    n.taken = true; S.mate = n; S.target = n.wanted;
+    n.taken = true; S.mate = n; S.ateKoshary = false;
+    S.target = n.wanted.key === S.distId && S.kosharyAt
+      ? { name: 'كشري أبو طارق', pos: S.kosharyAt, key: S.distId, kind: 'food' }
+      : n.wanted;
     return n.name;
   };
   window.__ride = (i) => { enterVehicle(S.vehicles[Number(i) || 0]); return true; };

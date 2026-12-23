@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=my0broz2';
-import { World3D, LITE } from './render3d.js?v=my0broz2';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE, MOKATTAM } from './gov.mjs?v=my0broz2';
-import { SFX } from './audio.js?v=my0broz2';
-import { Recite } from './recite.js?v=my0broz2';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=my0broz2';
+import * as THREE from './three.module.min.js?v=my0bv4q0';
+import { World3D, LITE } from './render3d.js?v=my0bv4q0';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE, MOKATTAM } from './gov.mjs?v=my0bv4q0';
+import { SFX } from './audio.js?v=my0bv4q0';
+import { Recite } from './recite.js?v=my0bv4q0';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=my0bv4q0';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -367,16 +367,21 @@ function buildMokattamSite(gov) {
   const concDark = new THREE.MeshLambertMaterial({ color: 0xa89f8a, flatShading: true });
   const rock = new THREE.MeshLambertMaterial({ color: 0xd8cbaa, flatShading: true });
 
-  // the forecourt between the street and the gate: paving, not sand, and it stops at the
-  // alley so the street still runs past the campus
-  const fore = new THREE.Mesh(new THREE.PlaneGeometry(76, 46), new THREE.MeshLambertMaterial({ color: 0xd6d0c0 }));
+  // the approach from the street, and the campus yard behind the gate: paving, not sand
+  const pave = new THREE.MeshLambertMaterial({ color: 0xd6d0c0 });
+  const fore = new THREE.Mesh(new THREE.PlaneGeometry(76, 46), pave);
   fore.rotation.x = -Math.PI / 2;
-  fore.position.set(86, 0.045, 34);
+  fore.position.set(86, 0.045, 32);
   g.add(fore);
   S.world.addGround(fore);
+  const yard = new THREE.Mesh(new THREE.PlaneGeometry(60, 58), new THREE.MeshLambertMaterial({ color: 0xcfc9b8 }));
+  yard.rotation.x = -Math.PI / 2;
+  yard.position.set(86, 0.05, 88);
+  g.add(yard);
+  S.world.addGround(yard);
 
   // the gate: two pillars, a lintel, and the name of the university over the road
-  const GX = 86, GZ = 52;
+  const GX = 86, GZ = 66;
   addBox(GX - 10, GZ, 1.8, 1.8, 7.2, conc, g);
   addBox(GX + 10, GZ, 1.8, 1.8, 7.2, conc, g);
   addBox(GX, GZ, 22.4, 2.2, 1.7, conc, g, 7.2);
@@ -397,9 +402,9 @@ function buildMokattamSite(gov) {
   addBox(73, GZ + 3, 3.2, 3.2, 2.9, concDark, g);
   addBox(73, GZ + 3, 3.4, 0.5, 0.5, conc, g, 1.7);
   block(73, GZ + 3, 3.6, 3.6);
-  addBox(GX, GZ - 7, 26, 0.5, 0.22, concDark, g);
+  addBox(GX, GZ + 8, 26, 0.5, 0.22, concDark, g);
   const bay = signPlane('نزول الطلبة', 4.4, 0.9, '#1d4f8f', '#ffffff');
-  bay.position.set(GX - 12, 1.9, GZ - 8);
+  bay.position.set(GX - 12, 1.9, GZ + 7);
   g.add(bay);
 
   // the cliff of the plateau behind the campus: one instanced mesh, one draw call
@@ -416,10 +421,10 @@ function buildMokattamSite(gov) {
   g.add(cm);
 
   // where he lets the tourist out: the bay, right under the name of the university
-  S.dropGate = { x: o.x + GX, z: o.z + GZ - 8 };
+  S.dropGate = { x: o.x + GX, z: o.z + GZ + 9 };
 
   // people waiting at the gate, so the next tour can start right where this one ended
-  const waits = [[-14, -6], [10, -8], [4, 4]];
+  const waits = [[-14, 12], [10, 10], [4, 20]];
   waits.forEach(([dx, dz], i) => {
     const n = spawnTourist(900 + i, true, [86 + dx, dz], 'walk', { x: o.x + GX + dx, z: o.z + GZ + dz });
     if (n) { n.homeX = o.x + GX + dx; n.homeZ = o.z + GZ + dz; }
@@ -1533,7 +1538,7 @@ function eatKoshary() {
 // tour ends, whatever governorate he came from. The distance is the real one.
 function goDropOff() {
   S.tourStage = 'drop';
-  const gate = { x: MOKATTAM.pos.x + 86, z: MOKATTAM.pos.z + 44 };
+  const gate = { x: MOKATTAM.pos.x + 86, z: MOKATTAM.pos.z + 75 };
   S.target = { name: 'الجامعة الحديثة · المقطم', pos: gate, key: MOKATTAM.key, kind: 'drop', place: MOKATTAM };
   const km = Math.hypot(gate.x - S.me.x, gate.z - S.me.z) * 0.1;
   objective('ودّي ' + (S.mate ? S.mate.name : 'السايح') + ' المقطم',

@@ -9,7 +9,7 @@ import {
 	TriangleStripDrawMode,
 	TrianglesDrawMode,
 	Vector3,
-} from './three.module.min.js?v=my0broz2';
+} from './three.module.min.js?v=my0bv4q0';
 
 function computeMikkTSpaceTangents( geometry, MikkTSpace, negateSign = true ) {
 

@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=my01h2zb';
-import { World3D, LITE } from './render3d.js?v=my01h2zb';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=my01h2zb';
-import { SFX } from './audio.js?v=my01h2zb';
-import { Recite } from './recite.js?v=my01h2zb';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=my01h2zb';
+import * as THREE from './three.module.min.js?v=my01jb3i';
+import { World3D, LITE } from './render3d.js?v=my01jb3i';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=my01jb3i';
+import { SFX } from './audio.js?v=my01jb3i';
+import { Recite } from './recite.js?v=my01jb3i';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=my01jb3i';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -105,6 +105,11 @@ function ensureDistrict(gov) {
   // shadows only where he can see them: the district he is standing in
   else if (gov.village) buildVillageSite();
   else buildGenericGate(gov);
+  // where the koshary shop and the landmark plaza are in this district, whoever he came with
+  const oo = S.dist.origin, kk = S.dist.KOSHARY;
+  S.kosharyAt = { x: oo.x + (kk.x1 + kk.x2) / 2, z: oo.z + (kk.z1 + kk.z2) / 2 };
+  S.landmarkAt = { x: oo.x + 86, z: oo.z + 86 };
+  S.tourGov = gov;
   if (S.world && S.world.enableShadows) S.world.enableShadows(S.distGroup);
 }
 

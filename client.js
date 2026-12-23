@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=my0bxnqv';
-import { World3D, LITE } from './render3d.js?v=my0bxnqv';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE, MOKATTAM } from './gov.mjs?v=my0bxnqv';
-import { SFX } from './audio.js?v=my0bxnqv';
-import { Recite } from './recite.js?v=my0bxnqv';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=my0bxnqv';
+import * as THREE from './three.module.min.js?v=my0c06sv';
+import { World3D, LITE } from './render3d.js?v=my0c06sv';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE, MOKATTAM } from './gov.mjs?v=my0c06sv';
+import { SFX } from './audio.js?v=my0c06sv';
+import { Recite } from './recite.js?v=my0c06sv';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=my0c06sv';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -371,12 +371,12 @@ function buildMokattamSite(gov) {
   const pave = new THREE.MeshLambertMaterial({ color: 0xb9bcc0 });
   const fore = new THREE.Mesh(new THREE.PlaneGeometry(76, 46), pave);
   fore.rotation.x = -Math.PI / 2;
-  fore.position.set(86, 0.045, 32);
+  fore.position.set(86, 0.34, 32);
   g.add(fore);
   S.world.addGround(fore);
   const yard = new THREE.Mesh(new THREE.PlaneGeometry(60, 58), new THREE.MeshLambertMaterial({ color: 0xb3b7bb }));
   yard.rotation.x = -Math.PI / 2;
-  yard.position.set(86, 0.05, 88);
+  yard.position.set(86, 0.36, 88);
   g.add(yard);
   S.world.addGround(yard);
 

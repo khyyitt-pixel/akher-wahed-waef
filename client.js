@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=my0boaun';
-import { World3D, LITE } from './render3d.js?v=my0boaun';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE, MOKATTAM } from './gov.mjs?v=my0boaun';
-import { SFX } from './audio.js?v=my0boaun';
-import { Recite } from './recite.js?v=my0boaun';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=my0boaun';
+import * as THREE from './three.module.min.js?v=my0broz2';
+import { World3D, LITE } from './render3d.js?v=my0broz2';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE, MOKATTAM } from './gov.mjs?v=my0broz2';
+import { SFX } from './audio.js?v=my0broz2';
+import { Recite } from './recite.js?v=my0broz2';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=my0broz2';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -367,10 +367,11 @@ function buildMokattamSite(gov) {
   const concDark = new THREE.MeshLambertMaterial({ color: 0xa89f8a, flatShading: true });
   const rock = new THREE.MeshLambertMaterial({ color: 0xd8cbaa, flatShading: true });
 
-  // the forecourt between the street and the gate, up to the teaching block
-  const fore = new THREE.Mesh(new THREE.PlaneGeometry(76, 70), new THREE.MeshLambertMaterial({ color: 0xc4bda9 }));
+  // the forecourt between the street and the gate: paving, not sand, and it stops at the
+  // alley so the street still runs past the campus
+  const fore = new THREE.Mesh(new THREE.PlaneGeometry(76, 46), new THREE.MeshLambertMaterial({ color: 0xd6d0c0 }));
   fore.rotation.x = -Math.PI / 2;
-  fore.position.set(86, 0.04, 45);
+  fore.position.set(86, 0.045, 34);
   g.add(fore);
   S.world.addGround(fore);
 

@@ -43,6 +43,10 @@ const RESERVED = [
   { x1: -118, z1: -118, x2: -60, z2: -60 }, // informal quarter (عشوائيات)
 ];
 
+// a site can claim its own plots (المقطم's campus and its cliff), so nothing is built
+// through the buildings it puts up by hand
+if (opts.reserve) for (const r of opts.reserve) RESERVED.push(r);
+
 // the tourist landmark sits on its own paved plaza, and the informal quarter is a
 // different city block altogether: unpainted red brick, unfinished top floors, alleys
 // too narrow for a car. Both are reserved above so the ordinary blocks stay clear.

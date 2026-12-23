@@ -2,7 +2,7 @@
 // One world: every governorate is a district on the same map, at real relative
 // distance, and each carries its own palette, signage and landmark silhouette.
 
-import { makeDistrict } from './map3d.mjs?v=my0bjp7x';
+import { makeDistrict } from './map3d.mjs?v=my0boaun';
 
 const KM = 12;          // world units per real kilometre
 const LAT0 = 30.04, LON0 = 31.24;
@@ -117,7 +117,12 @@ export const GOVS = RAW.map(([key, name, lat, lon, pal, sky, landmark, short]) =
 export const CAIRO = GOVS[0];
 export function govByKey(k) { return GOVS.find((g) => g.key === k) || GOVS[0]; }
 export function districtSpec(gov) {
-  const d = makeDistrict({ id: gov.key, seed: gov.seed, theme: gov.theme, landmark: gov.landmark });
+  // المقطم owns its campus: the forecourt, the gate and the cliff are laid out by hand,
+  // so the ordinary blocks keep off those plots
+  const reserve = gov.mokattam
+    ? [{ x1: 44, z1: 6, x2: 128, z2: 58 }, { x1: 34, z1: 92, x2: 136, z2: 122 }]
+    : null;
+  const d = makeDistrict({ id: gov.key, seed: gov.seed, theme: gov.theme, landmark: gov.landmark, reserve });
   d.origin = gov.pos;
   d.open = !!gov.open;
   d.govKey = gov.key;

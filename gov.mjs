@@ -2,7 +2,7 @@
 // One world: every governorate is a district on the same map, at real relative
 // distance, and each carries its own palette, signage and landmark silhouette.
 
-import { makeDistrict } from './map3d.mjs?v=my01se4h';
+import { makeDistrict } from './map3d.mjs?v=my0bjp7x';
 
 const KM = 12;          // world units per real kilometre
 const LAT0 = 30.04, LON0 = 31.24;
@@ -150,4 +150,33 @@ export const VILLAGE = {
   },
   landmark: { type: 'mosque', name: 'جامع كفر الحصة', stone: '#d8cbb0', dark: '#8fae94' },
   seed: 4417,
+};
+
+// المقطم — a real district of Cairo, not a governorate: the Muqattam plateau above the
+// ring road, with الجامعة الحديثة للتكنولوجيا والمعلومات (MTI) on its south edge. Every
+// tour ends here: the tourist is dropped at the university gate, exactly where he asked.
+// Coordinates are the real ones, so the drive from any governorate is the real drive.
+export const MOKATTAM = {
+  key: 'mokattam',
+  name: 'المقطم',
+  short: 'المقطم',
+  pos: at(30.0106, 31.2947),
+  open: true,
+  mokattam: true,
+  theme: {
+    brick: ['#c9b79a', '#d3c3a6', '#bda98c', '#dccdb2', '#c2ae90'],
+    paint: ['#b8b0a0', '#a89e8c', '#cfc8b6'],
+    roof: ['#8f8878', '#7d7668'],
+    fog: '#efe6d2', sky: ['#efe6d0', '#d8dfe4', '#9fbcd6', '#5a8cbe'], sand: '#d9cbaa',
+    station: 'موقف المقطم',
+    stationShort: 'المقطم',
+    line: 'خط المقطم',
+    mosque: 'جامع المقطم',
+    coffee: 'قهوة المقطم',
+    bakery: 'فرن المقطم',
+    street: 'شارع المقطم',
+    juice: 'عصير قصب',
+  },
+  landmark: { type: 'university', name: 'الجامعة الحديثة للتكنولوجيا والمعلومات', stone: '#e2dccb', dark: '#a89f8a' },
+  seed: 5521,
 };

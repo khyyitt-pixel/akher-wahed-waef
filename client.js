@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=my01se4h';
-import { World3D, LITE } from './render3d.js?v=my01se4h';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=my01se4h';
-import { SFX } from './audio.js?v=my01se4h';
-import { Recite } from './recite.js?v=my01se4h';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=my01se4h';
+import * as THREE from './three.module.min.js?v=my0bjp7x';
+import { World3D, LITE } from './render3d.js?v=my0bjp7x';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE, MOKATTAM } from './gov.mjs?v=my0bjp7x';
+import { SFX } from './audio.js?v=my0bjp7x';
+import { Recite } from './recite.js?v=my0bjp7x';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=my0bjp7x';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -101,14 +101,16 @@ function ensureDistrict(gov) {
   S.distGroup.userData.open = !!spec.open;
   S.distId = gov.key;
   S.blockers = [];
+  S.dropGate = null;
   if (gov.key === 'giza') buildGizaSite();
   // shadows only where he can see them: the district he is standing in
   else if (gov.village) buildVillageSite();
+  else if (gov.mokattam) buildMokattamSite(gov);
   else buildGenericGate(gov);
   // where the koshary shop and the landmark plaza are in this district, whoever he came with
   const oo = S.dist.origin, kk = S.dist.KOSHARY;
   S.kosharyAt = { x: oo.x + (kk.x1 + kk.x2) / 2, z: oo.z + (kk.z1 + kk.z2) / 2 };
-  S.landmarkAt = { x: oo.x + 86, z: oo.z + 86 };
+  S.landmarkAt = S.dropGate || { x: oo.x + 86, z: oo.z + 86 };
   S.tourGov = gov;
   if (S.world && S.world.enableShadows) S.world.enableShadows(S.distGroup);
 }
@@ -352,6 +354,75 @@ function buildGenericGate(gov) {
   const s = signPlane(gov.name, 12, 2.2, '#1d4f8f', '#ffffff');
   s.position.set(0, 5.4, 14);
   g.add(s);
+}
+
+// ---------------------------------------------------------------- المقطم · الجامعة الحديثة
+// The tour ends here, so the campus is a real place and not a backdrop: a gate he drives
+// up to, the long teaching block behind it, a forecourt, a fence, the guard booth and the
+// limestone cliff of the Muqattam plateau standing over all of it.
+function buildMokattamSite(gov) {
+  const g = S.distGroup;
+  const o = S.dist.origin;
+  const conc = new THREE.MeshLambertMaterial({ color: 0xcfc8b8, flatShading: true });
+  const concDark = new THREE.MeshLambertMaterial({ color: 0xa89f8a, flatShading: true });
+  const rock = new THREE.MeshLambertMaterial({ color: 0xd8cbaa, flatShading: true });
+
+  // the forecourt between the street and the gate, up to the teaching block
+  const fore = new THREE.Mesh(new THREE.PlaneGeometry(76, 70), new THREE.MeshLambertMaterial({ color: 0xc4bda9 }));
+  fore.rotation.x = -Math.PI / 2;
+  fore.position.set(86, 0.04, 45);
+  g.add(fore);
+  S.world.addGround(fore);
+
+  // the gate: two pillars, a lintel, and the name of the university over the road
+  const GX = 86, GZ = 52;
+  addBox(GX - 10, GZ, 1.8, 1.8, 7.2, conc, g);
+  addBox(GX + 10, GZ, 1.8, 1.8, 7.2, conc, g);
+  addBox(GX, GZ, 22.4, 2.2, 1.7, conc, g, 7.2);
+  block(GX - 10, GZ, 2.6, 2.6); block(GX + 10, GZ, 2.6, 2.6);
+  const nameAr = signPlane('الجامعة الحديثة للتكنولوجيا والمعلومات', 21, 2.4, '#0b3d6b', '#ffffff');
+  nameAr.position.set(GX, 9.9, GZ + 0.2);
+  g.add(nameAr);
+  const nameEn = signPlane('Modern University for Technology & Information', 18, 1.1, '#ffffff', '#0b3d6b');
+  nameEn.position.set(GX, 8.4, GZ + 0.2);
+  g.add(nameEn);
+
+  // the fence either side of the gate, so the campus has an edge
+  addBox(66, GZ, 20, 0.7, 1.6, concDark, g);
+  addBox(106, GZ, 20, 0.7, 1.6, concDark, g);
+  block(66, GZ, 20, 1.2); block(106, GZ, 20, 1.2);
+
+  // the guard booth, and the kerbed drop-off bay in front of the gate
+  addBox(73, GZ + 3, 3.2, 3.2, 2.9, concDark, g);
+  addBox(73, GZ + 3, 3.4, 0.5, 0.5, conc, g, 1.7);
+  block(73, GZ + 3, 3.6, 3.6);
+  addBox(GX, GZ - 7, 26, 0.5, 0.22, concDark, g);
+  const bay = signPlane('نزول الطلبة', 4.4, 0.9, '#1d4f8f', '#ffffff');
+  bay.position.set(GX - 12, 1.9, GZ - 8);
+  g.add(bay);
+
+  // the cliff of the plateau behind the campus: one instanced mesh, one draw call
+  const cliff = [];
+  for (let i = 0; i < 9; i++) {
+    cliff.push({ x: 40 + i * 11 + (i % 2 ? 2 : -1), y: 0, z: 106 + (i % 3) * 5, sx: 13 + (i % 3), sy: 9 + (i % 4) * 2.6, sz: 16 });
+  }
+  const cm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), rock, cliff.length);
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
+  cliff.forEach((c, i) => {
+    pos.set(c.x, c.y + c.sy / 2, c.z); sc.set(c.sx, c.sy, c.sz);
+    mtx.compose(pos, q, sc); cm.setMatrixAt(i, mtx);
+  });
+  g.add(cm);
+
+  // where he lets the tourist out: the bay, right under the name of the university
+  S.dropGate = { x: o.x + GX, z: o.z + GZ - 8 };
+
+  // people waiting at the gate, so the next tour can start right where this one ended
+  const waits = [[-14, -6], [10, -8], [4, 4]];
+  waits.forEach(([dx, dz], i) => {
+    const n = spawnTourist(900 + i, true, [86 + dx, dz], 'walk', { x: o.x + GX + dx, z: o.z + GZ + dz });
+    if (n) { n.homeX = o.x + GX + dx; n.homeZ = o.z + GZ + dz; }
+  });
 }
 
 // ---------------------------------------------------------------- people
@@ -732,6 +803,7 @@ function recruit() {
   n.taken = true;
   S.mate = n;
   S.ateKoshary = false;
+  S.tourStage = 'food';
   S.target = n.wanted;
   if (n.wanted.key === S.distId && S.kosharyAt) {
     // he already wants something in this very district: the koshary stop comes first
@@ -1411,7 +1483,7 @@ function travelStep(dt) {
     : 'وصلت ' + t.name;
   if (d < 300 && S.distId !== t.key) {
     const prev = S.distId;
-    ensureDistrict(t);
+    ensureDistrict(t.place || t);
     spawnArrival(t);
     banner('وصلت ' + t.name, 2200, 'rgba(30,90,120,.92)');
     if (S.ride) { S.ride.x = S.me.x; S.ride.z = S.me.z; }
@@ -1424,10 +1496,18 @@ function spawnArrival(gov) {
   S.arrival = { gov, at: { x: o.x + 0, z: o.z - 100 } };
   const k = S.dist.KOSHARY;
   S.kosharyAt = { x: o.x + (k.x1 + k.x2) / 2, z: o.z + (k.z1 + k.z2) / 2 };
-  // the landmark plaza is a fixed plot in every district
-  S.landmarkAt = { x: o.x + 86, z: o.z + 86 };
+  // the landmark plaza is a fixed plot in every district, except where the site puts its
+  // own destination: in المقطم that is the gate of الجامعة الحديثة
+  S.landmarkAt = S.dropGate || { x: o.x + 86, z: o.z + 86 };
+  // he is already on the last leg: the drop-off, not another koshary stop
+  if (S.mate && S.tourStage === 'drop') {
+    S.target = { name: 'الجامعة الحديثة', pos: S.landmarkAt, key: gov.key, kind: 'drop' };
+    objective('نزّل السايح عند الجامعة الحديثة', 'البوابة قدّامك في المقطم');
+    return;
+  }
   if (S.mate) {
     S.ateKoshary = false;
+    S.tourStage = 'food';
     S.target = { name: 'كشري أبو طارق', pos: S.kosharyAt, key: gov.key, kind: 'food' };
     objective('ودّيه ياكل كشري أبو طارق', 'المحل جوّه ' + gov.name + ' — علّم عليه في الخريطة');
   } else {
@@ -1435,9 +1515,11 @@ function spawnArrival(gov) {
   }
 }
 
-// the tour itself: koshary with the tourist, then the landmark, then he pays and leaves
+// the tour itself, in the order he described it: koshary with the tourist, the landmark
+// of the governorate he asked for, then the real drop-off — المقطم, at الجامعة الحديثة
 function eatKoshary() {
   S.ateKoshary = true;
+  S.tourStage = 'landmark';
   S.coins = Math.max(0, S.coins - 60);
   paintMoney();
   banner('كشري أبو طارق · ' + (S.mate ? S.mate.name + ' مبسوط' : 'أكلت'), 2600, 'rgba(160,90,30,.94)');
@@ -1446,25 +1528,43 @@ function eatKoshary() {
   objective('خده على ' + lm, 'بعد الكشري ناقص اللفّة');
 }
 
+// the last leg: he asked to be let out at الجامعة الحديثة in المقطم, so that is where the
+// tour ends, whatever governorate he came from. The distance is the real one.
+function goDropOff() {
+  S.tourStage = 'drop';
+  const gate = { x: MOKATTAM.pos.x + 86, z: MOKATTAM.pos.z + 44 };
+  S.target = { name: 'الجامعة الحديثة · المقطم', pos: gate, key: MOKATTAM.key, kind: 'drop', place: MOKATTAM };
+  const km = Math.hypot(gate.x - S.me.x, gate.z - S.me.z) * 0.1;
+  objective('ودّي ' + (S.mate ? S.mate.name : 'السايح') + ' المقطم',
+    km > 5 ? 'الجامعة الحديثة بعيدة ' + km.toFixed(0) + ' كم — فيه سفر سريع تحت' : 'نزّله عند بوابة الجامعة الحديثة');
+  banner('آخر مشوار · الجامعة الحديثة في المقطم', 2800, 'rgba(30,80,140,.94)');
+}
+
 function finishTour() {
   const n = S.mate;
   if (!n) return;
   S.coins += 150;
   paintMoney();
-  banner('خلصت اللفّة · ' + n.name + ' دفعلك ١٥٠ جنيه', 2800, 'rgba(30,110,70,.94)');
-  objective('اللفّة خلصت', 'تقدر تكلّم سايح تاني وتاخده');
+  banner('نزّلته الجامعة الحديثة · ' + n.name + ' دفعلك ١٥٠ جنيه', 3000, 'rgba(30,110,70,.94)');
+  objective('اللفّة خلصت', 'سايح تاني مستنيك عند بوابة الجامعة');
   n.taken = false;
   S.mate = null;
   S.target = null;
   S.ateKoshary = false;
+  S.tourStage = null;
 }
 
 function tourStep() {
-  if (!S.mate || !S.tourGov) return;
-  if (!S.ateKoshary && S.kosharyAt) {
-    if (Math.hypot(S.kosharyAt.x - S.me.x, S.kosharyAt.z - S.me.z) < 9) eatKoshary();
-  } else if (S.ateKoshary === true && S.landmarkAt) {
-    if (Math.hypot(S.landmarkAt.x - S.me.x, S.landmarkAt.z - S.me.z) < 16) finishTour();
+  if (!S.mate) return;
+  const dK = S.kosharyAt ? Math.hypot(S.kosharyAt.x - S.me.x, S.kosharyAt.z - S.me.z) : 1e9;
+  const dL = S.landmarkAt ? Math.hypot(S.landmarkAt.x - S.me.x, S.landmarkAt.z - S.me.z) : 1e9;
+  if (S.tourStage === 'food' || (!S.tourStage && !S.ateKoshary)) {
+    if (dK < 9) eatKoshary();
+  } else if (S.tourStage === 'landmark' || (S.ateKoshary && !S.tourStage)) {
+    if (dL < 16) goDropOff();
+  } else if (S.tourStage === 'drop') {
+    // only counts once he is really in المقطم, at the gate, not at some plaza elsewhere
+    if (S.distId === MOKATTAM.key && dL < 16) finishTour();
   }
 }
 
@@ -1823,13 +1923,22 @@ if (_pq.get('debug')) {
   window.__mate = () => {
     const n = S.npcs.find((x) => !x.taken && !x.villager);
     if (!n) return null;
-    n.taken = true; S.mate = n; S.ateKoshary = false;
+    n.taken = true; S.mate = n; S.ateKoshary = false; S.tourStage = 'food';
     S.target = n.wanted.key === S.distId && S.kosharyAt
       ? { name: 'كشري أبو طارق', pos: S.kosharyAt, key: S.distId, kind: 'food' }
       : n.wanted;
     return n.name;
   };
   window.__ride = (i) => { enterVehicle(S.vehicles[Number(i) || 0]); return true; };
+  // jump to the last leg: the drop-off at الجامعة الحديثة, and the district itself
+  window.__drop = () => { if (!S.mate) return 'no mate'; goDropOff(); return S.target ? S.target.name : '?'; };
+  window.__tp = (key) => {
+    const g = key === 'mokattam' ? MOKATTAM : govByKey(key);
+    ensureDistrict(g);
+    S.me.x = S.dist.origin.x + 86; S.me.z = S.dist.origin.z + 20;
+    if (S.ride) { S.ride.x = S.me.x; S.ride.z = S.me.z; }
+    return g.key + ' · ' + S.dist.origin.x.toFixed(0) + ',' + S.dist.origin.z.toFixed(0);
+  };
   // walks the real path a player takes: pick a tourist, talk, recruit
   window.__recruit = (key) => {
     const n = S.npcs.find((x) => !x.taken && !x.villager && (!key || (x.wanted && x.wanted.key === key)));

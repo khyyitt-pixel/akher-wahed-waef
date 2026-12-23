@@ -1,8 +1,8 @@
 // render3d.js — Three.js scene: low-poly Egyptian neighbourhood, characters, effects.
-import * as THREE from './three.module.min.js?v=my01se4h';
-import { GLTFLoader } from './GLTFLoader.js?v=my01se4h';
-import { clone as skeletonClone } from './SkeletonUtils.js?v=my01se4h';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=my01se4h';
+import * as THREE from './three.module.min.js?v=my0bjp7x';
+import { GLTFLoader } from './GLTFLoader.js?v=my0bjp7x';
+import { clone as skeletonClone } from './SkeletonUtils.js?v=my0bjp7x';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=my0bjp7x';
 
 const DEG = Math.PI / 180;
 
@@ -1762,6 +1762,20 @@ World3D.prototype.buildLandmark = function () {
     add(new THREE.CylinderGeometry(1.7, 2.4, 9, 10), stone, 0, 7.5, 0);
     add(new THREE.SphereGeometry(1.9, 12, 9), stone, 0, 13, 0);
     add(new THREE.BoxGeometry(4.6, 5.4, 1.6), stone, 0, 9.6, 0);
+  } else if (L.type === 'university') {
+    // الجامعة الحديثة: a long teaching block with a colonnade facing the forecourt, a
+    // taller hall behind it, and two flag poles. It has to read as a campus from the
+    // gate, because this is where every tour ends.
+    add(new THREE.BoxGeometry(34, 11, 12), stone, 0, 5.5, 4);
+    for (let i = 0; i < 7; i++) add(new THREE.CylinderGeometry(0.55, 0.62, 6, 8), dark, -15 + i * 5, 3, 11.4);
+    add(new THREE.BoxGeometry(35, 1.1, 3.4), dark, 0, 6.3, 11.4);
+    add(new THREE.BoxGeometry(12, 16, 12), stone, 0, 8, -8);
+    add(new THREE.BoxGeometry(12.8, 2.6, 12.8), matC('#8fb0c8'), 0, 12.4, -8);
+    for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(1.6, 1.1, 0.3), matC('#5a6b7a'), -12 + i * 6, 8.6, 10.1);
+    for (const dx of [-16, 16]) {
+      add(new THREE.CylinderGeometry(0.16, 0.16, 9, 6), dark, dx, 4.5, 15);
+      add(new THREE.BoxGeometry(2.4, 1.4, 0.1), matC('#b02a2a'), dx, 8.6, 15);
+    }
   } else if (L.type === 'canal') {
     add(new THREE.BoxGeometry(70, 0.6, 22), matC('#2f6f9f'), 0, 0.25, 0);
     for (const dx of [-14, 14]) {

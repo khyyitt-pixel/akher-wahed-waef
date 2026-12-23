@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=my0bv4q0';
-import { World3D, LITE } from './render3d.js?v=my0bv4q0';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE, MOKATTAM } from './gov.mjs?v=my0bv4q0';
-import { SFX } from './audio.js?v=my0bv4q0';
-import { Recite } from './recite.js?v=my0bv4q0';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=my0bv4q0';
+import * as THREE from './three.module.min.js?v=my0bxnqv';
+import { World3D, LITE } from './render3d.js?v=my0bxnqv';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE, MOKATTAM } from './gov.mjs?v=my0bxnqv';
+import { SFX } from './audio.js?v=my0bxnqv';
+import { Recite } from './recite.js?v=my0bxnqv';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=my0bxnqv';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -368,13 +368,13 @@ function buildMokattamSite(gov) {
   const rock = new THREE.MeshLambertMaterial({ color: 0xd8cbaa, flatShading: true });
 
   // the approach from the street, and the campus yard behind the gate: paving, not sand
-  const pave = new THREE.MeshLambertMaterial({ color: 0xd6d0c0 });
+  const pave = new THREE.MeshLambertMaterial({ color: 0xb9bcc0 });
   const fore = new THREE.Mesh(new THREE.PlaneGeometry(76, 46), pave);
   fore.rotation.x = -Math.PI / 2;
   fore.position.set(86, 0.045, 32);
   g.add(fore);
   S.world.addGround(fore);
-  const yard = new THREE.Mesh(new THREE.PlaneGeometry(60, 58), new THREE.MeshLambertMaterial({ color: 0xcfc9b8 }));
+  const yard = new THREE.Mesh(new THREE.PlaneGeometry(60, 58), new THREE.MeshLambertMaterial({ color: 0xb3b7bb }));
   yard.rotation.x = -Math.PI / 2;
   yard.position.set(86, 0.05, 88);
   g.add(yard);

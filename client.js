@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=mxzclqfa';
-import { World3D, LITE } from './render3d.js?v=mxzclqfa';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=mxzclqfa';
-import { SFX } from './audio.js?v=mxzclqfa';
-import { Recite } from './recite.js?v=mxzclqfa';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=mxzclqfa';
+import * as THREE from './three.module.min.js?v=my01dfr3';
+import { World3D, LITE } from './render3d.js?v=my01dfr3';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=my01dfr3';
+import { SFX } from './audio.js?v=my01dfr3';
+import { Recite } from './recite.js?v=my01dfr3';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=my01dfr3';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -621,7 +621,7 @@ function movePlayer(dt) {
     animPerson(m.ch, m, dt);
   }
   const p = { x: me.x, z: me.z, y: me.y, vx: me.vx, vz: me.vz, ang: me.ang };
-  if (!S.meCh) { S.meCh = makePerson('me', { model: 'crowd_spectator_man_blue_tshirt' }); }
+  if (!S.meCh) { S.meCh = makePerson('me', { model: 'crowd_spectator_man_white_tshirt_beard', scale: 1.03 }); }
   animPerson(S.meCh, p, dt);
 }
 

@@ -1,0 +1,28 @@
+<!doctype html><html><body style="margin:0;background:#222">
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './GLTFLoader.js';
+const names = ['crowd_spectator_man_white_tshirt_beard','crowd_spectator_man_blue_tshirt','crowd_spectator_man_gray_jacket','crowd_spectator_man_navy_suit_tie','co_driver_caetano','crowd_spectator_man_red_tshirt_shorts'];
+const r = new THREE.WebGLRenderer({antialias:true}); r.setSize(1200,420); document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x333a44);
+const cam = new THREE.PerspectiveCamera(35, 1200/420, 0.1, 100);
+cam.position.set(0, 1.55, 4.2); cam.lookAt(0, 1.3, 0);
+sc.add(new THREE.HemisphereLight(0xffffff, 0x555566, 1.6));
+const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(2,4,5); sc.add(d);
+const L = new GLTFLoader();
+const gs = [];
+for (let i=0;i<names.length;i++){
+  const g = await L.loadAsync('./models/people/'+names[i]+'.glb');
+  const o = g.scene; o.position.set(-2.5 + i*1.0, 0, 0); o.rotation.y = 0.15;
+  sc.add(o); gs.push(o);
+  if (g.animations && g.animations.length) {
+    const m = new THREE.AnimationMixer(o);
+    const clip = g.animations.find(a=>a.name==='parado') || g.animations[0];
+    m.clipAction(clip).play(); m.update(0.5);
+  }
+}
+const tick = () => { r.render(sc, cam); requestAnimationFrame(tick); };
+tick();
+document.title = 'ready';
+</script></body></html>

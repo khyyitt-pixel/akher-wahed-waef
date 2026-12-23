@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=my01p83w';
-import { World3D, LITE } from './render3d.js?v=my01p83w';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=my01p83w';
-import { SFX } from './audio.js?v=my01p83w';
-import { Recite } from './recite.js?v=my01p83w';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=my01p83w';
+import * as THREE from './three.module.min.js?v=my01se4h';
+import { World3D, LITE } from './render3d.js?v=my01se4h';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=my01se4h';
+import { SFX } from './audio.js?v=my01se4h';
+import { Recite } from './recite.js?v=my01se4h';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=my01se4h';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -1202,14 +1202,14 @@ function makeVehicle(kind) {
       [B(1.3, 0.5, 2.05), 'tukBody', 0, 0.62, 0],
       [B(0.08, 0.42, 1.6), 'tukBody', 0.63, 0.98, -0.3],
       [B(0.08, 0.42, 1.6), 'tukBody', -0.63, 0.98, -0.3],
-      [B(0.06, 0.5, 0.06), 'tukChrome', 0.63, 1.28, 0.42],
-      [B(0.06, 0.5, 0.06), 'tukChrome', -0.63, 1.28, 0.42],
+      [B(0.06, 0.86, 0.06), 'tukChrome', 0.63, 1.48, 0.42],
+      [B(0.06, 0.86, 0.06), 'tukChrome', -0.63, 1.48, 0.42],
       [B(1.24, 0.06, 0.34), 'tukDark', 0, 0.42, -1.0],
-      [B(1.42, 0.16, 2.0), 'tukBody', 0, 1.74, -0.2],
-      [B(1.34, 0.34, 1.9), 'tukCloth', 0, 1.6, -0.22],
+      [B(1.46, 0.16, 2.02), 'tukBody', 0, 1.96, -0.2],
+      [B(1.38, 0.3, 1.92), 'tukCloth', 0, 1.8, -0.22],
       [B(0.92, 0.72, 0.62), 'tukBody', 0, 0.98, 1.16],
       [B(0.52, 0.4, 0.5), 'tukBody', 0, 0.72, 1.46],
-      [B(0.94, 0.56, 0.06), 'tukGlass', 0, 1.52, 1.3],
+      [B(0.94, 0.72, 0.06), 'tukGlass', 0, 1.62, 1.3],
       [C(0.032, 0.64, 8), 'tukChrome', 0, 1.5, 1.22, 0, 0, Math.PI / 2],
       [C(0.032, 0.3, 8), 'tukChrome', 0, 1.44, 1.24, Math.PI / 2, 0, 0],
       [C(0.1, 0.12, 10), 'tukChrome', 0, 1.02, 1.56, Math.PI / 2, 0, 0],

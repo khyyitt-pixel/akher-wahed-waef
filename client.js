@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=my01dfr3';
-import { World3D, LITE } from './render3d.js?v=my01dfr3';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=my01dfr3';
-import { SFX } from './audio.js?v=my01dfr3';
-import { Recite } from './recite.js?v=my01dfr3';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=my01dfr3';
+import * as THREE from './three.module.min.js?v=my01h2zb';
+import { World3D, LITE } from './render3d.js?v=my01h2zb';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=my01h2zb';
+import { SFX } from './audio.js?v=my01h2zb';
+import { Recite } from './recite.js?v=my01h2zb';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=my01h2zb';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -982,6 +982,7 @@ function loop(ts) {
     updateCamera(dt);
     trafficStep(dt);
     lifeStep(dt);
+    tourStep();
     if ((S.mapTick = (S.mapTick || 0) + 1) % 3 === 0) drawMap();
     paintTravel();
     if (S.world.followSun) S.world.followSun(S.me.x, S.me.z);
@@ -1407,10 +1408,52 @@ function travelStep(dt) {
 
 function spawnArrival(gov) {
   const o = S.dist.origin;
+  S.tourGov = gov;
   S.arrival = { gov, at: { x: o.x + 0, z: o.z - 100 } };
   const k = S.dist.KOSHARY;
   S.kosharyAt = { x: o.x + (k.x1 + k.x2) / 2, z: o.z + (k.z1 + k.z2) / 2 };
-  objective('لفّه على ' + gov.name, 'خده على ' + (gov.landmark ? gov.landmark.name : 'أشهر مكان') + ' وبعدها كشري');
+  // the landmark plaza is a fixed plot in every district
+  S.landmarkAt = { x: o.x + 86, z: o.z + 86 };
+  if (S.mate) {
+    S.ateKoshary = false;
+    S.target = { name: 'كشري أبو طارق', pos: S.kosharyAt, key: gov.key, kind: 'food' };
+    objective('ودّيه ياكل كشري أبو طارق', 'المحل جوّه ' + gov.name + ' — علّم عليه في الخريطة');
+  } else {
+    objective('لفّه على ' + gov.name, 'خده على ' + (gov.landmark ? gov.landmark.name : 'أشهر مكان') + ' وبعدها كشري');
+  }
+}
+
+// the tour itself: koshary with the tourist, then the landmark, then he pays and leaves
+function eatKoshary() {
+  S.ateKoshary = true;
+  S.coins = Math.max(0, S.coins - 60);
+  paintMoney();
+  banner('كشري أبو طارق · ' + (S.mate ? S.mate.name + ' مبسوط' : 'أكلت'), 2600, 'rgba(160,90,30,.94)');
+  const lm = S.tourGov && S.tourGov.landmark ? S.tourGov.landmark.name : 'أشهر مكان';
+  S.target = { name: lm, pos: S.landmarkAt, key: S.distId, kind: 'tour' };
+  objective('خده على ' + lm, 'بعد الكشري ناقص اللفّة');
+}
+
+function finishTour() {
+  const n = S.mate;
+  if (!n) return;
+  S.coins += 150;
+  paintMoney();
+  banner('خلصت اللفّة · ' + n.name + ' دفعلك ١٥٠ جنيه', 2800, 'rgba(30,110,70,.94)');
+  objective('اللفّة خلصت', 'تقدر تكلّم سايح تاني وتاخده');
+  n.taken = false;
+  S.mate = null;
+  S.target = null;
+  S.ateKoshary = false;
+}
+
+function tourStep() {
+  if (!S.mate || !S.tourGov) return;
+  if (S.ateKoshary === false && S.kosharyAt) {
+    if (Math.hypot(S.kosharyAt.x - S.me.x, S.kosharyAt.z - S.me.z) < 9) eatKoshary();
+  } else if (S.ateKoshary === true && S.landmarkAt) {
+    if (Math.hypot(S.landmarkAt.x - S.me.x, S.landmarkAt.z - S.me.z) < 16) finishTour();
+  }
 }
 
 

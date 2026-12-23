@@ -1,10 +1,10 @@
 // client.js — Egypt on foot: a tourist game, not a shooter.
-import * as THREE from './three.module.min.js?v=my01m1re';
-import { World3D, LITE } from './render3d.js?v=my01m1re';
-import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=my01m1re';
-import { SFX } from './audio.js?v=my01m1re';
-import { Recite } from './recite.js?v=my01m1re';
-import { mergeGeometries } from './BufferGeometryUtils.js?v=my01m1re';
+import * as THREE from './three.module.min.js?v=my01p83w';
+import { World3D, LITE } from './render3d.js?v=my01p83w';
+import { GOVS, govByKey, districtSpec, CAIRO, VILLAGE } from './gov.mjs?v=my01p83w';
+import { SFX } from './audio.js?v=my01p83w';
+import { Recite } from './recite.js?v=my01p83w';
+import { mergeGeometries } from './BufferGeometryUtils.js?v=my01p83w';
 
 const $ = (id) => document.getElementById(id);
 function mulberry(a) {
@@ -1830,6 +1830,14 @@ if (_pq.get('debug')) {
     return n.name;
   };
   window.__ride = (i) => { enterVehicle(S.vehicles[Number(i) || 0]); return true; };
+  // walks the real path a player takes: pick a tourist, talk, recruit
+  window.__recruit = (key) => {
+    const n = S.npcs.find((x) => !x.taken && !x.villager && (!key || (x.wanted && x.wanted.key === key)));
+    if (!n) return null;
+    S.talkNpc = n;
+    recruit();
+    return n.name + ' → ' + (S.target ? S.target.name : '?');
+  };
 }
 
 // joystick harness: ?joy=1 drags the stick by itself and logs the input per frame,

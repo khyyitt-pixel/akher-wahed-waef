@@ -168,8 +168,9 @@ addBuilding(-57, 12, -46.6, 24, 4.5, 'shop', { color: '#7d5a3c', roof: '#6d5a48'
 const BAKERY = { x1: -71, z1: 12, x2: -57, z2: 24, name: TH.bakery || 'المخبز' };
 addBuilding(-71, 12, -57, 24, 4.5, 'shop', { color: '#8a6a44', roof: '#6d5a48', enterable: true, door: { side: 'north', pos: 0.5, w: 2.4 }, shop: 'مخبز الفطير' });
 
-// a couple of enterable rooms along the alleys
-addBuilding(70, 20, 92, 40, 6, 'brick', { enterable: true, door: { side: 'west', pos: 0.5, w: 3.4 } });
+// a couple of enterable rooms along the alleys — but not on a site that lays out its own
+// plots by hand (المقطم's campus forecourt sits exactly here)
+if (!opts.reserve) addBuilding(70, 20, 92, 40, 6, 'brick', { enterable: true, door: { side: 'west', pos: 0.5, w: 3.4 } });
 addBuilding(-96, 68, -72, 92, 6.5, 'brick', { enterable: true, door: { side: 'north', pos: 0.5, w: 3.4 } });
 addBuilding(16, 66, 44, 92, 7, 'shop', { enterable: true, door: { side: 'south', pos: 0.35, w: 4 } });
 
